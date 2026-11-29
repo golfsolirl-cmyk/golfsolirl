@@ -152,7 +152,7 @@ export function PreferredFirstNamePrompt() {
   return (
     <m.div
       animate={motion}
-      className="gsol-preferred-name-prompt pointer-events-none fixed inset-x-0 bottom-0 z-[56] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:px-0 sm:pb-0"
+      className="gsol-preferred-name-prompt pointer-events-none fixed inset-x-0 bottom-0 z-[90] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:px-0 sm:pb-0"
       data-preferred-name-prompt
       initial={initial}
       transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }}
