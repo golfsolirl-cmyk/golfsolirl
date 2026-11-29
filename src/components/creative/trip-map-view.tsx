@@ -6,7 +6,14 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { MapTapToActivate } from '../map-tap-to-activate'
+import { COURSES } from '../../data/coastal-golf-data'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../lib/leaflet-scroll-guard'
+import {
+  COURSE_TIER_LABEL,
+  formatHotelDistanceKm,
+  matchHotelsForCourse,
+  type MatchedHotelRecommendation
+} from '../../lib/course-hotel-tier-match'
 import {
   buildTripMapPlaces,
   filterTripMapPlaces,
@@ -14,6 +21,7 @@ import {
   type TripMapFilter,
   type TripMapPlace
 } from '../../lib/trip-map-places'
+import { buildTripQuoteHref } from '../../lib/trip-quote-services'
 import { cx } from '../../lib/utils'
 import { GeButton } from '../../pages/golf-experience/components/ge-button'
 
@@ -22,6 +30,8 @@ const FILTERS: { id: TripMapFilter; label: string }[] = [
   { id: 'courses', label: 'Courses' },
   { id: 'hotels', label: 'Hotels' }
 ]
+
+type DetailTab = 'place' | 'accommodation'
 
 /**
  * Esri Light Gray Canvas — muted out of the box (no CSS filter).
@@ -95,14 +105,32 @@ function PlaceCard({
 /** Compact anchored pin card — must not dominate the map. */
 function SelectedDetail({
   place,
-  onClose
+  onClose,
+  detailTab,
+  onDetailTab,
+  hotelMatches,
+  selectedHotelId,
+  onSelectHotel
 }: {
   readonly place: TripMapPlace
   readonly onClose: () => void
+  readonly detailTab: DetailTab
+  readonly onDetailTab: (tab: DetailTab) => void
+  readonly hotelMatches: readonly MatchedHotelRecommendation[] | null
+  readonly selectedHotelId: string | null
+  readonly onSelectHotel: (id: string | null) => void
 }) {
+  const showAccommodation = place.kind === 'course'
+  const course = showAccommodation ? COURSES.find((c) => c.id === place.id) : null
+  const matchMeta = course ? matchHotelsForCourse(course) : null
+  const selectedMatch =
+    hotelMatches && selectedHotelId
+      ? hotelMatches.find((m) => m.hotel.id === selectedHotelId) ?? null
+      : null
+
   return (
     <div className="overflow-hidden rounded-2xl bg-white/98 shadow-[0_14px_32px_rgba(6,32,22,0.18)] ring-1 ring-gs-dark/10 backdrop-blur-sm">
-      <div className="flex gap-2.5 p-2.5">
+      <div className="relative flex gap-2.5 p-2.5">
         <img
           src={place.photo}
           alt={place.photoAlt}
@@ -112,6 +140,7 @@ function SelectedDetail({
         <div className="min-w-0 flex-1 pr-7">
           <p className="font-ge text-[0.58rem] font-extrabold uppercase tracking-[0.12em] text-brand-700">
             {place.kind === 'course' ? 'Course' : place.kind === 'hotel' ? 'Hotel' : 'Airport'}
+            {course ? ` · ${COURSE_TIER_LABEL[course.tier]}` : null}
           </p>
           <h3 className="mt-0.5 truncate font-ge text-base font-extrabold leading-snug text-gs-dark">{place.name}</h3>
           <p className="truncate font-ge text-xs text-ge-gray600">{place.area}</p>
@@ -133,14 +162,97 @@ function SelectedDetail({
           ×
         </button>
       </div>
-      <div className="relative flex gap-2 border-t border-gs-dark/8 px-2.5 py-2">
-        <GeButton href={place.detailsHref} variant="outline-gs-green" size="sm" className="flex-1">
-          View details
-        </GeButton>
-        <GeButton href={place.quoteHref} variant="gs-green" size="sm" className="flex-1">
-          Add to my trip
-        </GeButton>
-      </div>
+
+      {showAccommodation ? (
+        <div className="mx-2.5 mb-2 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Course or accommodation">
+          {(
+            [
+              { id: 'place' as const, label: 'Course' },
+              { id: 'accommodation' as const, label: 'Accommodation' }
+            ] as const
+          ).map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={detailTab === id}
+              onClick={() => onDetailTab(id)}
+              className={cx(
+                'flex flex-1 items-center justify-center rounded-lg py-2 font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.08em] transition',
+                detailTab === id ? 'bg-white text-gs-dark shadow-sm' : 'text-ge-gray500'
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {showAccommodation && detailTab === 'accommodation' && matchMeta ? (
+        <div className="max-h-[min(36vh,240px)] space-y-1.5 overflow-y-auto border-t border-gs-dark/8 px-2.5 py-2">
+          <p className="font-ge text-[0.68rem] text-ge-gray600">
+            Matching {COURSE_TIER_LABEL[course!.tier]} stay ({matchMeta.targetStars}★)
+            {matchMeta.usedFallback ? ' — adjacent tiers' : ''} · nearest first
+          </p>
+          {matchMeta.matches.length === 0 ? (
+            <p className="py-2 text-center font-ge text-xs text-ge-gray500">No mapped hotels in this tier band.</p>
+          ) : (
+            matchMeta.matches.map((match) => {
+              const active = match.hotel.id === selectedHotelId
+              return (
+                <button
+                  key={match.hotel.id}
+                  type="button"
+                  onClick={() => onSelectHotel(active ? null : match.hotel.id)}
+                  aria-pressed={active}
+                  className={cx(
+                    'flex w-full min-h-10 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ring-1 transition',
+                    active ? 'bg-amber-50 ring-amber-400' : 'bg-white ring-gs-dark/8 hover:ring-gs-dark/16'
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-ge text-xs font-extrabold text-gs-dark">{match.hotel.name}</span>
+                    <span className="text-[0.65rem] text-ge-gray500">
+                      {match.stars}★ · {match.tierLabel}
+                      {match.matchKind === 'adjacent' ? ' · adjacent' : ''}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-ge text-[0.65rem] font-bold text-brand-700">
+                    {formatHotelDistanceKm(match.distanceKm)}
+                  </span>
+                </button>
+              )
+            })
+          )}
+          {selectedMatch ? (
+            <GeButton
+              href={buildTripQuoteHref({
+                from: 'trip-map',
+                courses: [place.name],
+                hotels: [selectedMatch.hotel.name],
+                hotel: selectedMatch.hotel.name,
+                golf: true,
+                accommodation: true,
+                transfers: true
+              })}
+              variant="gs-green"
+              size="sm"
+              className="w-full"
+            >
+              Add hotel to my trip
+            </GeButton>
+          ) : null}
+        </div>
+      ) : (
+        <div className="relative flex gap-2 border-t border-gs-dark/8 px-2.5 py-2">
+          <GeButton href={place.detailsHref} variant="outline-gs-green" size="sm" className="flex-1">
+            View details
+          </GeButton>
+          <GeButton href={place.quoteHref} variant="gs-green" size="sm" className="flex-1">
+            Add to my trip
+          </GeButton>
+        </div>
+      )}
     </div>
   )
 }
@@ -159,6 +271,8 @@ export function TripMapView() {
   const [filter, setFilter] = useState<TripMapFilter>('both')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [detailTab, setDetailTab] = useState<DetailTab>('place')
+  const [selectedHotelId, setSelectedHotelId] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [mapInteractive, setMapInteractive] = useState(false)
   const [shouldMountMap, setShouldMountMap] = useState(false)
@@ -166,17 +280,62 @@ export function TripMapView() {
   const [fullscreen, setFullscreen] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
 
-  const visible = useMemo(() => filterTripMapPlaces(allPlaces, filter), [allPlaces, filter])
   const selected = useMemo(
     () => (selectedId ? allPlaces.find((p) => p.id === selectedId) ?? null : null),
     [allPlaces, selectedId]
   )
-  const listPlaces = useMemo(() => visible.filter((p) => p.kind !== 'airport'), [visible])
+
+  const selectedCourse = useMemo(
+    () => (selected?.kind === 'course' ? COURSES.find((c) => c.id === selected.id) ?? null : null),
+    [selected]
+  )
+
+  const hotelMatch = useMemo(
+    () => (selectedCourse ? matchHotelsForCourse(selectedCourse) : null),
+    [selectedCourse]
+  )
+
+  const matchedHotelIds = useMemo(() => {
+    if (!hotelMatch || detailTab !== 'accommodation') return null
+    return new Set(hotelMatch.matches.map((m) => m.hotel.id))
+  }, [hotelMatch, detailTab])
+
+  const visible = useMemo(() => {
+    const base = filterTripMapPlaces(allPlaces, filter)
+    if (!matchedHotelIds || !selectedCourse) return base
+    return base.filter(
+      (p) => p.kind === 'airport' || p.id === selectedCourse.id || (p.kind === 'hotel' && matchedHotelIds.has(p.id))
+    )
+  }, [allPlaces, filter, matchedHotelIds, selectedCourse])
+
+  const listPlaces = useMemo(() => {
+    if (selectedCourse && detailTab === 'accommodation' && hotelMatch) {
+      // Prefer matched hotels nearest-first in the side list while Accommodation is open.
+      const byId = new Map(allPlaces.filter((p) => p.kind === 'hotel').map((p) => [p.id, p]))
+      return hotelMatch.matches
+        .map((m) => byId.get(m.hotel.id))
+        .filter((p): p is TripMapPlace => Boolean(p))
+    }
+    return visible.filter((p) => p.kind !== 'airport')
+  }, [selectedCourse, detailTab, hotelMatch, allPlaces, visible])
 
   const selectPlace = useCallback((id: string | null) => {
+    // Tapping a matched hotel while Accommodation is open keeps the course selected.
+    if (
+      id &&
+      detailTab === 'accommodation' &&
+      selectedCourse &&
+      matchedHotelIds?.has(id)
+    ) {
+      setSelectedHotelId(id)
+      if (id) setSheetOpen(false)
+      return
+    }
     setSelectedId(id)
+    setDetailTab('place')
+    setSelectedHotelId(null)
     if (id) setSheetOpen(false)
-  }, [])
+  }, [detailTab, selectedCourse, matchedHotelIds])
 
   const toggleFullscreen = useCallback(() => {
     setFullscreen((v) => !v)
@@ -319,10 +478,16 @@ export function TripMapView() {
     for (const place of visible) {
       const marker = markersRef.current[place.id]
       if (!marker) continue
-      const active = place.id === selectedId || place.id === hoveredId
+      const matchedHotel =
+        place.kind === 'hotel' && matchedHotelIds?.has(place.id) ? true : false
+      const active =
+        place.id === selectedId ||
+        place.id === hoveredId ||
+        place.id === selectedHotelId ||
+        (matchedHotel && detailTab === 'accommodation')
       marker.setIcon(makePin(place.kind, active))
     }
-  }, [visible, mapReady, selectedId, hoveredId])
+  }, [visible, mapReady, selectedId, hoveredId, selectedHotelId, matchedHotelIds, detailTab])
 
   useEffect(() => {
     if (!selectedId || !mapReady) return
@@ -438,7 +603,15 @@ export function TripMapView() {
               )}
             >
               <div className="relative">
-                <SelectedDetail place={selected} onClose={() => selectPlace(null)} />
+                <SelectedDetail
+                  place={selected}
+                  onClose={() => selectPlace(null)}
+                  detailTab={detailTab}
+                  onDetailTab={setDetailTab}
+                  hotelMatches={hotelMatch?.matches ?? null}
+                  selectedHotelId={selectedHotelId}
+                  onSelectHotel={setSelectedHotelId}
+                />
               </div>
             </div>
           ) : null}
