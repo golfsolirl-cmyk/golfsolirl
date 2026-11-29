@@ -1,7 +1,18 @@
 import type { Session } from '@supabase/supabase-js'
 import { mergePortalTripWorkspaceIntoWebsiteFormConfig } from './package-build'
 import { getSupabaseBrowserClient } from './supabase-client'
+import { pastDatetimeLocalErrorMessage } from './travel-date-bounds'
 import { isLikelyEnquiryReferenceId, type TripWorkspaceDraft } from './trip-workspace-draft'
+
+const assertDraftPickupsNotPast = (draft: TripWorkspaceDraft): string | null => {
+  for (const stop of draft.transferStops ?? []) {
+    const pt = typeof stop.pickupAtLocal === 'string' ? stop.pickupAtLocal.trim() : ''
+    if (!pt) continue
+    const msg = pastDatetimeLocalErrorMessage(pt)
+    if (msg) return msg
+  }
+  return null
+}
 
 export type PersistPortalTripWorkspaceResult =
   | { ok: true; packageBuildId: string }
@@ -54,6 +65,11 @@ export const persistPortalTripWorkspace = async (
   draft: TripWorkspaceDraft,
   options: PersistPortalTripWorkspaceOptions = {}
 ): Promise<PersistPortalTripWorkspaceResult> => {
+  const pastMsg = assertDraftPickupsNotPast(draft)
+  if (pastMsg) {
+    return { ok: false, error: pastMsg }
+  }
+
   const userId = session.user.id
   const enquiryReferenceId = draft.referenceId.trim()
   const { supabase, row, error: lookupError } = await findTargetPackageBuild(userId, enquiryReferenceId)
@@ -131,6 +147,11 @@ export const persistPortalTripWorkspaceViaApi = async (
   draft: TripWorkspaceDraft,
   options: PersistPortalTripWorkspaceOptions = {}
 ): Promise<PersistPortalTripWorkspaceResult> => {
+  const pastMsg = assertDraftPickupsNotPast(draft)
+  if (pastMsg) {
+    return { ok: false, error: pastMsg }
+  }
+
   const response = await fetch('/api/portal-trip-workspace-save', {
     method: 'POST',
     headers: {
