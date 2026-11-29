@@ -20,6 +20,8 @@ import {
 } from '../../../lib/travel-date-bounds'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
+import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { passengerCountSelectOptions } from '../data/form-people-options'
@@ -45,13 +47,14 @@ const golfBagOptions = [
  * Creates an enquiry + transfer booking via existing enquiry pipeline.
  */
 export function MalagaTransferRequestForm() {
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const [arrivalDate, setArrivalDate] = useState('')
   const [arrivalTime, setArrivalTime] = useState('')
   const [flightNo, setFlightNo] = useState('')
   const [passengers, setPassengers] = useState('')
   const [golfBags, setGolfBags] = useState('0')
   const [destination, setDestination] = useState('')
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
@@ -191,10 +194,18 @@ export function MalagaTransferRequestForm() {
       {status === 'success' ? (
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
           <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">
-            Brief received, Captain
+            {withPreferredFirstName(
+              preferredFirstName,
+              (name) => `Brief received, ${name}`,
+              'Brief received, Captain'
+            )}
           </p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
-            Thanks — we will confirm your Málaga Airport transfer from Ireland.
+            {withPreferredFirstName(
+              preferredFirstName,
+              (name) => `Thanks, ${name} — we will confirm your Málaga Airport transfer from Ireland.`,
+              'Thanks — we will confirm your Málaga Airport transfer from Ireland.'
+            )}
           </p>
         </div>
       ) : (

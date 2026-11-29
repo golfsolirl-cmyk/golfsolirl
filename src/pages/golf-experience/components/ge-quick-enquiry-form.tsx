@@ -29,6 +29,9 @@ import {
   useEnquirySpamGuardState
 } from '../../../components/enquiry-spam-guard-fields'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
+import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import { briefReceivedSuccessBody, briefReceivedSuccessTitle } from '../../../lib/preferred-first-name-copy'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -90,7 +93,8 @@ export function GeQuickEnquiryForm({
   routeLabel,
   formConfig
 }: GeQuickEnquiryFormProps) {
-  const [fullName, setFullName] = useState('')
+  const { firstName: preferredFirstName } = usePreferredFirstName()
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const initialFieldValues = useMemo(() => createInitialFieldValues(formConfig.fields), [formConfig.fields])
@@ -470,10 +474,14 @@ export function GeQuickEnquiryForm({
       {status === 'success' ? (
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
           <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">
-            {formConfig.successTitle}
+            {formConfig.successTitle.includes('Captain')
+              ? briefReceivedSuccessTitle(preferredFirstName)
+              : formConfig.successTitle}
           </p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
-            {formConfig.successBody}
+            {formConfig.successBody.startsWith('Thanks')
+              ? briefReceivedSuccessBody(preferredFirstName, formConfig.successBody)
+              : formConfig.successBody}
           </p>
           {isTestimonialForm ? (
             <GeButton href="/" variant="outline-gs-green" size="sm" className="mt-4">

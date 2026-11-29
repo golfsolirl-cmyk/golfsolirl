@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react'
 import { GeFormPrivacyNotice } from './ge-form-privacy-notice'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
 import { PRIVACY_POLICY_PATH } from '../lib/cookie-consent'
+import { preferredFirstNamePrefill } from '../lib/preferred-first-name'
 
 const labelClass =
   'mb-1.5 block font-ge text-[0.88rem] font-bold uppercase tracking-[0.14em] text-ge-gray500 sm:text-[0.92rem]'
@@ -18,7 +19,7 @@ export function NewsletterSubscribeForm({
   readonly lead: string
 }) {
   const [email, setEmail] = useState('')
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const [message, setMessage] = useState<string | null>(null)

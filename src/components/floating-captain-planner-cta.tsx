@@ -19,6 +19,13 @@ function cookieBannerOpen() {
   return rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < window.innerHeight
 }
 
+function preferredNamePromptOpen() {
+  const prompt = document.querySelector<HTMLElement>('.gsol-preferred-name-prompt')
+  if (!prompt) return false
+  const rect = prompt.getBoundingClientRect()
+  return rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < window.innerHeight
+}
+
 function whatsappFabOpen() {
   const fab = document.querySelector<HTMLElement>('[data-floating-whatsapp]')
   if (!fab) return false
@@ -93,8 +100,10 @@ export function FloatingCaptainPlannerCta() {
 
         const mobile = window.innerWidth < 768
         const cookieLift = cookieBannerOpen() ? (mobile ? 88 : 72) : 0
-        const waLift = mobile && whatsappFabOpen() && cookieBannerOpen() ? 8 : 0
-        setBottom(Math.max(16, 16 + cookieLift + waLift))
+        const nameLift =
+          !cookieLift && preferredNamePromptOpen() ? (mobile ? 160 : 0) : 0
+        const waLift = mobile && whatsappFabOpen() && (cookieBannerOpen() || preferredNamePromptOpen()) ? 8 : 0
+        setBottom(Math.max(16, 16 + cookieLift + nameLift + waLift))
         setReady(true)
       })
     }

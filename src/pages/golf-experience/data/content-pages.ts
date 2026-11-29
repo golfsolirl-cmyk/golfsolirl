@@ -278,7 +278,7 @@ const privacyPage: GeContentPageData = {
         'Trip details: dates, group size, golf courses, hotels / accommodation, transfers, package preferences, and free-text notes',
         'Portal account data: login email, profile, enquiry reference, interest tickets (transfers, golf, accommodation), and messages with our desk',
         'Payment records: amounts, invoices / proposals, and bank-transfer references (for example Monzo IBAN details we share for payment). We do not store full card numbers on this website',
-        'Technical: IP address and security signals via Google reCAPTCHA v3 on public forms; essential cookie / browser storage for consent and login sessions; server logs from our hosting provider'
+        'Technical: IP address and security signals via Google reCAPTCHA v3 on public forms; essential cookie / browser storage for consent and login sessions; optional first-name preference stored only in your browser (never uploaded); server logs from our hosting provider'
       ]
     },
     {
@@ -320,6 +320,7 @@ const privacyPage: GeContentPageData = {
         'Completed bookings & invoices: typically up to 7 years for Irish tax / accounting obligations',
         'Newsletter subscribers: until you unsubscribe or ask us to delete the address',
         'Cookie consent record: up to 6 months (then we ask again)',
+        'Preferred first name on this device: until you clear it via “Not [name]? Change”, skip expiry (~30 days for a skip), or wipe site data in your browser — it is never stored on our servers',
         'Portal login sessions: until you sign out or the session expires',
         'Ask us any time if you want a shorter retention where the law allows'
       ]
@@ -329,6 +330,17 @@ const privacyPage: GeContentPageData = {
       body:
         'We use essential cookies and browser storage only (consent choice and login sessions). We do not load Google Analytics, Google Ads, Meta Pixel, or similar marketing / analytics cookies. See the cookie policy for the full table and to change your choice.',
       bullets: ['Cookie policy — /cookie-policy']
+    },
+    {
+      title: 'Remembering your first name on this device',
+      body:
+        'After you land on the site we may ask, optionally, for your first name so we can greet you as the golf captain (for example on the homepage and form headings). This is entirely optional — you can skip or close the prompt at any time.',
+      bullets: [
+        'Stored only in your browser’s localStorage on this device — we do not send the name to our servers or into analytics events',
+        'Used only to personalise on-page copy and to prefill the captain’s name field on enquiry forms (you can still edit that field)',
+        'Clear or change it any time with “Not [name]? Change” in the site menu, or by clearing this site’s data in your browser',
+        'If you skip, we remember that choice on this device for about 30 days so we do not keep asking'
+      ]
     },
     {
       title: 'Your rights under the GDPR',
@@ -402,6 +414,8 @@ const cookiePolicyPage: GeContentPageData = {
       bullets: [
         'gsol_consent — Strictly necessary — Golf Sol Ireland (first-party) — Stores your cookie choice (version, timestamp, preferences) — 6 months',
         'gsol-cookie-consent (localStorage) — Strictly necessary — Golf Sol Ireland — Same consent record so the banner does not nag every page — 6 months (cleared with browser data)',
+        'gsol-preferred-first-name-v1 (localStorage) — Strictly necessary UX preference — Golf Sol Ireland — Optional first name you typed for on-device personalisation only (never sent to our servers) — Until you clear it or wipe site data',
+        'gsol-preferred-first-name-skip-v1 (localStorage) — Strictly necessary UX preference — Golf Sol Ireland — Remembers that you skipped the name prompt — About 30 days',
         'Supabase auth session (localStorage) — Strictly necessary — Supabase / Golf Sol Ireland — Keeps you signed in to the trip desk or admin desk after login — Until sign-out or session expiry'
       ]
     },

@@ -30,6 +30,8 @@ import {
   travelStartMinIso
 } from '../../../lib/travel-date-bounds'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
+import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import {
   atLeastOneTripService,
@@ -87,6 +89,7 @@ export function SmartTripQuoteForm({
   onDismiss,
   dismissLabel = 'Close quote form'
 }: SmartTripQuoteFormProps) {
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const bundle = useMemo(
     () => resolveBundleFromSlug(preset?.bundleSlug ?? null),
     [preset?.bundleSlug]
@@ -121,7 +124,7 @@ export function SmartTripQuoteForm({
   const [flightNo, setFlightNo] = useState('')
   const [destination, setDestination] = useState('')
   const [golfBags, setGolfBags] = useState('0')
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const hotelsSeed = useMemo(() => {
@@ -444,7 +447,12 @@ export function SmartTripQuoteForm({
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
           <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">Request received</p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
-            Brief received, Captain — we will reply from Ireland with clear options for your trip.
+            {withPreferredFirstName(
+              preferredFirstName,
+              (name) =>
+                `Brief received, ${name} — we will reply from Ireland with clear options for your trip.`,
+              'Brief received, Captain — we will reply from Ireland with clear options for your trip.'
+            )}
           </p>
           <GeButton href="/bundles" variant="outline-gs-green" size="sm" className="mt-4">
             Back to bundles

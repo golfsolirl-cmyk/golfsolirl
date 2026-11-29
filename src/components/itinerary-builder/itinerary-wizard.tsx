@@ -41,6 +41,8 @@ import {
 } from '../../lib/itinerary-builder/types'
 import { RECAPTCHA_ACTIONS } from '../../lib/enquiry-spam-guard'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../lib/post-enquiry-client'
+import { preferredFirstNamePrefill, withPreferredFirstName } from '../../lib/preferred-first-name'
+import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { getStickyHeaderOffsetPx } from '../../lib/scroll-to-form-target'
 import { TERMS_ACCEPTANCE_ERROR } from '../../lib/terms-acceptance'
@@ -62,6 +64,7 @@ function stepIndex(id: ItineraryStepId): number {
 }
 
 export function ItineraryWizard() {
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const [plan, setPlan] = useState<ItineraryPlan>(() => createEmptyItineraryPlan())
   const [step, setStep] = useState<ItineraryStepId>('trip')
   const [status, setStatus] = useState<WizardStatus>('editing')
@@ -69,7 +72,7 @@ export function ItineraryWizard() {
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [referenceId, setReferenceId] = useState<string | null>(null)
   const [shareCopied, setShareCopied] = useState(false)
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [bestTime, setBestTime] = useState<string>(BEST_TIME_OPTIONS[4])
@@ -305,7 +308,11 @@ export function ItineraryWizard() {
               Plan received
             </p>
             <h2 className="mt-1 font-ge text-2xl font-extrabold text-gs-dark sm:text-3xl">
-              Thanks — we’ve got your trip sketch
+              {withPreferredFirstName(
+                preferredFirstName,
+                (name) => `Thanks, ${name} — we’ve got your trip sketch`,
+                'Thanks — we’ve got your trip sketch'
+              )}
             </h2>
             <p className="mt-2 font-ge text-base leading-7 text-ge-gray600">
               Our Irish desk will shape tee times and hotels around this brief. Nothing is booked or charged yet.
