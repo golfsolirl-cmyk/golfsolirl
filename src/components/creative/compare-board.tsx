@@ -3,6 +3,11 @@ import { COURSES } from '../../data/coastal-golf-data'
 import { coursesSpain } from '../../pages/golf-experience/data/courses'
 import { hotelsSpain } from '../../pages/golf-experience/data/hotels'
 import { getHotelMedia } from '../../data/hotel-media'
+import {
+  dedupePlaceNames,
+  placeNamesMatch,
+  preferAccentedPlaceName
+} from '../../lib/normalize-place-name'
 import { buildTripQuoteHref } from '../../lib/trip-quote-services'
 import { cx } from '../../lib/utils'
 import { GeButton } from '../../pages/golf-experience/components/ge-button'
@@ -16,12 +21,39 @@ interface CompareRow {
 
 const ASK = 'Ask us'
 
+function courseRichness(name: string): number {
+  let score = 0
+  if (COURSES.some((c) => placeNamesMatch(c.name, name))) score += 3
+  if (coursesSpain.some((c) => placeNamesMatch(c.name, name))) score += 3
+  const card = coursesSpain.find((c) => placeNamesMatch(c.name, name))
+  if (card?.badge) score += 1
+  if (card?.description) score += 1
+  if (card?.image) score += 1
+  return score
+}
+
+function hotelRichness(name: string): number {
+  const hotel = hotelsSpain.find((h) => placeNamesMatch(h.name, name))
+  if (!hotel) return 0
+  let score = 2
+  if (hotel.badge) score += 1
+  if (hotel.tagline) score += 1
+  if (hotel.nearestCourse) score += 1
+  if (hotel.image) score += 1
+  score += hotel.stars
+  return score
+}
+
 function courseAttrs(name: string) {
-  const coastal = COURSES.find((c) => c.name.toLowerCase() === name.toLowerCase() || name.toLowerCase().includes(c.name.toLowerCase().slice(0, 12)))
-  const card = coursesSpain.find((c) => c.name.toLowerCase() === name.toLowerCase() || name.toLowerCase().includes(c.name.toLowerCase().slice(0, 10)))
+  const coastal = COURSES.find((c) => placeNamesMatch(c.name, name))
+  const card = coursesSpain.find((c) => placeNamesMatch(c.name, name))
+  const displayName = preferAccentedPlaceName(
+    coastal?.name ?? name,
+    card?.name ?? name
+  )
   return {
-    id: coastal?.id ?? card?.name ?? name,
-    name: coastal?.name ?? card?.name ?? name,
+    id: coastal?.id ?? card?.name ?? displayName,
+    name: displayName,
     region: coastal?.region ?? card?.area ?? ASK,
     tier: coastal?.tier ?? ASK,
     badge: card?.badge ?? ASK,
@@ -33,13 +65,21 @@ function courseAttrs(name: string) {
 /** Side-by-side compare for 2–3 courses or hotels using only in-repo attributes. */
 export function CompareBoard() {
   const [mode, setMode] = useState<Mode>('courses')
-  const courseOptions = useMemo(() => {
-    const names = new Set<string>()
-    for (const c of COURSES) names.add(c.name)
-    for (const c of coursesSpain) names.add(c.name)
-    return [...names].sort((a, b) => a.localeCompare(b, 'en'))
-  }, [])
-  const hotelOptions = useMemo(() => hotelsSpain.map((h) => h.name), [])
+  const courseOptions = useMemo(
+    () =>
+      dedupePlaceNames(
+        [...COURSES.map((c) => c.name), ...coursesSpain.map((c) => c.name)],
+        courseRichness
+      ),
+    []
+  )
+  const hotelOptions = useMemo(
+    () => dedupePlaceNames(
+      hotelsSpain.map((h) => h.name),
+      hotelRichness
+    ),
+    []
+  )
 
   const [selected, setSelected] = useState<string[]>([])
 
@@ -69,13 +109,13 @@ export function CompareBoard() {
         { label: 'Notes', values: items.map((i) => i.description) }
       ]
     }
-    const items = selected.map((name) => hotelsSpain.find((h) => h.name === name)!)
+    const items = selected.map((name) => hotelsSpain.find((h) => placeNamesMatch(h.name, name)) ?? null)
     return [
-      { label: 'Area', values: items.map((i) => i.area) },
-      { label: 'Stars', values: items.map((i) => `${i.stars}★`) },
-      { label: 'Badge', values: items.map((i) => i.badge ?? ASK) },
-      { label: 'Tagline', values: items.map((i) => i.tagline) },
-      { label: 'Nearest course note', values: items.map((i) => i.nearestCourse) }
+      { label: 'Area', values: items.map((i) => i?.area ?? ASK) },
+      { label: 'Stars', values: items.map((i) => (i ? `${i.stars}★` : ASK)) },
+      { label: 'Badge', values: items.map((i) => i?.badge ?? ASK) },
+      { label: 'Tagline', values: items.map((i) => i?.tagline ?? ASK) },
+      { label: 'Nearest course note', values: items.map((i) => i?.nearestCourse ?? ASK) }
     ]
   }, [mode, selected])
 
@@ -189,8 +229,9 @@ export function CompareBoard() {
                       Photo
                     </th>
                     {selected.map((name) => {
-                      const media = getHotelMedia(name)
-                      const src = media?.images[0] ?? hotelsSpain.find((h) => h.name === name)?.image
+                      const hotel = hotelsSpain.find((h) => placeNamesMatch(h.name, name))
+                      const media = hotel ? getHotelMedia(hotel.name) : getHotelMedia(name)
+                      const src = media?.images[0] ?? hotel?.image
                       return (
                         <td key={name} className="px-3 py-4 align-top">
                           {src ? (

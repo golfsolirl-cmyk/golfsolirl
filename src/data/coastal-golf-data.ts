@@ -32,7 +32,7 @@ export const COURSES: readonly CoastalCourse[] = [
   { id: 'losnaranjos', name: 'Los Naranjos Golf Club', region: 'Nueva Andalucía', lat: 36.5098, lng: -4.9803, rating: 4.4, tier: 'premium' },
   { id: 'elparaiso', name: 'El Paraíso Golf', region: 'Estepona', lat: 36.4766, lng: -5.0348, rating: 4.5, tier: 'value' },
   { id: 'valleromano', name: 'Valle Romano Golf', region: 'Estepona', lat: 36.4313, lng: -5.195, rating: 4.4, tier: 'value' },
-  { id: 'fincacortesin', name: 'Finca Cortesin', region: 'Casares', lat: 36.3978, lng: -5.2232, rating: 4.8, tier: 'luxury' },
+  { id: 'fincacortesin', name: 'Finca Cortesín', region: 'Casares', lat: 36.3978, lng: -5.2232, rating: 4.8, tier: 'luxury' },
   { id: 'valderrama', name: 'Real Club Valderrama', region: 'Sotogrande', lat: 36.2831, lng: -5.3274, rating: 4.6, tier: 'luxury' },
   { id: 'sotogrande', name: 'Sotogrande Old Course', region: 'Sotogrande', lat: 36.2755, lng: -5.2852, rating: 4.7, tier: 'luxury' },
   { id: 'sanroque', name: 'San Roque Golf Club', region: 'San Roque', lat: 36.266, lng: -5.336, rating: 4.4, tier: 'premium' },
