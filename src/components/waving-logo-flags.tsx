@@ -11,8 +11,9 @@ type WavingLogoFlagsProps = {
 
 /**
  * Pixel-perfect crest flag layers cropped from the original logo.
- * Poles stay on the static crest; fabric waves with a pole-anchored mesh
+ * Poles stay on the static crest; fabric waves via full-height column strips
  * (zero displacement at the hoist, rising toward the fly) plus a soft light ripple.
+ * No horizontal slicing — keeps coats of arms / stripes intact.
  * Pauses when the tab is hidden; static when prefers-reduced-motion.
  */
 export function WavingLogoFlags({ className }: WavingLogoFlagsProps) {
@@ -48,9 +49,8 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
     let img: HTMLImageElement | null = null
     let visible = typeof document === 'undefined' ? true : document.visibilityState !== 'hidden'
     const start = performance.now()
-
-    const cols = 28
-    const rows = 14
+    // Full-height vertical strips only — never tear coats of arms horizontally.
+    const cols = 48
 
     const draw = (now: number) => {
       if (cancelled || !img || !canvas) return
@@ -74,59 +74,45 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
 
       const t = (now - start) / 1000
       const poleOnRight = meta.anchor === 'right'
-      // Gentle breeze — not a storm
-      const ampX = pxW * 0.018
-      const ampY = pxH * 0.022
-      const period = flag === 'irish' ? 5.4 : 6.1
+      const ampX = pxW * 0.014
+      const ampY = pxH * 0.012
+      const period = flag === 'irish' ? 5.6 : 6.3
 
       ctx.clearRect(0, 0, pxW, pxH)
 
       const colW = img.naturalWidth / cols
-      const rowH = img.naturalHeight / rows
       const outColW = pxW / cols
-      const outRowH = pxH / rows
+      const overlapSrc = 1.4
+      const overlapOut = 1.6
 
       for (let c = 0; c < cols; c++) {
         const u = (c + 0.5) / cols
         const fromPole = poleOnRight ? 1 - u : u
-        const ease = fromPole * fromPole * (3 - 2 * fromPole) // smoothstep
+        const ease = fromPole * fromPole * (3 - 2 * fromPole)
         const wave =
-          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 2.6 + phase) * ease
+          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 2.4 + phase) * ease
         const wave2 =
-          Math.sin(t * ((Math.PI * 2) / (period * 0.72)) + fromPole * 4.1 + phase * 1.3) *
+          Math.sin(t * ((Math.PI * 2) / (period * 0.78)) + fromPole * 3.8 + phase * 1.25) *
           ease *
-          0.35
-        const dx = (wave * ampX + wave2 * ampX * 0.45) * (poleOnRight ? -1 : 1)
-        const dy = (wave * ampY * 0.55 + wave2 * ampY * 0.25) * (c % 2 === 0 ? 1 : -0.85)
+          0.32
+        const dx = (wave * ampX + wave2 * ampX * 0.4) * (poleOnRight ? -1 : 1)
+        const dy = wave * ampY * 0.55 + wave2 * ampY * 0.3
 
-        // Soft travelling light/shadow along the cloth
         const shade =
           1 +
-          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 3.2 + phase) * ease * 0.07 -
-          fromPole * 0.02
+          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 3.0 + phase) * ease * 0.05 -
+          fromPole * 0.012
 
-        for (let r = 0; r < rows; r++) {
-          const v = (r + 0.5) / rows
-          const edgeY =
-            Math.sin(t * ((Math.PI * 2) / period) + fromPole * 2.2 + v * 1.4 + phase) *
-            ease *
-            ampY *
-            0.35
+        const sx = Math.max(0, c * colW - overlapSrc * 0.4)
+        const sw = Math.min(img.naturalWidth - sx, colW + overlapSrc)
+        const dxOut = c * outColW + dx - overlapOut * 0.3
 
-          const sx = c * colW
-          const sy = r * rowH
-          const sw = colW + 0.6
-          const sh = rowH + 0.6
-          const dxOut = c * outColW + dx
-          const dyOut = r * outRowH + dy + edgeY
-
-          ctx.save()
-          if (shade !== 1) {
-            ctx.filter = `brightness(${Math.max(0.88, Math.min(1.12, shade))})`
-          }
-          ctx.drawImage(img, sx, sy, sw, sh, dxOut, dyOut, outColW + 0.8, outRowH + 0.8)
-          ctx.restore()
+        ctx.save()
+        if (Math.abs(shade - 1) > 0.002) {
+          ctx.filter = `brightness(${Math.max(0.92, Math.min(1.08, shade))})`
         }
+        ctx.drawImage(img, sx, 0, sw, img.naturalHeight, dxOut, dy, outColW + overlapOut, pxH)
+        ctx.restore()
       }
 
       if (visible) raf = requestAnimationFrame(draw)
@@ -150,7 +136,6 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
       raf = requestAnimationFrame(draw)
     }
     img.onerror = () => {
-      // Fall back to PNG if webp fails
       if (img && meta.srcWebp && img.src.includes('.webp')) {
         img.src = meta.src
       }
@@ -195,9 +180,3 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
     </div>
   )
 }
-
-/** Cleared crest (poles only) for use under animated flag layers. */
-export const CREST_FLAGS_CLEARED = {
-  png: LOGO_FLAG_LAYERS.clearedPng,
-  webp: LOGO_FLAG_LAYERS.clearedWebp
-} as const
