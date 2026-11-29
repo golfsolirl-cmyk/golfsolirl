@@ -1,55 +1,169 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
-import type { DivIcon, Map as LeafletMap, Marker } from 'leaflet'
+import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { COURSES } from '../../data/coastal-golf-data'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { MapTapToActivate } from '../map-tap-to-activate'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../lib/leaflet-scroll-guard'
 import {
-  APPROX_DRIVE_DISCLAIMER,
-  approxDriveMinutesFromStraightLine
-} from '../../lib/approx-drive-minutes'
-import { getUniqueMapHotels, MALAGA_AIRPORT_PIN } from '../../lib/unique-map-hotels'
-import { buildTripQuoteHref } from '../../lib/trip-quote-services'
+  buildTripMapPlaces,
+  filterTripMapPlaces,
+  TRIP_MAP_BOUNDS,
+  type TripMapFilter,
+  type TripMapPlace
+} from '../../lib/trip-map-places'
 import { cx } from '../../lib/utils'
 import { GeButton } from '../../pages/golf-experience/components/ge-button'
 
-type LayerFilter = 'all' | 'courses' | 'hotels'
+const FILTERS: { id: TripMapFilter; label: string }[] = [
+  { id: 'both', label: 'Both' },
+  { id: 'courses', label: 'Courses' },
+  { id: 'hotels', label: 'Hotels' }
+]
 
-type SelectedPin =
-  | { readonly kind: 'airport' }
-  | { readonly kind: 'course'; readonly id: string }
-  | { readonly kind: 'hotel'; readonly id: string }
+function pinHtml(kind: TripMapPlace['kind'], selected: boolean): string {
+  const size = selected ? 44 : 36
+  const ring = selected ? 'box-shadow:0 0 0 3px rgba(212,168,67,0.95),0 8px 18px rgba(6,32,22,0.28);' : 'box-shadow:0 4px 12px rgba(6,32,22,0.22);'
+  if (kind === 'course') {
+    return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#d4a843;border:2px solid #fff;display:flex;align-items:center;justify-content:center;${ring}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 22V3.5" stroke="#062016" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4.2 18 8.2 7 12.2V4.2Z" fill="#062016"/></svg></div>`
+  }
+  if (kind === 'hotel') {
+    return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#0b3b2c;border:2px solid #fff;display:flex;align-items:center;justify-content:center;${ring}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 18V10.5A2.5 2.5 0 0 1 5.5 8H14v10" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M14 11h4.5A2.5 2.5 0 0 1 21 13.5V18" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M2 18h20" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M7 12h2M7 15h2" stroke="#f7f3ea" stroke-width="1.8" stroke-linecap="round"/></svg></div>`
+  }
+  return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#136047;border:2px solid #d4a843;display:flex;align-items:center;justify-content:center;${ring}" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M2.5 15.5 21 9.5l-2.2 6.2" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 12.8 7.5 19.2" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M14.8 11.2 17.2 17.5" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/></svg></div>`
+}
 
-function makePin(color: string, selected: boolean): DivIcon {
-  const size = selected ? 26 : 16
+function makePin(kind: TripMapPlace['kind'], selected: boolean): L.DivIcon {
+  const size = selected ? 44 : 36
   return L.divIcon({
-    className: 'gsol-leaflet-dot',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2.5px solid #fff;box-shadow:${
-      selected ? '0 0 0 3px rgba(247,217,120,0.9),0 6px 16px rgba(0,0,0,0.35)' : '0 2px 8px rgba(0,0,0,0.28)'
-    }"></div>`,
+    className: 'gsol-trip-map-pin',
+    html: pinHtml(kind, selected),
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2]
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2]
   })
 }
 
-const COURSE_COLOR = 'linear-gradient(135deg,#0b3b2c,#136047)'
-const HOTEL_COLOR = 'linear-gradient(135deg,#1e3a5f,#3d6b9a)'
-const AIRPORT_COLOR = 'linear-gradient(135deg,#8a6a1f,#d4a843)'
+function PlaceCard({
+  place,
+  active,
+  onSelect,
+  compact = false
+}: {
+  readonly place: TripMapPlace
+  readonly active: boolean
+  readonly onSelect: () => void
+  readonly compact?: boolean
+}) {
+  return (
+    <article
+      id={`trip-map-card-${place.id}`}
+      className={cx(
+        'overflow-hidden rounded-2xl bg-white transition ring-1',
+        active ? 'ring-2 ring-brand-500 shadow-[0_12px_28px_rgba(6,32,22,0.12)]' : 'ring-gs-dark/8 hover:ring-gs-dark/16'
+      )}
+    >
+      <button type="button" className="flex w-full min-h-11 gap-3 p-2.5 text-left" onClick={onSelect} aria-pressed={active}>
+        <img
+          src={place.photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={cx('shrink-0 rounded-xl object-cover', compact ? 'h-14 w-14' : 'h-16 w-20')}
+        />
+        <span className="min-w-0 self-center">
+          <span className="block truncate font-ge text-[0.95rem] font-extrabold text-gs-dark">{place.name}</span>
+          <span className="mt-0.5 block truncate font-ge text-sm text-ge-gray600">{place.area}</span>
+        </span>
+      </button>
+    </article>
+  )
+}
 
-/** Lazy Leaflet map: courses, unique hotels with coords, and Málaga Airport. */
+function SelectedDetail({
+  place,
+  onClose
+}: {
+  readonly place: TripMapPlace
+  readonly onClose: () => void
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_18px_40px_rgba(6,32,22,0.16)] ring-1 ring-gs-dark/10">
+      <div className="relative">
+        <img
+          src={place.photo}
+          alt={place.photoAlt}
+          className="h-28 w-full object-cover sm:h-32"
+          loading="lazy"
+        />
+        <button
+          type="button"
+          className="absolute right-2.5 top-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 font-ge text-lg text-gs-dark shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </div>
+      <div className="p-3.5 sm:p-4">
+        <p className="font-ge text-[0.62rem] font-extrabold uppercase tracking-[0.14em] text-brand-700">
+          {place.kind === 'course' ? 'Course' : place.kind === 'hotel' ? 'Hotel' : 'Airport'}
+        </p>
+        <h3 className="mt-0.5 font-ge text-lg font-extrabold leading-snug text-gs-dark sm:text-xl">{place.name}</h3>
+        <p className="mt-0.5 font-ge text-sm text-ge-gray600">{place.area}</p>
+        {place.approxKmFromAgp != null ? (
+          <p className="mt-2 font-ge text-sm text-gs-dark">
+            Approx. {place.approxKmFromAgp} km from Málaga Airport
+            <span className="text-ge-gray500"> · straight-line</span>
+          </p>
+        ) : (
+          <p className="mt-2 font-ge text-sm text-gs-dark">Málaga Airport · Meet &amp; Greet by Irish drivers</p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <GeButton href={place.detailsHref} variant="outline-gs-green" size="sm">
+            View details
+          </GeButton>
+          <GeButton href={place.quoteHref} variant="gs-green" size="sm">
+            Add to my trip
+          </GeButton>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Premium Costa corridor trip map — muted tiles, branded pins, synced list. */
 export function TripMapView() {
+  const allPlaces = useMemo(() => buildTripMapPlaces(), [])
   const mapRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<LeafletMap | null>(null)
+  const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
   const markersRef = useRef<Record<string, Marker>>({})
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
 
-  const hotels = useMemo(() => getUniqueMapHotels(), [])
-  const [layer, setLayer] = useState<LayerFilter>('all')
-  const [selected, setSelected] = useState<SelectedPin | null>(null)
+  const [filter, setFilter] = useState<TripMapFilter>('both')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [mapInteractive, setMapInteractive] = useState(false)
   const [shouldMountMap, setShouldMountMap] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  const visible = useMemo(() => filterTripMapPlaces(allPlaces, filter), [allPlaces, filter])
+  const selected = useMemo(
+    () => (selectedId ? allPlaces.find((p) => p.id === selectedId) ?? null : null),
+    [allPlaces, selectedId]
+  )
+  const listPlaces = useMemo(() => visible.filter((p) => p.kind !== 'airport'), [visible])
+
+  const selectPlace = useCallback((id: string | null) => {
+    setSelectedId(id)
+    // On mobile the detail card and sheet share the map — close the sheet so the card reads cleanly.
+    if (id) setSheetOpen(false)
+  }, [])
 
   useEffect(() => {
     const node = mapRef.current
@@ -61,30 +175,62 @@ export function TripMapView() {
           observer.disconnect()
         }
       },
-      { rootMargin: '200px' }
+      { rootMargin: '180px' }
     )
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
 
-  const select = useCallback((pin: SelectedPin | null) => setSelected(pin), [])
-
   useEffect(() => {
     if (!shouldMountMap || !mapRef.current || mapInstanceRef.current) return
 
     const map = L.map(mapRef.current, {
+      zoomControl: false,
+      attributionControl: true,
       scrollWheelZoom: false,
-      zoomControl: true,
-      attributionControl: true
-    }).setView([36.48, -4.85], 9)
+      dragging: false,
+      touchZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false
+    })
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 18
+    // CARTO free basemaps now require an API key. Esri Light Gray Canvas is muted and key-free.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+      maxZoom: 16,
+      className: 'gsol-trip-map-tiles'
     }).addTo(map)
 
-    mapInstanceRef.current = map
+    L.control.zoom({ position: 'topright' }).addTo(map)
+    map.fitBounds(
+      [
+        [TRIP_MAP_BOUNDS[0][0], TRIP_MAP_BOUNDS[0][1]],
+        [TRIP_MAP_BOUNDS[1][0], TRIP_MAP_BOUNDS[1][1]]
+      ],
+      { padding: [28, 28] }
+    )
+
+    const cluster = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 48,
+      spiderfyOnMaxZoom: true,
+      disableClusteringAtZoom: 12,
+      iconCreateFunction: (cl) => {
+        const count = cl.getChildCount()
+        const size = count > 12 ? 46 : count > 5 ? 40 : 34
+        return L.divIcon({
+          html: `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#0b3b2c;border:2px solid #d4a843;color:#f7f3ea;display:flex;align-items:center;justify-content:center;font:700 13px/1 system-ui,sans-serif;box-shadow:0 6px 16px rgba(6,32,22,0.25)">${count}</div>`,
+          className: 'gsol-trip-map-cluster',
+          iconSize: L.point(size, size)
+        })
+      }
+    })
+    map.addLayer(cluster)
+    clusterRef.current = cluster
+
     scrollGuardRef.current = attachLeafletScrollGuard(map, mapRef.current, { initiallyActive: false })
+    mapInstanceRef.current = map
     setMapReady(true)
 
     const onResize = () => map.invalidateSize()
@@ -94,8 +240,10 @@ export function TripMapView() {
       window.removeEventListener('resize', onResize)
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
+      cluster.clearLayers()
       map.remove()
       mapInstanceRef.current = null
+      clusterRef.current = null
       markersRef.current = {}
       setMapReady(false)
     }
@@ -108,146 +256,77 @@ export function TripMapView() {
   }, [mapInteractive])
 
   useEffect(() => {
-    const map = mapInstanceRef.current
-    if (!map || !mapReady) return
+    const t = window.setTimeout(() => mapInstanceRef.current?.invalidateSize(), 120)
+    return () => window.clearTimeout(t)
+  }, [sheetOpen, selectedId])
 
-    for (const marker of Object.values(markersRef.current)) {
-      marker.remove()
-    }
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    const cluster = clusterRef.current
+    if (!map || !cluster || !mapReady) return
+
+    cluster.clearLayers()
     markersRef.current = {}
 
-    const showCourses = layer === 'all' || layer === 'courses'
-    const showHotels = layer === 'all' || layer === 'hotels'
-
-    const airportSelected = selected?.kind === 'airport'
-    const airportMarker = L.marker([MALAGA_AIRPORT_PIN.lat, MALAGA_AIRPORT_PIN.lng], {
-      icon: makePin(AIRPORT_COLOR, airportSelected),
-      title: MALAGA_AIRPORT_PIN.name,
-      keyboard: true
-    }).addTo(map)
-    airportMarker.on('click', () => select({ kind: 'airport' }))
-    markersRef.current[MALAGA_AIRPORT_PIN.id] = airportMarker
-
-    if (showCourses) {
-      for (const course of COURSES) {
-        const isSelected = selected?.kind === 'course' && selected.id === course.id
-        const marker = L.marker([course.lat, course.lng], {
-          icon: makePin(COURSE_COLOR, isSelected),
-          title: course.name,
-          keyboard: true
-        }).addTo(map)
-        marker.on('click', () => select({ kind: 'course', id: course.id }))
-        markersRef.current[course.id] = marker
-      }
+    for (const place of visible) {
+      const isActive = place.id === selectedId || place.id === hoveredId
+      const marker = L.marker([place.lat, place.lng], {
+        icon: makePin(place.kind, isActive),
+        title: place.name,
+        keyboard: true,
+        riseOnHover: true
+      })
+      marker.on('click', () => selectPlace(place.id))
+      marker.on('mouseover', () => setHoveredId(place.id))
+      marker.on('mouseout', () => setHoveredId((id) => (id === place.id ? null : id)))
+      cluster.addLayer(marker)
+      markersRef.current[place.id] = marker
     }
+  }, [visible, mapReady, selectedId, hoveredId, selectPlace])
 
-    if (showHotels) {
-      for (const hotel of hotels) {
-        const isSelected = selected?.kind === 'hotel' && selected.id === hotel.id
-        const marker = L.marker([hotel.lat, hotel.lng], {
-          icon: makePin(HOTEL_COLOR, isSelected),
-          title: hotel.name,
-          keyboard: true
-        }).addTo(map)
-        marker.on('click', () => select({ kind: 'hotel', id: hotel.id }))
-        markersRef.current[hotel.id] = marker
-      }
-    }
-  }, [hotels, layer, mapReady, select, selected])
-
-  const detail = useMemo(() => {
-    if (!selected) return null
-    if (selected.kind === 'airport') {
-      return {
-        title: MALAGA_AIRPORT_PIN.name,
-        meta: 'Arrivals · Meet & Greet by Irish drivers',
-        approx: null as null | { minutes: number; km: number },
-        quoteHref: buildTripQuoteHref({
-          from: 'trip-map',
-          transfers: true,
-          accommodation: true,
-          golf: true
-        })
-      }
-    }
-    if (selected.kind === 'course') {
-      const course = COURSES.find((c) => c.id === selected.id)
-      if (!course) return null
-      const approx = approxDriveMinutesFromStraightLine(
-        MALAGA_AIRPORT_PIN.lat,
-        MALAGA_AIRPORT_PIN.lng,
-        course.lat,
-        course.lng
-      )
-      return {
-        title: course.name,
-        meta: `${course.region} · ${course.tier}`,
-        approx,
-        quoteHref: buildTripQuoteHref({
-          from: 'trip-map',
-          courses: [course.name],
-          golf: true,
-          transfers: true,
-          accommodation: true
-        })
-      }
-    }
-    const hotel = hotels.find((h) => h.id === selected.id)
-    if (!hotel) return null
-    const approx = approxDriveMinutesFromStraightLine(
-      MALAGA_AIRPORT_PIN.lat,
-      MALAGA_AIRPORT_PIN.lng,
-      hotel.lat,
-      hotel.lng
-    )
-    return {
-      title: hotel.name,
-      meta: `${hotel.stars}★ accommodation`,
-      approx,
-      quoteHref: buildTripQuoteHref({
-        from: 'trip-map',
-        transfers: true,
-        accommodation: true,
-        golf: true
+  useEffect(() => {
+    if (!selectedId || !mapReady) return
+    const map = mapInstanceRef.current
+    const marker = markersRef.current[selectedId]
+    const place = allPlaces.find((p) => p.id === selectedId)
+    if (!map || !place) return
+    map.panTo([place.lat, place.lng], { animate: true })
+    if (marker && clusterRef.current) {
+      clusterRef.current.zoomToShowLayer(marker, () => {
+        /* pin revealed */
       })
     }
-  }, [hotels, selected])
+    const card = document.getElementById(`trip-map-card-${selectedId}`)
+    card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [selectedId, mapReady, allPlaces])
 
   return (
-    <section id="trip-map" className="border-t border-chrome-200/80 bg-cream/50 py-12 sm:py-14" aria-label="Trip map">
-      <div className="mx-auto max-w-[1100px] px-5 sm:px-8">
+    <section id="trip-map" className="scroll-mt-28 border-t border-chrome-200/70 bg-cream/40 sm:scroll-mt-32" aria-label="Trip map">
+      <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="font-ge text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-brand-700">
               Trip map
             </p>
-            <h2 className="mt-2 font-ge text-[1.45rem] font-extrabold text-gs-dark sm:text-[1.65rem]">
-              Courses, hotels &amp; Málaga Airport
+            <h2 className="mt-1.5 font-ge text-[1.4rem] font-extrabold text-gs-dark sm:text-[1.55rem]">
+              Costa del Sol at a glance
             </h2>
-            <p className="mt-2 max-w-[36rem] font-ge text-base leading-7 text-ge-gray600">
-              Real coordinates from our Costa corridor data. Drive times are approximate from straight-line
-              distance only.
-            </p>
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Map layers">
-            {(
-              [
-                ['all', 'All'],
-                ['courses', 'Courses'],
-                ['hotels', 'Hotels']
-              ] as const
-            ).map(([id, label]) => (
+          <div
+            className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label="Show on map"
+          >
+            {FILTERS.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setLayer(id)}
+                onClick={() => setFilter(id)}
                 className={cx(
-                  'min-h-10 rounded-full px-4 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em]',
-                  layer === id
-                    ? 'bg-gs-green text-white'
-                    : 'bg-white text-gs-dark ring-1 ring-gs-dark/10 hover:bg-cream'
+                  'min-h-10 shrink-0 rounded-full px-3.5 font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.1em] sm:px-4',
+                  filter === id ? 'bg-gs-green text-white' : 'bg-white text-gs-dark ring-1 ring-gs-dark/10'
                 )}
-                aria-pressed={layer === id}
+                aria-pressed={filter === id}
               >
                 {label}
               </button>
@@ -255,52 +334,102 @@ export function TripMapView() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-4 font-ge text-xs text-ge-gray600">
-          <span className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-gs-green" aria-hidden /> Courses
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-ge text-[0.7rem] text-ge-gray600">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#d4a843]" aria-hidden /> Course
           </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#3d6b9a]" aria-hidden /> Hotels
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#0b3b2c]" aria-hidden /> Hotel
           </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#d4a843]" aria-hidden /> Málaga Airport
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#d4a843] bg-[#136047]" aria-hidden /> Airport
           </span>
         </div>
 
-        <MapTapToActivate
-          className="mt-5 h-[min(62vh,520px)] overflow-hidden rounded-2xl ring-1 ring-gs-dark/10"
-          active={mapInteractive}
-          onActivate={() => setMapInteractive(true)}
-          label="Tap to use the trip map"
-        >
-          <div ref={mapRef} className="h-full w-full bg-ge-gray100" />
-        </MapTapToActivate>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch">
+          <div className="relative min-h-[min(52vh,420px)] overflow-hidden rounded-[1.35rem] ring-1 ring-gs-dark/10 sm:min-h-[min(64vh,560px)] lg:min-h-[min(72vh,620px)]">
+            <MapTapToActivate
+              className="absolute inset-0 h-full w-full"
+              active={mapInteractive}
+              onActivate={() => setMapInteractive(true)}
+              label="Tap to use the trip map"
+            >
+              <div ref={mapRef} className="h-full w-full bg-[#e8ece7]" role="img" aria-label="Costa del Sol trip map" />
+            </MapTapToActivate>
 
-        <p className="mt-3 font-ge text-sm leading-6 text-ge-gray500">{APPROX_DRIVE_DISCLAIMER}</p>
-
-        {detail ? (
-          <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-gs-dark/8 sm:p-6">
-            <h3 className="font-ge text-lg font-extrabold text-gs-dark">{detail.title}</h3>
-            <p className="mt-1 font-ge text-sm text-ge-gray600">{detail.meta}</p>
-            {detail.approx ? (
-              <p className="mt-3 font-ge text-sm text-gs-dark">
-                Approx. {detail.approx.minutes} min from AGP ({detail.approx.km} km straight-line)
-              </p>
+            {selected ? (
+              <div
+                className={cx(
+                  'pointer-events-auto absolute inset-x-3 z-[530] max-w-[22rem] sm:inset-x-auto sm:left-3 sm:right-auto',
+                  sheetOpen ? 'bottom-[min(44vh,280px)] lg:bottom-3' : 'bottom-16 lg:bottom-3'
+                )}
+              >
+                <SelectedDetail place={selected} onClose={() => selectPlace(null)} />
+              </div>
             ) : null}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <GeButton href={detail.quoteHref} variant="gs-green">
-                Add to my trip
-              </GeButton>
-              <GeButton href="/golf-map" variant="outline-gs-green">
-                Courses-only map
-              </GeButton>
+
+            {/* Mobile bottom sheet — above tap-to-activate overlay (z-500) */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[520] lg:hidden">
+              <div className="pointer-events-auto mx-auto max-w-[1180px]">
+                <button
+                  type="button"
+                  className="mx-3 mb-2 flex min-h-11 w-[calc(100%-1.5rem)] items-center justify-between rounded-full bg-white/95 px-4 font-ge text-sm font-bold text-gs-dark shadow-[0_8px_24px_rgba(6,32,22,0.14)] ring-1 ring-gs-dark/10 backdrop-blur-sm"
+                  onClick={() => setSheetOpen((open) => !open)}
+                  aria-expanded={sheetOpen}
+                  aria-controls="trip-map-mobile-sheet"
+                >
+                  <span>{sheetOpen ? 'Hide places' : `Browse ${listPlaces.length} places`}</span>
+                  <span aria-hidden className="text-brand-700">
+                    {sheetOpen ? '−' : '+'}
+                  </span>
+                </button>
+                {sheetOpen ? (
+                  <div
+                    id="trip-map-mobile-sheet"
+                    className="max-h-[min(42vh,300px)] space-y-2 overflow-y-auto overscroll-contain rounded-t-[1.35rem] bg-[#f7f3ea]/97 px-3 pb-3 pt-2 shadow-[0_-12px_40px_rgba(6,32,22,0.18)] ring-1 ring-gs-dark/8 backdrop-blur-md"
+                  >
+                    <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-gs-dark/15" aria-hidden />
+                    {listPlaces.map((place) => (
+                      <PlaceCard
+                        key={place.id}
+                        place={place}
+                        active={place.id === selectedId}
+                        onSelect={() => selectPlace(place.id)}
+                        compact
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
-        ) : (
-          <p className="mt-6 font-ge text-sm text-ge-gray600">
-            Select a pin to see details and add it toward a quote.
-          </p>
-        )}
+
+          {/* Desktop side list */}
+          <aside className="hidden lg:flex lg:flex-col" aria-label="Places list">
+            <p className="mb-2 font-ge text-sm font-semibold text-ge-gray500">
+              {listPlaces.length} place{listPlaces.length === 1 ? '' : 's'}
+            </p>
+            <div ref={listRef} className="flex max-h-[min(52vh,420px)] flex-col gap-2.5 overflow-y-auto overscroll-contain pr-1 sm:max-h-[min(64vh,560px)] lg:max-h-[min(72vh,620px)]">
+              {listPlaces.map((place) => (
+                <div
+                  key={place.id}
+                  onMouseEnter={() => setHoveredId(place.id)}
+                  onMouseLeave={() => setHoveredId((id) => (id === place.id ? null : id))}
+                >
+                  <PlaceCard
+                    place={place}
+                    active={place.id === selectedId || place.id === hoveredId}
+                    onSelect={() => selectPlace(place.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
+
+        <p className="mt-4 font-ge text-xs leading-5 text-ge-gray500">
+          Distances are approx. straight-line kilometres from Málaga Airport — not live traffic or drive times.
+        </p>
       </div>
     </section>
   )

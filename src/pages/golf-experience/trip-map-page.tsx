@@ -19,7 +19,7 @@ export function TripMapPage() {
       images={NAMED_HERO_IMAGE_SETS.fairwayCoastal}
       kicker="Plan smarter"
       title="Your Costa corridor on one map"
-      lead="Courses, hotels, and Málaga Airport together — with approximate drive times from straight-line distance only."
+      lead="Courses, hotels and Málaga Airport — tap a pin or card to plan."
       primaryCta={{ label: 'Open the map', href: '#trip-map' }}
       secondaryCta={{ label: 'Compare options', href: '/compare' }}
       sourcePage="/trip-map"
