@@ -39,6 +39,7 @@ import {
 import { RECAPTCHA_ACTIONS } from '../../lib/enquiry-spam-guard'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../lib/post-enquiry-client'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
+import { getStickyHeaderOffsetPx } from '../../lib/scroll-to-form-target'
 import { TERMS_ACCEPTANCE_ERROR } from '../../lib/terms-acceptance'
 import { cx } from '../../lib/utils'
 import { ChoiceTile } from './choice-tile'
@@ -72,6 +73,9 @@ export function ItineraryWizard() {
     RECAPTCHA_ACTIONS.itineraryBuilder
   )
   const successRef = useRef<HTMLDivElement>(null)
+  const wizardCardRef = useRef<HTMLDivElement>(null)
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null)
+  const previousStepRef = useRef<ItineraryStepId>(step)
   const courses = useMemo(() => listItineraryCourses(), [])
   const hotels = useMemo(() => listItineraryHotels(), [])
   const days = useMemo(() => buildItineraryDays(plan), [plan])
@@ -101,10 +105,44 @@ export function ItineraryWizard() {
     setPlan((prev) => ({ ...prev, ...partial }))
   }, [])
 
+  const focusStepHeading = useCallback(() => {
+    const heading = stepHeadingRef.current
+    if (!heading) return
+    try {
+      heading.focus({ preventScroll: true })
+    } catch {
+      heading.focus()
+    }
+  }, [])
+
+  const scrollStepHeadingIntoView = useCallback(() => {
+    const wizardCard = wizardCardRef.current
+    const heading = stepHeadingRef.current
+    if (!wizardCard || !heading || typeof window === 'undefined') {
+      focusStepHeading()
+      return
+    }
+
+    const stickyOffset = getStickyHeaderOffsetPx()
+    const wizardTop = wizardCard.getBoundingClientRect().top
+
+    if (wizardTop < stickyOffset) {
+      const targetTop = heading.getBoundingClientRect().top + window.scrollY - stickyOffset
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+    }
+
+    focusStepHeading()
+  }, [focusStepHeading])
+
+  useEffect(() => {
+    if (previousStepRef.current === step) return
+    previousStepRef.current = step
+    window.requestAnimationFrame(scrollStepHeadingIntoView)
+  }, [scrollStepHeadingIntoView, step])
+
   const go = (id: ItineraryStepId) => {
     setStep(id)
     setError(null)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const next = () => {
@@ -273,11 +311,18 @@ export function ItineraryWizard() {
         }}
       />
 
-      <div className="mt-6 rounded-[1.75rem] border border-gs-green/15 bg-white p-4 shadow-[0_20px_50px_rgba(6,59,42,0.08)] sm:p-7">
+      <div
+        ref={wizardCardRef}
+        className="mt-6 rounded-[1.75rem] border border-gs-green/15 bg-white p-4 shadow-[0_20px_50px_rgba(6,59,42,0.08)] sm:p-7"
+      >
         <p className="font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-[#b8923a]">
           {stepMeta.progressLabel}
         </p>
-        <h2 className="mt-1 font-ge text-[1.55rem] font-extrabold tracking-tight text-gs-dark sm:text-[1.85rem]">
+        <h2
+          ref={stepHeadingRef}
+          tabIndex={-1}
+          className="scroll-mt-header mt-1 font-ge text-[1.55rem] font-extrabold tracking-tight text-gs-dark outline-none sm:text-[1.85rem]"
+        >
           {stepMeta.title}
         </h2>
         <p className="mt-2 max-w-2xl font-ge text-[1.02rem] leading-7 text-ge-gray600">{stepMeta.lead}</p>
