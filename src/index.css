@@ -235,6 +235,20 @@
   font-family: inherit;
 }
 
+/* Trip map: soft wash on muted basemap tiles (forest/cream feel). */
+.leaflet-container .gsol-trip-map-tiles,
+.leaflet-layer.gsol-trip-map-tiles .leaflet-tile,
+img.gsol-trip-map-tiles {
+  filter: grayscale(0.18) saturate(0.7) brightness(1.03) contrast(0.97);
+  opacity: 0.95;
+}
+
+.gsol-trip-map-pin,
+.gsol-trip-map-cluster {
+  background: transparent !important;
+  border: none !important;
+}
+
 .gsol-leaflet-dot {
   background: transparent !important;
   border: none !important;

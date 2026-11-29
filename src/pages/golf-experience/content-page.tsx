@@ -8,7 +8,13 @@ import { GeNavbar } from './sections/ge-navbar'
 import { GeContentEnquireBlock } from './sections/ge-content-enquire-block'
 import { IrishDriversTrustPill, LeanPublicHero } from '../../components/home/premium-golf-hero'
 import { MeetAndGreetIrishDrivers } from '../../components/meet-and-greet-irish-drivers'
+import { CourseFlyoverEmbed } from '../../components/creative/course-flyover-embed'
+import { MalagaWeatherChart } from '../../components/creative/malaga-weather-chart'
+import { MediaGallery } from '../../components/creative/media-gallery'
+import { MeetGreetMediaBlock } from '../../components/creative/meet-greet-media-block'
+import { TripRunTimeline } from '../../components/creative/trip-run-timeline'
 import { TransferFleetPhotoStrip } from '../../components/transfer-fleet-photo-strip'
+import { getCourseMedia } from '../../data/course-media'
 import { buildContentPageHeroConfig } from '../../lib/content-page-hero-config'
 import { TermsEmailRequest } from './sections/terms-email-request'
 import { TermsSolicitorNotice } from './sections/terms-solicitor-notice'
@@ -230,6 +236,9 @@ export function GeContentPage() {
   const isChooserHub = isAccommodationHub || isGolfCoursesHub
   const isGolfMap = path === '/golf-map'
   const isAirportTransfersPage = path === '/airport-transfers'
+  const isGolfCoursesRoot = path === '/golf-courses'
+  const courseMedia = getCourseMedia(path)
+  const isCourseDetailPage = Boolean(courseMedia) && path.startsWith('/golf-courses/')
   const formTarget = isGolfMap
     ? `#${GOLF_COURSES_MAP_SECTION_ID}`
     : isAccommodationHub
@@ -291,6 +300,8 @@ export function GeContentPage() {
               ctaLabel="Request a transfer"
             />
             <TransferFleetPhotoStrip />
+            <TripRunTimeline variant="full" />
+            <MeetGreetMediaBlock />
           </>
         ) : null}
 
@@ -300,6 +311,22 @@ export function GeContentPage() {
 
         {/* Course hubs + corridor pages: lean list chooser (no busy dual map UI). */}
         {path === '/golf-courses' || path.startsWith('/golf-courses/') ? <FindYourCourse /> : null}
+
+        {isCourseDetailPage && courseMedia ? (
+          <>
+            <MediaGallery
+              heading={`${page.title} photos`}
+              images={courseMedia.images.map((src, index) => ({
+                src,
+                alt: `${page.title} — photo ${index + 1}`,
+                caption: page.title
+              }))}
+            />
+            <CourseFlyoverEmbed videoUrl={courseMedia.videoUrl} title={`${page.title} flyover`} />
+          </>
+        ) : null}
+
+        {isGolfCoursesRoot ? <MalagaWeatherChart /> : null}
 
         {isNewsletter && formConfig ? (
           <GeContentEnquireBlock
