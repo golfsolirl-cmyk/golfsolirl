@@ -4,6 +4,7 @@ import {
   DEFAULT_OG_IMAGE_PATH,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
+  SITE_ORIGIN,
   absoluteOgImageUrl
 } from './site-seo'
 
@@ -49,11 +50,19 @@ const upsertLink = (rel: string, href: string | undefined) => {
 export function usePageMeta(meta: PageMeta) {
   useEffect(() => {
     const origin = window.location.origin
-    const canonical = meta.canonicalPath ? `${origin}${meta.canonicalPath}` : `${origin}${window.location.pathname}`
+    const onLocal = origin.includes('localhost') || origin.includes('127.0.0.1')
+    // Always emit the production www host in canonical/og:url (no query strings).
+    const canonOrigin = onLocal ? origin : SITE_ORIGIN
+    const pathForCanon = meta.canonicalPath
+      ? meta.canonicalPath === '/'
+        ? ''
+        : meta.canonicalPath.replace(/\/+$/, '')
+      : window.location.pathname.replace(/\/+$/, '') || ''
+    const canonical = `${canonOrigin}${pathForCanon}`
     const ogImagePath = meta.ogImage ?? DEFAULT_OG_IMAGE_PATH
     const ogImage = meta.ogImage?.startsWith('http')
       ? meta.ogImage
-      : origin.includes('localhost') || origin.includes('127.0.0.1')
+      : onLocal
         ? `${origin}${ogImagePath.startsWith('/') ? ogImagePath : `/${ogImagePath}`}`
         : absoluteOgImageUrl(ogImagePath)
     const ogImageAlt = meta.ogImageAlt ?? DEFAULT_OG_IMAGE_ALT

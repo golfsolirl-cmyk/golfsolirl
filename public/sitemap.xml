@@ -31,12 +31,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.golfsolirl.com/airport-transfers</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.golfsolirl.com/booking</loc>
     <lastmod>2026-10-26</lastmod>
     <changefreq>monthly</changefreq>
@@ -50,9 +44,9 @@
   </url>
   <url>
     <loc>https://www.golfsolirl.com/bundles</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.golfsolirl.com/compare</loc>
@@ -685,18 +679,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.golfsolirl.com/newsletter</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.golfsolirl.com/no-obligation-enquiry</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.golfsolirl.com/plan-your-trip</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -721,10 +703,22 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.golfsolirl.com/services/tee-time-bookings</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.golfsolirl.com/services/transport</loc>
     <lastmod>2026-10-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.golfsolirl.com/services/twilight-golf</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.golfsolirl.com/society-organisers</loc>
@@ -764,7 +758,7 @@
   </url>
   <url>
     <loc>https://www.golfsolirl.com/transfers/malaga-airport-golf-transfers</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
