@@ -13,13 +13,13 @@ export const LOGO_FLAG_LAYERS = {
     height: 1254
   },
   irish: {
-    bbox: { x: 277, y: 72, w: 284, h: 196 },
+    bbox: { x: 263, y: 77, w: 298, h: 216 },
     anchor: 'right' as const,
     src: '/images/logo-flags/irish-flag.png',
     srcWebp: '/images/logo-flags/irish-flag.webp'
   },
   spanish: {
-    bbox: { x: 672, y: 72, w: 323, h: 201 },
+    bbox: { x: 691, y: 74, w: 286, h: 219 },
     anchor: 'left' as const,
     src: '/images/logo-flags/spanish-flag.png',
     srcWebp: '/images/logo-flags/spanish-flag.webp'

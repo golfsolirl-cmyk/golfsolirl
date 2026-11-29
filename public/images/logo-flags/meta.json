@@ -1,30 +1,26 @@
 {
-  "logoSize": {
-    "width": 1254,
-    "height": 1254
-  },
   "irish": {
     "bbox": {
-      "x": 277,
-      "y": 72,
-      "w": 284,
-      "h": 196
+      "x": 263,
+      "y": 77,
+      "w": 298,
+      "h": 216
     },
-    "anchor": "right",
     "src": "/images/logo-flags/irish-flag.png",
-    "srcWebp": "/images/logo-flags/irish-flag.webp"
+    "hoist": "right"
   },
   "spanish": {
     "bbox": {
-      "x": 672,
-      "y": 72,
-      "w": 323,
-      "h": 201
+      "x": 691,
+      "y": 74,
+      "w": 286,
+      "h": 219
     },
-    "anchor": "left",
     "src": "/images/logo-flags/spanish-flag.png",
-    "srcWebp": "/images/logo-flags/spanish-flag.webp"
+    "hoist": "left"
   },
-  "clearedPng": "/images/golfsol-crest-flags-cleared.png",
-  "clearedWebp": "/images/golfsol-crest-flags-cleared.webp"
+  "sourceSize": {
+    "w": 1254,
+    "h": 1254
+  }
 }

@@ -9,12 +9,20 @@ type WavingLogoFlagsProps = {
   readonly className?: string
 }
 
+declare global {
+  interface Window {
+    /** Dev/test: absolute seconds for the wave clock (`0` = exact rest / original). */
+    __gsolFlagWaveTime?: number | null
+  }
+}
+
 /**
  * Pixel-perfect crest flag layers cropped from the original logo.
- * Poles stay on the static crest; fabric waves via full-height column strips
- * (zero displacement at the hoist, rising toward the fly) plus a soft light ripple.
- * No horizontal slicing — keeps coats of arms / stripes intact.
- * Pauses when the tab is hidden; static when prefers-reduced-motion.
+ * Pair with the flags-cleared crest base so only one of each flag shows.
+ *
+ * Continuous inverse-map bilinear warp (no column/row strips):
+ * displacement is 0 at the pole and grows toward the fly.
+ * At t=0 the warp is an identity — identical to the original crest flags.
  */
 export function WavingLogoFlags({ className }: WavingLogoFlagsProps) {
   const reduceMotion = useReducedMotion()
@@ -26,42 +34,88 @@ export function WavingLogoFlags({ className }: WavingLogoFlagsProps) {
       className={cx('pointer-events-none absolute inset-0 z-[12] overflow-visible', className)}
       data-waving-logo-flags
     >
-      <WavingFlagCanvas flag="irish" phase={0} />
-      <WavingFlagCanvas flag="spanish" phase={1.15} />
+      <WavingFlagLayer flag="irish" phase={0} />
+      <WavingFlagLayer flag="spanish" phase={1.15} />
     </div>
   )
 }
 
-function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly phase: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false)
+function WavingFlagLayer({ flag, phase }: { readonly flag: FlagKey; readonly phase: number }) {
   const meta = getLogoFlagLayer(flag)
   const logo = LOGO_FLAG_LAYERS.logoSize
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const canvas = canvasRef.current
     const wrap = wrapRef.current
-    if (!canvas || !wrap) return
+    const canvas = canvasRef.current
+    if (!wrap || !canvas) return
 
     let cancelled = false
     let raf = 0
-    let img: HTMLImageElement | null = null
     let visible = typeof document === 'undefined' ? true : document.visibilityState !== 'hidden'
-    const start = performance.now()
-    // Full-height vertical strips only — never tear coats of arms horizontally.
-    const cols = 48
+    const wallStart = performance.now()
+
+    let srcCanvas: HTMLCanvasElement | null = null
+    let srcData: ImageData | null = null
+    let outData: ImageData | null = null
+
+    const poleOnRight = meta.anchor === 'right'
+    const period = flag === 'irish' ? 5.6 : 6.3
+    const omega = (Math.PI * 2) / period
+    const omega2 = (Math.PI * 2) / (period * 0.78)
+    // Continuous cloth motion via per-pixel bilinear inverse map (no column strips).
+    // Moderate amp: visible breeze while fly-edge alpha stays smooth.
+    const ampXNorm = 0.016
+    const ampYNorm = 0.01
+    const phaseSin = Math.sin(phase)
+    const phase2Sin = Math.sin(phase * 1.25)
+
+    const sampleBilinear = (
+      data: Uint8ClampedArray,
+      w: number,
+      h: number,
+      x: number,
+      y: number,
+      out: Uint8ClampedArray,
+      oi: number
+    ) => {
+      if (x < -1 || y < -1 || x > w || y > h) {
+        out[oi] = out[oi + 1] = out[oi + 2] = out[oi + 3] = 0
+        return
+      }
+      const x0 = Math.floor(x)
+      const y0 = Math.floor(y)
+      const x1 = x0 + 1
+      const y1 = y0 + 1
+      const fx = x - x0
+      const fy = y - y0
+      const get = (px: number, py: number, c: number) => {
+        if (px < 0 || py < 0 || px >= w || py >= h) return 0
+        return data[(py * w + px) * 4 + c]!
+      }
+      for (let c = 0; c < 4; c++) {
+        const v00 = get(x0, y0, c)
+        const v10 = get(x1, y0, c)
+        const v01 = get(x0, y1, c)
+        const v11 = get(x1, y1, c)
+        const v0 = v00 + (v10 - v00) * fx
+        const v1 = v01 + (v11 - v01) * fx
+        out[oi + c] = v0 + (v1 - v0) * fy
+      }
+    }
 
     const draw = (now: number) => {
-      if (cancelled || !img || !canvas) return
-      const ctx = canvas.getContext('2d')
+      if (cancelled || !srcData || !srcCanvas) return
+      const ctx = canvas.getContext('2d', { alpha: true })
       if (!ctx) return
 
-      const dpr = Math.min(2.5, window.devicePixelRatio || 1)
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
       const cssW = wrap.clientWidth
       const cssH = wrap.clientHeight
       if (cssW < 2 || cssH < 2) {
-        raf = requestAnimationFrame(draw)
+        if (visible) raf = requestAnimationFrame(draw)
         return
       }
 
@@ -70,49 +124,74 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
       if (canvas.width !== pxW || canvas.height !== pxH) {
         canvas.width = pxW
         canvas.height = pxH
+        outData = ctx.createImageData(pxW, pxH)
+      }
+      if (!outData || outData.width !== pxW || outData.height !== pxH) {
+        outData = ctx.createImageData(pxW, pxH)
       }
 
-      const t = (now - start) / 1000
-      const poleOnRight = meta.anchor === 'right'
-      const ampX = pxW * 0.014
-      const ampY = pxH * 0.012
-      const period = flag === 'irish' ? 5.6 : 6.3
+      const forced = typeof window !== 'undefined' ? window.__gsolFlagWaveTime : null
+      const t =
+        typeof forced === 'number' && Number.isFinite(forced)
+          ? forced
+          : (now - wallStart) / 1000
 
-      ctx.clearRect(0, 0, pxW, pxH)
+      const sw = srcData.width
+      const sh = srcData.height
+      const src = srcData.data
+      const dst = outData.data
+      const ampX = pxW * ampXNorm
+      const ampY = pxH * ampYNorm
+      const scaleX = sw / pxW
+      const scaleY = sh / pxH
 
-      const colW = img.naturalWidth / cols
-      const outColW = pxW / cols
-      const overlapSrc = 1.4
-      const overlapOut = 1.6
+      // Phase-cancelled so t=0 is exact identity for both flags (still out of phase while moving).
+      const primaryAtT = Math.sin(t * omega + phase) - phaseSin
+      const secondaryAtT = Math.sin(t * omega2 + phase * 1.25) - phase2Sin
 
-      for (let c = 0; c < cols; c++) {
-        const u = (c + 0.5) / cols
-        const fromPole = poleOnRight ? 1 - u : u
-        const ease = fromPole * fromPole * (3 - 2 * fromPole)
-        const wave =
-          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 2.4 + phase) * ease
-        const wave2 =
-          Math.sin(t * ((Math.PI * 2) / (period * 0.78)) + fromPole * 3.8 + phase * 1.25) *
-          ease *
-          0.32
-        const dx = (wave * ampX + wave2 * ampX * 0.4) * (poleOnRight ? -1 : 1)
-        const dy = wave * ampY * 0.55 + wave2 * ampY * 0.3
+      // Fast path: exact 1:1 blit at rest
+      if (Math.abs(primaryAtT) < 1e-4 && Math.abs(secondaryAtT) < 1e-4) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.clearRect(0, 0, pxW, pxH)
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(srcCanvas, 0, 0, sw, sh, 0, 0, pxW, pxH)
+      } else {
+        for (let y = 0; y < pxH; y++) {
+          const v = (y + 0.5) / pxH
+          for (let x = 0; x < pxW; x++) {
+            const u = (x + 0.5) / pxW
+            const fromPole = poleOnRight ? 1 - u : u
+            const ease = fromPole * fromPole * (3 - 2 * fromPole)
+            const wave = primaryAtT * ease
+            const wave2 = secondaryAtT * ease * 0.3
+            const dx = (wave * ampX + wave2 * ampX * 0.4) * (poleOnRight ? -1 : 1)
+            // Vertical ripple also phase-cancelled so t=0 stays identity (no rest-frame tear).
+            const vertRipple =
+              (Math.sin(t * omega + fromPole * 2.1 + v * 1.6 + phase) -
+                Math.sin(fromPole * 2.1 + v * 1.6 + phase)) *
+              ease *
+              ampY *
+              0.18
+            const dy = wave * ampY * 0.55 + wave2 * ampY * 0.28 + vertRipple
 
-        const shade =
-          1 +
-          Math.sin(t * ((Math.PI * 2) / period) + fromPole * 3.0 + phase) * ease * 0.05 -
-          fromPole * 0.012
+            const sx = (x - dx + 0.5) * scaleX - 0.5
+            const sy = (y - dy + 0.5) * scaleY - 0.5
+            const oi = (y * pxW + x) * 4
+            sampleBilinear(src, sw, sh, sx, sy, dst, oi)
 
-        const sx = Math.max(0, c * colW - overlapSrc * 0.4)
-        const sw = Math.min(img.naturalWidth - sx, colW + overlapSrc)
-        const dxOut = c * outColW + dx - overlapOut * 0.3
-
-        ctx.save()
-        if (Math.abs(shade - 1) > 0.002) {
-          ctx.filter = `brightness(${Math.max(0.92, Math.min(1.08, shade))})`
+            if (dst[oi + 3]! > 8) {
+              // Shade delta is 0 at t=0 (phase-cancelled primary).
+              const shade =
+                1 + primaryAtT * ease * 0.04 - fromPole * 0.008 * Math.min(1, Math.abs(primaryAtT) * 8)
+              const s = Math.max(0.92, Math.min(1.07, shade))
+              dst[oi] = Math.min(255, dst[oi]! * s)
+              dst[oi + 1] = Math.min(255, dst[oi + 1]! * s)
+              dst[oi + 2] = Math.min(255, dst[oi + 2]! * s)
+            }
+          }
         }
-        ctx.drawImage(img, sx, 0, sw, img.naturalHeight, dxOut, dy, outColW + overlapOut, pxH)
-        ctx.restore()
+        ctx.putImageData(outData, 0, 0)
       }
 
       if (visible) raf = requestAnimationFrame(draw)
@@ -128,17 +207,23 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
       }
     }
 
-    img = new Image()
+    const img = new Image()
     img.decoding = 'async'
     img.onload = () => {
       if (cancelled) return
+      srcCanvas = document.createElement('canvas')
+      srcCanvas.width = img.naturalWidth
+      srcCanvas.height = img.naturalHeight
+      const sctx = srcCanvas.getContext('2d', { willReadFrequently: true, alpha: true })
+      if (!sctx) return
+      sctx.clearRect(0, 0, srcCanvas.width, srcCanvas.height)
+      sctx.drawImage(img, 0, 0)
+      srcData = sctx.getImageData(0, 0, srcCanvas.width, srcCanvas.height)
       setReady(true)
       raf = requestAnimationFrame(draw)
     }
     img.onerror = () => {
-      if (img && meta.srcWebp && img.src.includes('.webp')) {
-        img.src = meta.src
-      }
+      if (img.src.includes('.webp')) img.src = meta.src
     }
     img.src = meta.srcWebp || meta.src
 
@@ -167,7 +252,9 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
   return (
     <div
       ref={wrapRef}
-      className="absolute"
+      className="absolute overflow-visible"
+      data-flag-layer={flag}
+      data-flag-ready={ready ? '1' : '0'}
       style={{
         left: `${leftPct}%`,
         top: `${topPct}%`,
@@ -180,3 +267,9 @@ function WavingFlagCanvas({ flag, phase }: { readonly flag: FlagKey; readonly ph
     </div>
   )
 }
+
+/** Cleared crest (flag fabric erased; poles remain) for the sticky lockup base. */
+export const CREST_FLAGS_CLEARED = {
+  png: LOGO_FLAG_LAYERS.clearedPng,
+  webp: LOGO_FLAG_LAYERS.clearedWebp
+} as const
