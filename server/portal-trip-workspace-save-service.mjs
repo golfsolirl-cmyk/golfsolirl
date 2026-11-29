@@ -1,6 +1,22 @@
 import { createClient } from '@supabase/supabase-js'
+import { pastDatetimeLocalErrorMessage } from '../shared/travel-date-bounds.mjs'
 
 const isLikelyEnquiryReferenceId = (value) => /^GSI-[A-Z0-9-]+$/i.test(String(value ?? '').trim())
+
+const assertTransferStopsNotPast = (stops) => {
+  if (!Array.isArray(stops)) return
+  for (const s of stops) {
+    const pt = typeof s?.pickupAtLocal === 'string' ? s.pickupAtLocal.trim() : ''
+    if (!pt) continue
+    const msg = pastDatetimeLocalErrorMessage(pt)
+    if (msg) {
+      const err = new Error(msg)
+      err.statusCode = 400
+      err.code = 'PAST_TRAVEL_DATE'
+      throw err
+    }
+  }
+}
 
 const defaultStages = () => ({ transfer: true, golf: true, hotel: false })
 
@@ -124,6 +140,7 @@ export const handlePortalTripWorkspaceSave = async (payload, env = process.env, 
   }
 
   const draft = parseTripWorkspaceDraft(payload?.draft)
+  assertTransferStopsNotPast(draft.transferStops)
   const notifyAdmin = payload?.notifyAdmin === true
 
   const admin = createClient(url, serviceKey, {

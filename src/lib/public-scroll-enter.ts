@@ -3,28 +3,11 @@
  * Content stays visible without JS. When enabled, marks elements in view once.
  */
 
+import { isPublicMarketingPath } from './is-public-marketing-path'
+
 const ROOT_READY = 'gsol-motion-ready'
 const IN_CLASS = 'gsol-reveal--in'
 const TARGET_SELECTOR = '.gsol-reveal, .gsol-fly'
-
-const isPublicMarketingPath = (pathname: string) => {
-  const path = pathname.replace(/\/+$/, '') || '/'
-  if (
-    path.startsWith('/dashboard') ||
-    path.startsWith('/admin') ||
-    path.startsWith('/driver') ||
-    path.startsWith('/portal') ||
-    path.startsWith('/documents') ||
-    path.startsWith('/auth') ||
-    path.startsWith('/login') ||
-    path.startsWith('/logged-out') ||
-    path.startsWith('/packages-admin') ||
-    path.startsWith('/package-admin')
-  ) {
-    return false
-  }
-  return true
-}
 
 const prefersReducedMotion = () => {
   try {

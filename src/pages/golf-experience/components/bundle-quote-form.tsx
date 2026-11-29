@@ -19,7 +19,13 @@ import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../li
 import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
-import { travelEndMinIso, travelStartMinIso } from '../../../lib/travel-date-bounds'
+import {
+  plannedTravelDatesErrorMessage,
+  pastDateErrorMessage,
+  travelEndMinIso,
+  travelStartMinIso
+} from '../../../lib/travel-date-bounds'
+import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { golferGroupSizeSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -129,6 +135,29 @@ export function BundleQuoteForm({
       return
     }
 
+    if (travelDateFrom && travelDateTo) {
+      const rangeErr = plannedTravelDatesErrorMessage(travelDateFrom, travelDateTo)
+      if (rangeErr) {
+        setErrorMessage(rangeErr)
+        setStatus('error')
+        return
+      }
+    } else if (travelDateFrom) {
+      const e = pastDateErrorMessage(travelDateFrom)
+      if (e) {
+        setErrorMessage(e)
+        setStatus('error')
+        return
+      }
+    } else if (travelDateTo) {
+      const e = pastDateErrorMessage(travelDateTo)
+      if (e) {
+        setErrorMessage(e)
+        setStatus('error')
+        return
+      }
+    }
+
     const bookedMsg = assertDatesNotBooked(
       bookedDays,
       [travelDateFrom, travelDateTo].filter((d) => d.length === 10)
@@ -220,7 +249,9 @@ export function BundleQuoteForm({
       id="quote-form"
       className="rounded-[1.75rem] border border-gs-dark/10 bg-white p-5 shadow-[0_24px_60px_rgba(6,59,42,0.12)] sm:p-6"
     >
-      <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">Get a quote</p>
+      <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
+        Captain’s quote desk
+      </p>
       <h2 className="mt-2.5 font-ge text-[1.7rem] font-extrabold leading-tight tracking-[-0.01em] text-gs-green sm:text-[1.9rem]">
         {bundle ? bundle.packageName : 'Your golf holiday'}
       </h2>
@@ -246,7 +277,7 @@ export function BundleQuoteForm({
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
           <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">Quote request received</p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
-            Thanks — we will reply from Ireland with clear options for this bundle.
+            Brief received, Captain — we will reply from Ireland with clear options for this bundle.
           </p>
           <GeButton href="/bundles" variant="outline-gs-green" size="sm" className="mt-4">
             Back to bundles
@@ -282,88 +313,100 @@ export function BundleQuoteForm({
             </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className={labelClass}>Start date</span>
-                <input
-                  className={inputClass}
-                  type="date"
-                  min={startMin}
-                  value={travelDateFrom}
-                  onChange={(e) => setTravelDateFrom(e.target.value)}
-                />
-              </label>
-              <label className="block">
-                <span className={labelClass}>End date</span>
-                <input
-                  className={inputClass}
-                  type="date"
-                  min={endMin || startMin}
-                  value={travelDateTo}
-                  onChange={(e) => setTravelDateTo(e.target.value)}
-                />
-              </label>
+              <CaptainFieldHint fieldId="travelDateFrom">
+                <label className="block">
+                  <span className={labelClass}>Tee-off week start</span>
+                  <input
+                    className={inputClass}
+                    type="date"
+                    min={startMin}
+                    value={travelDateFrom}
+                    onChange={(e) => setTravelDateFrom(e.target.value)}
+                  />
+                </label>
+              </CaptainFieldHint>
+              <CaptainFieldHint fieldId="travelDateTo">
+                <label className="block">
+                  <span className={labelClass}>Homeward date</span>
+                  <input
+                    className={inputClass}
+                    type="date"
+                    min={endMin || startMin}
+                    value={travelDateTo}
+                    onChange={(e) => setTravelDateTo(e.target.value)}
+                  />
+                </label>
+              </CaptainFieldHint>
             </div>
 
-            <label className="block">
-              <span className={labelClass}>Golfers</span>
-              <select
-                className={inputClass}
-                required
-                value={groupSize}
-                onChange={(e) => setGroupSize(e.target.value)}
-              >
-                <option value="">Select golfers</option>
-                {golferGroupSizeSelectOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CaptainFieldHint fieldId="groupSize">
+              <label className="block">
+                <span className={labelClass}>Squad size (golfers)</span>
+                <select
+                  className={inputClass}
+                  required
+                  value={groupSize}
+                  onChange={(e) => setGroupSize(e.target.value)}
+                >
+                  <option value="">Select golfers</option>
+                  {golferGroupSizeSelectOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </CaptainFieldHint>
 
-            <label className="block">
-              <span className={labelClass}>Name</span>
-              <input
-                className={inputClass}
-                autoComplete="name"
-                required
-                placeholder="Your name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>Email</span>
-              <input
-                className={inputClass}
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                                  }}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>Mobile / WhatsApp</span>
-              <input
-                className={inputClass}
-                type="tel"
-                autoComplete="tel"
-                required
-                placeholder="+353…"
-                value={phoneWhatsApp}
-                onChange={(e) => {
-                  setPhoneWhatsApp(e.target.value)
-                                  }}
-              />
-            </label>
+            <CaptainFieldHint fieldId="fullName">
+              <label className="block">
+                <span className={labelClass}>Captain’s name</span>
+                <input
+                  className={inputClass}
+                  autoComplete="name"
+                  required
+                  placeholder="Your name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </label>
+            </CaptainFieldHint>
+            <CaptainFieldHint fieldId="email">
+              <label className="block">
+                <span className={labelClass}>Email</span>
+                <input
+                  className={inputClass}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder="captain@email.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                  }}
+                />
+              </label>
+            </CaptainFieldHint>
+            <CaptainFieldHint fieldId="phone">
+              <label className="block">
+                <span className={labelClass}>Mobile / WhatsApp</span>
+                <input
+                  className={inputClass}
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder="+353…"
+                  value={phoneWhatsApp}
+                  onChange={(e) => {
+                    setPhoneWhatsApp(e.target.value)
+                  }}
+                />
+              </label>
+            </CaptainFieldHint>
             <EnquirySpamGuardFields {...spamFieldsProps} />
 
             <label className="block">
-              <span className={labelClass}>Notes</span>
+              <span className={labelClass}>Captain’s notes</span>
               <textarea
                 className={`${inputClass} min-h-[110px] py-3`}
                 rows={4}
@@ -404,7 +447,7 @@ export function BundleQuoteForm({
             ) : null}
 
             <GeButton type="submit" variant="gs-green" size="lg" className="w-full" disabled={status === 'submitting'}>
-              {status === 'submitting' ? 'Sending…' : 'Send quote request'}
+              {status === 'submitting' ? 'Sending…' : 'Send it down the fairway'}
             </GeButton>
           </form>
         </>

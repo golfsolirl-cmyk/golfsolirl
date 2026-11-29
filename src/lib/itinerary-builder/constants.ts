@@ -20,19 +20,19 @@ export const ITINERARY_STEPS: readonly {
   {
     id: 'trip',
     progressLabel: 'The trip',
-    title: 'Who’s heading out?',
-    lead: 'Tell us the shape of the group and when you’re thinking of going — we’ll build around that.'
+    title: 'Captain — who’s in the squad?',
+    lead: 'Name the shape of the group and when you’re thinking of going — we’ll build the week around that.'
   },
   {
     id: 'golf',
     progressLabel: 'The golf',
     title: 'The golf — heart of the week',
-    lead: 'Rounds, rest days, the kind of courses you fancy, and how you like to play them.'
+    lead: 'Rounds, rest days, the courses you fancy, and how the four-balls like to play them.'
   },
   {
     id: 'base',
     progressLabel: 'The base',
-    title: 'Where do you want to stay?',
+    title: 'Where’s the squad staying?',
     lead: 'On the resort, near the courses, or in town for the bars — then pick a hotel or let us recommend.'
   },
   {
@@ -44,19 +44,19 @@ export const ITINERARY_STEPS: readonly {
   {
     id: 'extras',
     progressLabel: 'Extras',
-    title: 'Any extras?',
+    title: 'Any extras, Captain?',
     lead: 'Club hire, a group dinner or prizegiving night — and anything else we should know.'
   },
   {
     id: 'glance',
     progressLabel: 'Your trip',
-    title: 'Your trip at a glance',
-    lead: 'A day-by-day sketch of the week. Tweak any step, share it with the group, or print it.'
+    title: 'The week at a glance',
+    lead: 'A day-by-day sketch. Tweak any step, share it with the squad, or print it.'
   },
   {
     id: 'details',
     progressLabel: 'Send',
-    title: 'Your details',
+    title: 'Captain’s details',
     lead: 'We’ll take it from here — no prices on this page, just a clear brief for our Irish desk.'
   }
 ] as const

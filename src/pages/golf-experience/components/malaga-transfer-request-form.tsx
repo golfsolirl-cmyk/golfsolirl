@@ -13,8 +13,13 @@ import {
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
 import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
-import { travelStartMinIso } from '../../../lib/travel-date-bounds'
+import {
+  pastDateErrorMessage,
+  pastDateTimeErrorMessage,
+  travelStartMinIso
+} from '../../../lib/travel-date-bounds'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
+import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { passengerCountSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
@@ -81,6 +86,22 @@ export function MalagaTransferRequestForm() {
       setErrorMessage(TERMS_ACCEPTANCE_ERROR)
       setStatus('error')
       return
+    }
+
+    const dayErr = pastDateErrorMessage(arrivalDate)
+    if (dayErr) {
+      setErrorMessage(dayErr)
+      setStatus('error')
+      return
+    }
+    const arrivalHhmmCheck = normalizeTimeOfDay(arrivalTime)
+    if (arrivalHhmmCheck) {
+      const timeErr = pastDateTimeErrorMessage(arrivalDate, arrivalHhmmCheck)
+      if (timeErr) {
+        setErrorMessage(timeErr)
+        setStatus('error')
+        return
+      }
     }
 
     setStatus('submitting')
@@ -156,17 +177,21 @@ export function MalagaTransferRequestForm() {
       id="malaga-transfer-form"
       className="rounded-[1.75rem] border border-gs-dark/10 bg-white p-5 shadow-[0_24px_60px_rgba(6,59,42,0.12)] sm:p-6"
     >
-      <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">Airport transfers</p>
+      <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
+        Captain’s transfer desk
+      </p>
       <h2 className="mt-2.5 font-ge text-[1.55rem] font-extrabold leading-tight tracking-[-0.01em] text-gs-green sm:text-[1.75rem]">
-        Transfers from Málaga Airport
+        Line up the Málaga Airport run
       </h2>
       <p className="mt-2 font-ge text-[1.02rem] leading-7 text-ge-gray500">
-        Arrival details and destination — we confirm a private, golf-bag-friendly vehicle.
+        Landing details and drop-off — we confirm a private, golf-bag-friendly vehicle for the squad.
       </p>
 
       {status === 'success' ? (
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
-          <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">Transfer request received</p>
+          <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">
+            Brief received, Captain
+          </p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
             Thanks — we will confirm your Málaga Airport transfer from Ireland.
           </p>
@@ -174,57 +199,65 @@ export function MalagaTransferRequestForm() {
       ) : (
         <form className="mt-4 flex max-w-xl flex-col gap-4" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={labelClass}>Arrival date</span>
-              <input
-                className={inputClass}
-                type="date"
-                required
-                min={travelStartMinIso()}
-                value={arrivalDate}
-                onChange={(e) => setArrivalDate(e.target.value)}
-              />
-            </label>
-            <div className="block">
-              <span className={labelClass}>Arrival time</span>
-              <TimeOfDayField
-                name="arrivalTime"
-                value={arrivalTime}
-                onChange={setArrivalTime}
-                selectClassName={inputClass}
-                hourAriaLabel="Arrival hour"
-                minuteAriaLabel="Arrival minute"
-              />
-            </div>
+            <CaptainFieldHint fieldId="arrivalDate">
+              <label className="block">
+                <span className={labelClass}>Landing date</span>
+                <input
+                  className={inputClass}
+                  type="date"
+                  required
+                  min={travelStartMinIso()}
+                  value={arrivalDate}
+                  onChange={(e) => setArrivalDate(e.target.value)}
+                />
+              </label>
+            </CaptainFieldHint>
+            <CaptainFieldHint fieldId="arrivalTime">
+              <div className="block">
+                <span className={labelClass}>Landing time</span>
+                <TimeOfDayField
+                  name="arrivalTime"
+                  value={arrivalTime}
+                  onChange={setArrivalTime}
+                  selectClassName={inputClass}
+                  hourAriaLabel="Arrival hour"
+                  minuteAriaLabel="Arrival minute"
+                />
+              </div>
+            </CaptainFieldHint>
           </div>
 
-          <label className="block">
-            <span className={labelClass}>Flight number</span>
-            <input
-              className={inputClass}
-              placeholder="e.g. EI582"
-              value={flightNo}
-              onChange={(e) => setFlightNo(e.target.value)}
-            />
-          </label>
+          <CaptainFieldHint fieldId="flightNo">
+            <label className="block">
+              <span className={labelClass}>Flight number</span>
+              <input
+                className={inputClass}
+                placeholder="e.g. EI582"
+                value={flightNo}
+                onChange={(e) => setFlightNo(e.target.value)}
+              />
+            </label>
+          </CaptainFieldHint>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={labelClass}>Passengers</span>
-              <select
-                className={inputClass}
-                required
-                value={passengers}
-                onChange={(e) => setPassengers(e.target.value)}
-              >
-                <option value="">Select</option>
-                {passengerCountSelectOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CaptainFieldHint fieldId="passengers">
+              <label className="block">
+                <span className={labelClass}>Riding with the bags</span>
+                <select
+                  className={inputClass}
+                  required
+                  value={passengers}
+                  onChange={(e) => setPassengers(e.target.value)}
+                >
+                  <option value="">Select</option>
+                  {passengerCountSelectOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </CaptainFieldHint>
             <label className="block">
               <span className={labelClass}>Golf bags</span>
               <select className={inputClass} value={golfBags} onChange={(e) => setGolfBags(e.target.value)}>
@@ -237,53 +270,61 @@ export function MalagaTransferRequestForm() {
             </label>
           </div>
 
-          <label className="block">
-            <span className={labelClass}>Destination hotel / area</span>
-            <input
-              className={inputClass}
-              required
-              placeholder="Hotel name or area (e.g. Marbella)"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-            />
-          </label>
+          <CaptainFieldHint fieldId="destination">
+            <label className="block">
+              <span className={labelClass}>Drop-off base</span>
+              <input
+                className={inputClass}
+                required
+                placeholder="Hotel name or area (e.g. Marbella)"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+              />
+            </label>
+          </CaptainFieldHint>
 
-          <label className="block">
-            <span className={labelClass}>Name</span>
-            <input
-              className={inputClass}
-              autoComplete="name"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-            />
-          </label>
-          <label className="block">
-            <span className={labelClass}>Email</span>
-            <input
-              className={inputClass}
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                              }}
-            />
-          </label>
-          <label className="block">
-            <span className={labelClass}>Mobile / WhatsApp</span>
-            <input
-              className={inputClass}
-              type="tel"
-              autoComplete="tel"
-              required
-              value={phoneWhatsApp}
-              onChange={(e) => {
-                setPhoneWhatsApp(e.target.value)
-                              }}
-            />
-          </label>
+          <CaptainFieldHint fieldId="fullName">
+            <label className="block">
+              <span className={labelClass}>Captain’s name</span>
+              <input
+                className={inputClass}
+                autoComplete="name"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            </label>
+          </CaptainFieldHint>
+          <CaptainFieldHint fieldId="email">
+            <label className="block">
+              <span className={labelClass}>Email</span>
+              <input
+                className={inputClass}
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                }}
+              />
+            </label>
+          </CaptainFieldHint>
+          <CaptainFieldHint fieldId="phone">
+            <label className="block">
+              <span className={labelClass}>Mobile / WhatsApp</span>
+              <input
+                className={inputClass}
+                type="tel"
+                autoComplete="tel"
+                required
+                value={phoneWhatsApp}
+                onChange={(e) => {
+                  setPhoneWhatsApp(e.target.value)
+                }}
+              />
+            </label>
+          </CaptainFieldHint>
           <EnquirySpamGuardFields {...spamFieldsProps} />
 
           <GeTermsAcceptanceField checked={termsAccepted} onChange={setTermsAccepted} id="malaga-transfer-terms" />
@@ -300,7 +341,7 @@ export function MalagaTransferRequestForm() {
           ) : null}
 
           <GeButton type="submit" variant="gs-green" size="lg" className="w-full" disabled={status === 'submitting'}>
-            {status === 'submitting' ? 'Sending…' : 'Request transfer'}
+            {status === 'submitting' ? 'Sending…' : 'Send it down the fairway'}
           </GeButton>
         </form>
       )}

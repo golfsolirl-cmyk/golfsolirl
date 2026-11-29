@@ -16,6 +16,7 @@ export const leanBundleSelectOptions = [
 /**
  * Essentials-only enquiry fields (Thomas feedback).
  * Name / email / phone stay in the form shell; these are the extra trip fields.
+ * Copy speaks to the golf captain organising the group.
  */
 export function leanTripFields(opts?: {
   readonly includeBundle?: boolean
@@ -26,26 +27,27 @@ export function leanTripFields(opts?: {
   const includeBundle = opts?.includeBundle !== false
   const peopleMode = opts?.peopleMode ?? 'golfers'
   const notesPlaceholder =
-    opts?.notesPlaceholder ?? 'Anything else we should know — courses, hotel style, flights…'
+    opts?.notesPlaceholder ??
+    'Captain’s notes — courses you fancy, hotel style, flights, twin rooms…'
 
   const fields: ContentFormField[] = []
   if (includeBundle) {
     fields.push({
       id: 'bundleChoice',
-      label: 'Bundle',
+      label: 'Captain’s package pick',
       type: 'select',
       required: false,
       options: [...leanBundleSelectOptions]
     })
   }
   fields.push(
-    { id: 'travelDateFrom', label: 'Start date', type: 'date', required: false },
-    { id: 'travelDateTo', label: 'End date', type: 'date', required: false }
+    { id: 'travelDateFrom', label: 'Tee-off week start', type: 'date', required: false },
+    { id: 'travelDateTo', label: 'Homeward date', type: 'date', required: false }
   )
   if (peopleMode === 'golfers') {
     fields.push({
       id: 'groupSize',
-      label: 'Golfers',
+      label: 'Squad size (golfers)',
       type: 'select',
       required: true,
       options: golferGroupSizeSelectOptions
@@ -53,7 +55,7 @@ export function leanTripFields(opts?: {
   } else if (peopleMode === 'passengers') {
     fields.push({
       id: 'passengerCount',
-      label: 'Passengers',
+      label: 'Riding with the bags',
       type: 'select',
       required: true,
       options: passengerCountSelectOptions
@@ -61,7 +63,7 @@ export function leanTripFields(opts?: {
   }
   fields.push({
     id: 'notes',
-    label: 'Message',
+    label: 'Captain’s message',
     type: 'textarea',
     placeholder: notesPlaceholder,
     rows: 4,
@@ -83,17 +85,21 @@ export function leanEnquiryFormConfig(opts?: {
   readonly extraFields?: readonly ContentFormField[]
 }): ContentFormConfig {
   return {
-    badge: opts?.badge ?? 'Get a quote',
-    submitLabel: opts?.submitLabel ?? 'Send enquiry',
-    successTitle: opts?.successTitle ?? 'Enquiry received',
+    badge: opts?.badge ?? 'Captain’s quote desk',
+    submitLabel: opts?.submitLabel ?? 'Send it down the fairway',
+    successTitle: opts?.successTitle ?? 'Brief received, Captain',
     successBody:
-      opts?.successBody ?? 'Thanks — we will reply from Ireland with the next clear step for your trip.',
+      opts?.successBody ??
+      'Thanks — our Irish desk will reply with the next clear step for your squad’s trip.',
     submissionKind: opts?.submissionKind,
-    fields: [...(opts?.extraFields ?? []), ...leanTripFields({
-      includeBundle: opts?.includeBundle,
-      peopleMode: opts?.peopleMode,
-      notesPlaceholder: opts?.notesPlaceholder,
-      notesRequired: opts?.notesRequired
-    })]
+    fields: [
+      ...(opts?.extraFields ?? []),
+      ...leanTripFields({
+        includeBundle: opts?.includeBundle,
+        peopleMode: opts?.peopleMode,
+        notesPlaceholder: opts?.notesPlaceholder,
+        notesRequired: opts?.notesRequired
+      })
+    ]
   }
 }

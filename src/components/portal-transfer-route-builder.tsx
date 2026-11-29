@@ -2,6 +2,7 @@ import { AIRPORT_CORRIDOR_HOTELS } from '../data/airport-corridor-hotels'
 import { COURSES } from '../data/coastal-golf-data'
 import { LuxuryButton } from './ui/button'
 import { cx } from '../lib/utils'
+import { datetimeLocalMinIso } from '../lib/travel-date-bounds'
 import { MALAGA_AIRPORT_REF, type PortalTransferStop, type PortalTransferStopKind } from '../lib/trip-workspace-draft'
 
 const inputClass =
@@ -207,6 +208,7 @@ export function PortalTransferRouteBuilder({
                 id={`transfer-pickup-${index}`}
                 onChange={(e) => replaceStop(index, { ...stop, pickupAtLocal: e.target.value })}
                 type="datetime-local"
+                min={datetimeLocalMinIso()}
                 value={stop.pickupAtLocal ?? ''}
               />
             </div>

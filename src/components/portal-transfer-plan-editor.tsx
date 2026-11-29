@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { COURSES, getCostaDelSolHotelPicklist } from '../data/coastal-golf-data'
 import type { PortalGolfTransferLeg, PortalHotelTransferLeg, PortalTransferPlan } from '../lib/package-build'
+import { datetimeLocalMinIso } from '../lib/travel-date-bounds'
 import { cx } from '../lib/utils'
 
 const inputClass =
@@ -121,6 +122,7 @@ export function PortalTransferPlanEditor({ value, onChange, disabled }: PortalTr
                     className={inputClass}
                     disabled={disabled}
                     id={`portal-golf-pickup-${index}`}
+                    min={datetimeLocalMinIso()}
                     onChange={(e) => updateGolf(index, { pickupAtLocal: e.target.value })}
                     type="datetime-local"
                     value={leg.pickupAtLocal ?? ''}
@@ -204,6 +206,7 @@ export function PortalTransferPlanEditor({ value, onChange, disabled }: PortalTr
                     className={inputClass}
                     disabled={disabled}
                     id={`portal-hotel-pickup-${index}`}
+                    min={datetimeLocalMinIso()}
                     onChange={(e) => updateHotel(index, { pickupAtLocal: e.target.value })}
                     type="datetime-local"
                     value={leg.pickupAtLocal ?? ''}

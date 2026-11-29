@@ -1089,3 +1089,61 @@
     break-inside: avoid;
   }
 }
+
+/* Header crest — gentle flag sway (displacement filter does the cloth; this rocks the mast). */
+@keyframes gsol-flag-sway-ie {
+  0%,
+  100% {
+    transform: rotate(-16deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-13.5deg) translate3d(-0.5px, 0.4px, 0);
+  }
+}
+
+@keyframes gsol-flag-sway-es {
+  0%,
+  100% {
+    transform: rotate(16deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(13.5deg) translate3d(0.5px, 0.4px, 0);
+  }
+}
+
+@keyframes gsol-call-ring-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 16px rgba(19, 96, 71, 0.38),
+      0 0 0 1px rgba(212, 168, 67, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  40% {
+    box-shadow:
+      0 6px 22px rgba(19, 96, 71, 0.5),
+      0 0 0 3px rgba(212, 168, 67, 0.35),
+      0 0 0 8px rgba(212, 168, 67, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gsol-flag-sway-ie {
+    animation: gsol-flag-sway-ie 4.8s ease-in-out infinite;
+  }
+  .gsol-flag-sway-es {
+    animation: gsol-flag-sway-es 5.4s ease-in-out infinite;
+  }
+  .gsol-call-ring-pulse {
+    animation: gsol-call-ring-pulse 4.2s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gsol-flag-sway-ie,
+  .gsol-flag-sway-es,
+  .gsol-call-ring-pulse {
+    animation: none !important;
+  }
+}

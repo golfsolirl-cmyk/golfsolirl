@@ -11,7 +11,13 @@ import { COURSES } from '../../../data/coastal-golf-data'
 import { isMalagaAirportCollectionPoint } from '../../../lib/malaga-airport-pickup'
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { getLocalDateIso } from '../../../lib/local-date-iso'
-import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../../../lib/travel-date-bounds'
+import {
+  datetimeLocalMinIso,
+  pastDatetimeLocalErrorMessage,
+  plannedTravelDatesErrorMessage,
+  travelEndMinIso,
+  travelStartMinIso
+} from '../../../lib/travel-date-bounds'
 import {
   ENQUIRY_STRUCTURED_FIELD_KEYS,
   PICKUP_DROPOFF_TYPES,
@@ -203,6 +209,14 @@ export function TransportHeroEnquiryForm() {
       setErrorMessage(transportEnquiryFormCopy.validationTime)
       setStatus('error')
       return
+    }
+    if (!relaxCollection && collectionTime.trim()) {
+      const pastCollection = pastDatetimeLocalErrorMessage(collectionTime.trim())
+      if (pastCollection) {
+        setErrorMessage(pastCollection)
+        setStatus('error')
+        return
+      }
     }
 
     const df = travelDateFrom.trim()
@@ -399,19 +413,23 @@ export function TransportHeroEnquiryForm() {
     ...(tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp && !asap ? [todayIsoForPicker] : []),
     ...(!asap && !hideCollectionByAdmin && collectionTime.trim().length >= 10 ? [collectionTime.trim().slice(0, 10)] : [])
   ]
+  const nowDatetimeMin = datetimeLocalMinIso()
   const collectionDayMinMax =
     !asap && !hideCollectionByAdmin
       ? tripArrivalMode === TRIP_ARRIVAL_MODE.planned && travelDateFrom.trim().length === 10
         ? {
-            min: `${travelDateFrom.trim()}T00:00`,
+            min:
+              travelDateFrom.trim() === todayIsoForPicker
+                ? nowDatetimeMin
+                : `${travelDateFrom.trim()}T00:00`,
             max: `${travelDateFrom.trim()}T23:59`
           }
         : tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp
           ? {
-              min: `${todayIsoForPicker}T00:00`,
+              min: nowDatetimeMin,
               max: `${todayIsoForPicker}T23:59`
             }
-          : null
+          : { min: nowDatetimeMin, max: undefined }
       : null
 
   return (
