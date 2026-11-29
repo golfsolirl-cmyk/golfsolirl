@@ -8,6 +8,8 @@ export const PREFERRED_FIRST_NAME_SKIP_KEY = 'gsol-preferred-first-name-skip-v1'
 export const PREFERRED_FIRST_NAME_SKIP_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 export const PREFERRED_FIRST_NAME_MAX_LEN = 20
+/** Surname on enquiry forms — still device-typed; combined into fullName for the payload. */
+export const SURNAME_MAX_LEN = 40
 
 /** Open / re-open the name prompt (e.g. “Not Thomas? Change”). */
 export const OPEN_PREFERRED_FIRST_NAME_PROMPT_EVENT = 'gsol:open-preferred-first-name-prompt'
@@ -129,9 +131,47 @@ export function openPreferredFirstNamePrompt(): void {
   window.dispatchEvent(new Event(OPEN_PREFERRED_FIRST_NAME_PROMPT_EVENT))
 }
 
-/** Initial value for captain / full-name form fields (local only). */
+/** Initial value for the First name form field (local only). */
 export function preferredFirstNamePrefill(): string {
   return readPreferredFirstName() ?? ''
+}
+
+/**
+ * How we address the visitor in UI copy.
+ * Stored first name when present; otherwise the generic “Captain”.
+ */
+export function captainAddress(firstName: string | null | undefined): string {
+  const name = firstName ? sanitizePreferredFirstName(firstName) : null
+  return name ?? 'Captain'
+}
+
+/** Possessive form: Captain’s / Thomas’s (names ending in s use ’). */
+export function captainPossessive(firstName: string | null | undefined): string {
+  const who = captainAddress(firstName)
+  if (who === 'Captain') return 'Captain’s'
+  const endsWithS = /s$/iu.test(who)
+  return endsWithS ? `${who}’` : `${who}’s`
+}
+
+/** Light sanitize for surname fields (letters / spaces / hyphens / apostrophes). */
+export function sanitizeSurname(raw: string): string {
+  return String(raw ?? '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\s'\-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SURNAME_MAX_LEN)
+}
+
+/** Combine first + surname for enquiry payloads / email (single fullName field). */
+export function joinPersonFullName(firstName: string, surname: string): string {
+  const first = String(firstName ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+  const last = sanitizeSurname(surname)
+  return [first, last].filter(Boolean).join(' ')
 }
 
 export function shouldOfferPreferredFirstNamePrompt(pathname: string): boolean {

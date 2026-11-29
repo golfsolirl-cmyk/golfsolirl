@@ -3,6 +3,8 @@
  * Shown once per field per session; max one visible at a time (enforced by the component).
  */
 
+import { captainAddress } from './preferred-first-name'
+
 export const CAPTAIN_HINT_SESSION_PREFIX = 'gsol-captain-hint-seen-v1:'
 
 /** Stable field keys used across forms (not payload keys). */
@@ -24,7 +26,7 @@ export type CaptainHintFieldId =
   | 'bestTime'
 
 export const CAPTAIN_HINTS: Record<CaptainHintFieldId, string> = {
-  fullName: 'Captain, what name should we put on the trip desk?',
+  fullName: 'Captain, what first name and surname should we put on the trip desk?',
   email: 'Captain, where should we send the plan — inbox for the group lead?',
   phone: 'Captain, your mobile is the trip key — we WhatsApp updates here.',
   golfers: 'Captain, how many in your four-balls (and extras)?',
@@ -39,6 +41,16 @@ export const CAPTAIN_HINTS: Record<CaptainHintFieldId, string> = {
   notes: 'Captain, any course wishes, twin rooms, or flight quirks?',
   flightNo: 'Captain, drop the flight number if you have it — helps the meet & greet.',
   bestTime: 'Captain, when’s a good window to catch you?'
+}
+
+/** Swap the generic “Captain,” address for a stored first name when present. */
+export function captainHintMessage(fieldId: CaptainHintFieldId, firstName: string | null): string {
+  const base = CAPTAIN_HINTS[fieldId]
+  const who = captainAddress(firstName)
+  if (who === 'Captain') return base
+  if (base.startsWith('Captain,')) return `${who},${base.slice('Captain'.length)}`
+  if (base.startsWith('Captain')) return `${who}${base.slice('Captain'.length)}`
+  return base
 }
 
 export function captainHintSeenKey(fieldId: string): string {

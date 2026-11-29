@@ -26,7 +26,13 @@ import {
   travelStartMinIso
 } from '../../../lib/travel-date-bounds'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
-import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill,
+  withPreferredFirstName
+} from '../../../lib/preferred-first-name'
+import { quoteDeskEyebrow } from '../../../lib/preferred-first-name-copy'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { golferGroupSizeSelectOptions } from '../data/form-people-options'
@@ -60,7 +66,8 @@ export function BundleQuoteForm({
   const [travelDateFrom, setTravelDateFrom] = useState('')
   const [travelDateTo, setTravelDateTo] = useState('')
   const [groupSize, setGroupSize] = useState('')
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const tripNotesSeed = useMemo(() => {
@@ -114,11 +121,11 @@ export function BundleQuoteForm({
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim()
     const phone = phoneWhatsApp.trim()
-    if (!name || !mail || !phone) {
-      setErrorMessage('Name, email and mobile are required.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
+      setErrorMessage('First name, surname, email and mobile are required.')
       setStatus('error')
       return
     }
@@ -234,7 +241,8 @@ export function BundleQuoteForm({
 
     setStatus('success')
     setErrorCode(null)
-    setFullName('')
+    setFirstName(preferredFirstNamePrefill())
+    setSurname('')
     setEmail('')
     setPhoneWhatsApp('')
     setNotes('')
@@ -243,7 +251,7 @@ export function BundleQuoteForm({
     setTravelDateTo('')
     setAddTransfers(false)
     setTermsAccepted(false)
-      }
+  }
 
   const startMin = travelStartMinIso()
   const endMin = travelEndMinIso(travelDateFrom)
@@ -254,7 +262,7 @@ export function BundleQuoteForm({
       className="rounded-[1.75rem] border border-gs-dark/10 bg-white p-5 shadow-[0_24px_60px_rgba(6,59,42,0.12)] sm:p-6"
     >
       <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
-        Captain’s quote desk
+        {quoteDeskEyebrow(preferredFirstName)}
       </p>
       <h2 className="mt-2.5 font-ge text-[1.7rem] font-extrabold leading-tight tracking-[-0.01em] text-gs-green sm:text-[1.9rem]">
         {bundle ? bundle.packageName : 'Your golf holiday'}
@@ -367,19 +375,16 @@ export function BundleQuoteForm({
               </label>
             </CaptainFieldHint>
 
-            <CaptainFieldHint fieldId="fullName">
-              <label className="block">
-                <span className={labelClass}>Captain’s name</span>
-                <input
-                  className={inputClass}
-                  autoComplete="name"
-                  required
-                  placeholder="Your name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </label>
-            </CaptainFieldHint>
+            <CaptainNameFields
+              firstName={firstName}
+              surname={surname}
+              onFirstNameChange={setFirstName}
+              onSurnameChange={setSurname}
+              labelClass={labelClass}
+              inputClass={inputClass}
+              idPrefix="bundle-quote"
+              required
+            />
             <CaptainFieldHint fieldId="email">
               <label className="block">
                 <span className={labelClass}>Email</span>

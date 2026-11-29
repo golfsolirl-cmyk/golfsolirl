@@ -337,7 +337,7 @@ const privacyPage: GeContentPageData = {
         'After you land on the site we may ask, optionally, for your first name so we can greet you as the golf captain (for example on the homepage and form headings). This is entirely optional — you can skip or close the prompt at any time.',
       bullets: [
         'Stored only in your browser’s localStorage on this device — we do not send the name to our servers or into analytics events',
-        'Used only to personalise on-page copy and to prefill the captain’s name field on enquiry forms (you can still edit that field)',
+        'Used only to personalise on-page copy and to prefill the First name field on enquiry forms (surname is always typed separately; you can still edit either field)',
         'Clear or change it any time with “Not [name]? Change” in the site menu, or by clearing this site’s data in your browser',
         'If you skip, we remember that choice on this device for about 30 days so we do not keep asking'
       ]

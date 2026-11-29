@@ -29,8 +29,12 @@ import {
   useEnquirySpamGuardState
 } from '../../../components/enquiry-spam-guard-fields'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
-import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../../../lib/preferred-first-name'
 import { briefReceivedSuccessBody, briefReceivedSuccessTitle } from '../../../lib/preferred-first-name-copy'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
@@ -94,7 +98,8 @@ export function GeQuickEnquiryForm({
   formConfig
 }: GeQuickEnquiryFormProps) {
   const { firstName: preferredFirstName } = usePreferredFirstName()
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const initialFieldValues = useMemo(() => createInitialFieldValues(formConfig.fields), [formConfig.fields])
@@ -213,12 +218,12 @@ export function GeQuickEnquiryForm({
     setStatus('idle')
     setErrorMessage(null)
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
 
-    if (!name || !mail || !phone) {
-      setErrorMessage('Please add your name, email, and mobile number.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
+      setErrorMessage('Please add your first name, surname, email, and mobile number.')
       setStatus('error')
       return
     }
@@ -358,7 +363,8 @@ export function GeQuickEnquiryForm({
         }
         setStatus('success')
         setErrorCode(null)
-        setFullName('')
+        setFirstName(preferredFirstNamePrefill())
+        setSurname('')
         setEmail('')
         setPhoneWhatsApp('')
         setTestimonialRating(5)
@@ -436,12 +442,13 @@ export function GeQuickEnquiryForm({
 
       setStatus('success')
       setErrorCode(null)
-      setFullName('')
+      setFirstName(preferredFirstNamePrefill())
+      setSurname('')
       setEmail('')
       setPhoneWhatsApp('')
       setFieldValues(initialFieldValues)
       setTermsAccepted(false)
-            setAddTransfers(false)
+      setAddTransfers(false)
     } catch (error) {
       setStatus('error')
       setErrorCode(null)
@@ -501,19 +508,16 @@ export function GeQuickEnquiryForm({
             watchDates={[fieldValues.travelDateFrom, fieldValues.travelDateTo]}
           />
           <form className="mt-4 flex max-w-xl flex-col gap-4" onSubmit={handleSubmit} noValidate>
-          <CaptainFieldHint fieldId="fullName">
-            <label className="block">
-              <span className={labelClass}>Captain’s details</span>
-              <input
-                className={inputClass}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                autoComplete="name"
-                required
-                placeholder="Your name"
-              />
-            </label>
-          </CaptainFieldHint>
+          <CaptainNameFields
+            firstName={firstName}
+            surname={surname}
+            onFirstNameChange={setFirstName}
+            onSurnameChange={setSurname}
+            labelClass={labelClass}
+            inputClass={inputClass}
+            idPrefix="ge-quick"
+            required
+          />
           <CaptainFieldHint fieldId="email">
             <label className="block">
               <span className={labelClass}>Email</span>

@@ -20,7 +20,13 @@ import {
 } from '../../../lib/travel-date-bounds'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
-import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill,
+  withPreferredFirstName
+} from '../../../lib/preferred-first-name'
+import { transferDeskEyebrow } from '../../../lib/preferred-first-name-copy'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
@@ -54,7 +60,8 @@ export function MalagaTransferRequestForm() {
   const [passengers, setPassengers] = useState('')
   const [golfBags, setGolfBags] = useState('0')
   const [destination, setDestination] = useState('')
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
@@ -71,12 +78,14 @@ export function MalagaTransferRequestForm() {
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim()
     const phone = phoneWhatsApp.trim()
     const dest = destination.trim()
-    if (!name || !mail || !phone || !dest || !arrivalDate || !passengers) {
-      setErrorMessage('Arrival date, passengers, destination, name, email and mobile are required.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone || !dest || !arrivalDate || !passengers) {
+      setErrorMessage(
+        'Arrival date, passengers, destination, first name, surname, email and mobile are required.'
+      )
       setStatus('error')
       return
     }
@@ -170,11 +179,12 @@ export function MalagaTransferRequestForm() {
     setPassengers('')
     setGolfBags('0')
     setDestination('')
-    setFullName('')
+    setFirstName(preferredFirstNamePrefill())
+    setSurname('')
     setEmail('')
     setPhoneWhatsApp('')
     setTermsAccepted(false)
-      }
+  }
 
   return (
     <div
@@ -182,7 +192,7 @@ export function MalagaTransferRequestForm() {
       className="rounded-[1.75rem] border border-gs-dark/10 bg-white p-5 shadow-[0_24px_60px_rgba(6,59,42,0.12)] sm:p-6"
     >
       <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
-        Captain’s transfer desk
+        {transferDeskEyebrow(preferredFirstName)}
       </p>
       <h2 className="mt-2.5 font-ge text-[1.55rem] font-extrabold leading-tight tracking-[-0.01em] text-gs-green sm:text-[1.75rem]">
         Line up the Málaga Airport run
@@ -295,18 +305,16 @@ export function MalagaTransferRequestForm() {
             </label>
           </CaptainFieldHint>
 
-          <CaptainFieldHint fieldId="fullName">
-            <label className="block">
-              <span className={labelClass}>Captain’s name</span>
-              <input
-                className={inputClass}
-                autoComplete="name"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </label>
-          </CaptainFieldHint>
+          <CaptainNameFields
+            firstName={firstName}
+            surname={surname}
+            onFirstNameChange={setFirstName}
+            onSurnameChange={setSurname}
+            labelClass={labelClass}
+            inputClass={inputClass}
+            idPrefix="malaga-transfer"
+            required
+          />
           <CaptainFieldHint fieldId="email">
             <label className="block">
               <span className={labelClass}>Email</span>
