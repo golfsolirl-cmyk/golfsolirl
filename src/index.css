@@ -242,6 +242,20 @@
   box-shadow: 0 8px 20px rgba(6, 32, 22, 0.14);
 }
 
+/* Zoom lives bottom-left — clear of Hide list (top-right). Lift above the mobile browse bar. */
+.gsol-trip-map-stage .leaflet-bottom.leaflet-left {
+  bottom: 4.25rem;
+  left: 0.65rem;
+  z-index: 510;
+}
+
+@media (min-width: 1024px) {
+  .gsol-trip-map-stage .leaflet-bottom.leaflet-left {
+    bottom: 0.85rem;
+    left: 0.85rem;
+  }
+}
+
 .gsol-trip-map-pin,
 .gsol-trip-map-cluster {
   background: transparent !important;
