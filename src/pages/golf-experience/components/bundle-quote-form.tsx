@@ -28,6 +28,7 @@ import {
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { golferGroupSizeSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -442,6 +443,12 @@ export function BundleQuoteForm({
             </label>
 
             <GeTermsAcceptanceField checked={termsAccepted} onChange={setTermsAccepted} id="bundle-quote-terms" />
+
+            <TripWeatherCard
+              start={travelDateFrom}
+              end={travelDateTo}
+              area={presetHotel || presetHotels?.[0] || bundle?.packageName || 'Marbella'}
+            />
 
             {errorMessage ? (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-ge text-sm text-red-800">

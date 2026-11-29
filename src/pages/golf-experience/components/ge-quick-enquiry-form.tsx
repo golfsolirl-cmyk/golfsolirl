@@ -32,6 +32,7 @@ import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
 import { briefReceivedSuccessBody, briefReceivedSuccessTitle } from '../../../lib/preferred-first-name-copy'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import type { CaptainHintFieldId } from '../../../lib/captain-field-hints'
@@ -702,6 +703,15 @@ export function GeQuickEnquiryForm({
               checked={termsAccepted}
               onChange={setTermsAccepted}
               id={`terms-${routeLabel.replace(/\W+/g, '-').toLowerCase()}`}
+            />
+          ) : null}
+
+          {!isTestimonialForm &&
+          formConfig.fields.some((f) => f.id === 'travelDateFrom' || f.id === 'travelDateTo') ? (
+            <TripWeatherCard
+              start={fieldValues.travelDateFrom}
+              end={fieldValues.travelDateTo}
+              area={fieldValues.destination || fieldValues.hotel || fieldValues.area || routeLabel}
             />
           ) : null}
 

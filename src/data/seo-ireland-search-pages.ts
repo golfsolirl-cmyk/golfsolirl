@@ -1182,7 +1182,7 @@ const stylePages = [
     links: [
       'Spring and seasons — /guides/best-time-golf-costa-del-sol',
       'La Cala — /golf-holidays/la-cala',
-      '4-night breaks — /golf-packages/4-night-golf-breaks',
+      '3-night breaks — /golf-packages/3-night-golf-breaks',
       'From Ireland — /golf-holidays-spain-from-ireland'
     ],
     q1: 'How early should we ask for Easter?',

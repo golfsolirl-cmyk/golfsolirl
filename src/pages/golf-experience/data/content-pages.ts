@@ -792,7 +792,12 @@ const coreGeContentPages: Record<string, GeContentPageData> = {
   '/newsletter': newsletterPage,
   '/contact': contactPage,
   '/contact/golf-holiday-enquiry-form': contactPage,
-  '/contact/give-a-testimonial': testimonialsPage,
+  '/contact/give-a-testimonial': {
+    ...testimonialsPage,
+    metaTitle: 'Give a Testimonial | GolfSol Ireland',
+    title: 'Share a GolfSol Ireland trip testimonial',
+    subtitle: 'Tell other Irish golfers how your Costa del Sol week went — courses, hotel, and transfers.'
+  },
   '/contact/privacy-policy': privacyPage,
   '/terms-conditions': termsPage,
   '/privacy-policy': privacyPage,
@@ -936,7 +941,13 @@ const coreGeContentPages: Record<string, GeContentPageData> = {
   '/services/tee-time-bookings': teeTimeOnlyPage,
   '/services/twilight-golf': twilightGolfPage,
   '/twilight-golf': twilightGolfPage,
-  '/services/society-group-trips': bookingPage
+  '/services/society-group-trips': {
+    ...bookingPage,
+    metaTitle: 'Society & Group Golf Trips | GolfSol Ireland',
+    title: 'Society and group golf trips on the Costa del Sol',
+    subtitle:
+      'Organised Costa del Sol weeks for Irish societies and friend groups — courses, hotels, and transfers in one plan.'
+  }
 }
 
 const geContentPages: Record<string, GeContentPageData> = {

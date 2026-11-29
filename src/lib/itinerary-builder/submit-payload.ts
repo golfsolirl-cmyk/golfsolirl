@@ -66,7 +66,9 @@ export function buildItineraryEnquiryBody(args: {
       ? GROUP_KIND_LABELS[plan.groupKind as GroupKind]
       : ''
 
+  // Terms keys first so sanitizeFormPayload never truncates acceptance when day rows are many.
   const fields: Record<string, string> = {
+    ...termsAcceptanceFormFields(),
     Page: '/plan-your-trip',
     Topic: 'Itinerary Builder',
     'Form type label': 'Itinerary Builder',
@@ -86,7 +88,24 @@ export function buildItineraryEnquiryBody(args: {
     Golfers: String(golfers),
     'Non-golfers': String(nonGolfers),
     When: plan.whenMonth === 'flexible' ? 'Flexible' : plan.whenMonth,
+    _whenMonth: plan.whenMonth,
     Nights: String(nights),
+    ...(plan.travelDateFrom.trim().length === 10
+      ? {
+          'Travel start date': plan.travelDateFrom.trim().slice(0, 10),
+          [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateFrom]: plan.travelDateFrom.trim().slice(0, 10),
+          'Travel end date': (() => {
+            const [y, m, d] = plan.travelDateFrom.trim().slice(0, 10).split('-').map(Number)
+            const dt = new Date(Date.UTC(y, m - 1, d + nights))
+            return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
+          })(),
+          [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo]: (() => {
+            const [y, m, d] = plan.travelDateFrom.trim().slice(0, 10).split('-').map(Number)
+            const dt = new Date(Date.UTC(y, m - 1, d + nights))
+            return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
+          })()
+        }
+      : {}),
     'Departure airport': labelOf(IRISH_AIRPORTS, plan.departureAirport),
     'Arrival airport': 'Málaga (AGP)',
     Handicaps: labelOf(HANDICAP_OPTIONS, plan.handicapMix),
@@ -132,8 +151,6 @@ export function buildItineraryEnquiryBody(args: {
     fields._itineraryDaysJson = daysJson
   }
   fields._itineraryBuilder = 'yes'
-
-  Object.assign(fields, termsAcceptanceFormFields())
 
   return {
     fullName: args.fullName.trim(),

@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -78,6 +80,7 @@
     }
   ],
   "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/dashboard/admin", "destination": "/admin", "permanent": false },
     { "source": "/dashboard/admin/", "destination": "/admin", "permanent": false },
     { "source": "/package", "destination": "/bundles", "permanent": true },
@@ -122,12 +125,10 @@
       "destination": "/golf-map",
       "permanent": true
     },
-    { "source": "/golf-holidays/", "destination": "/golf-holidays", "permanent": true },
-    {
-      "source": "/golf-holidays/costa-del-sol/",
-      "destination": "/golf-holidays/costa-del-sol",
-      "permanent": true
-    }
+    { "source": "/stag", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stag-do", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stags", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stag-dos", "destination": "/society-organisers", "permanent": true }
   ],
   "rewrites": [
     { "source": "/api/enquiry", "destination": "/api/gateway?r=enquiry" },
@@ -172,6 +173,7 @@
     { "source": "/api/trip-review-submit", "destination": "/api/gateway?r=trip-review-submit" },
     { "source": "/api/website-testimonial", "destination": "/api/gateway?r=website-testimonial" },
     { "source": "/api/newsletter-subscribe", "destination": "/api/gateway?r=newsletter-subscribe" },
+    { "source": "/api/weather", "destination": "/api/gateway?r=weather" },
     { "source": "/api/portal-invoice-send", "destination": "/api/gateway?r=portal-invoice-send" },
     { "source": "/api/enquiry-contact-verify-send", "destination": "/api/gateway?r=enquiry-contact-verify-send" },
     { "source": "/api/enquiry-contact-verify-check", "destination": "/api/gateway?r=enquiry-contact-verify-check" },

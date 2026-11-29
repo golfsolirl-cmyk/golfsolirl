@@ -21,10 +21,9 @@ export function GeTermsAcceptanceField({
 
   return (
     <div className={cx('space-y-2.5', className)}>
-      <label
-        htmlFor={id}
+      <div
         className={cx(
-          'flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 font-ge text-[0.98rem] leading-relaxed sm:text-[1rem]',
+          'flex items-start gap-3 rounded-xl border px-3.5 py-3 font-ge text-[0.98rem] leading-relaxed sm:text-[1rem]',
           isDark
             ? 'border-forest-800 bg-forest-950 text-white'
             : 'border-ge-gray200 bg-ge-gray50 text-gs-dark'
@@ -32,23 +31,25 @@ export function GeTermsAcceptanceField({
       >
         <input
           id={id}
+          name={id}
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
-          required
+          aria-required="true"
           className={cx(
-            'mt-0.5 h-4 w-4 shrink-0 rounded border focus:ring-2',
+            'mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border focus:ring-2',
             isDark
               ? 'border-white/40 bg-forest-950 text-brand-600 focus:ring-brand-500/40'
               : 'border-ge-gray300 text-gs-green focus:ring-gs-green/25'
           )}
         />
-        <span>
+        <label htmlFor={id} className="cursor-pointer">
           I agree to the{' '}
           <a
             href={TERMS_AND_CONDITIONS_PATH}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className={cx(
               'font-bold underline underline-offset-2',
               isDark ? 'text-[#f4dfa6] hover:text-white' : 'text-gs-green hover:text-brand-800'
@@ -61,6 +62,7 @@ export function GeTermsAcceptanceField({
             href={PRIVACY_POLICY_PATH}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className={cx(
               'font-bold underline underline-offset-2',
               isDark ? 'text-[#f4dfa6] hover:text-white' : 'text-gs-green hover:text-brand-800'
@@ -69,8 +71,8 @@ export function GeTermsAcceptanceField({
             privacy policy
           </a>
           .
-        </span>
-      </label>
+        </label>
+      </div>
       <GeFormPrivacyNotice tone={tone} />
     </div>
   )

@@ -11,7 +11,7 @@ export function RedirectToBundlesPage() {
 
   return (
     <main className="flex min-h-[40vh] items-center justify-center bg-cream px-5 font-ge text-sm text-ge-gray600">
-      Taking you to our golf holiday bundles…
+      Taking you to the updated page…
     </main>
   )
 }

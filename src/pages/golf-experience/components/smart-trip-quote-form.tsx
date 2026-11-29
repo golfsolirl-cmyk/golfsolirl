@@ -32,6 +32,7 @@ import {
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import {
   atLeastOneTripService,
   tripServicesFromFlags,
@@ -700,6 +701,12 @@ export function SmartTripQuoteForm({
             </label>
 
             <GeTermsAcceptanceField checked={termsAccepted} onChange={setTermsAccepted} id={`${formId}-terms`} />
+
+            <TripWeatherCard
+              start={travelDateFrom}
+              end={travelDateTo}
+              area={destination || preset?.area || hotelsSeed[0] || coursesSeed[0] || 'Marbella'}
+            />
 
             {errorMessage ? (
               <div

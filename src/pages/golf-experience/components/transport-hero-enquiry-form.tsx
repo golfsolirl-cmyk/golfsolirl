@@ -34,6 +34,7 @@ import {
 } from '../../../components/enquiry-spam-guard-fields'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
 import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import { MAX_ENQUIRY_PEOPLE } from '../data/form-people-options'
 
@@ -683,6 +684,14 @@ export function TransportHeroEnquiryForm() {
               onChange={setTermsAccepted}
               id="terms-transport-hero"
             />
+
+            {!asap && tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? (
+              <TripWeatherCard
+                start={travelDateFrom}
+                end={travelDateTo || travelDateFrom}
+                area="Málaga"
+              />
+            ) : null}
 
             <GeButton type="submit" variant="gs-green" size="md" className="w-full" disabled={status === 'submitting' || !termsAccepted}>
               <Send className="h-4 w-4" aria-hidden />

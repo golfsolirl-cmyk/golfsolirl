@@ -20,6 +20,7 @@ import {
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../lib/post-enquiry-client'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../lib/terms-acceptance'
+import { TripWeatherCard } from '../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './golf-experience/components/ge-terms-acceptance-field'
 
 type TravelMode = 'flight' | 'arrived'
@@ -683,6 +684,16 @@ export function ContinueTripPage() {
                       id="terms-continue-trip"
                       className="sm:col-span-2"
                     />
+
+                    {tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? (
+                      <div className="sm:col-span-2">
+                        <TripWeatherCard
+                          start={travelDateFrom}
+                          end={travelDateTo}
+                          area={hotelStatus || 'Marbella'}
+                        />
+                      </div>
+                    ) : null}
 
                     <button
                       type="submit"
