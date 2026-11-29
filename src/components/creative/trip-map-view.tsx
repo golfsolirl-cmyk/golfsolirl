@@ -348,8 +348,8 @@ export function TripMapView() {
     <section
       id="trip-map"
       className={cx(
-        'scroll-mt-[4.5rem] bg-[#f4f7f5] sm:scroll-mt-24',
-        fullscreen && 'fixed inset-0 z-[1200] flex flex-col bg-[#f4f7f5]'
+        'scroll-mt-header bg-[#f4f7f5]',
+        fullscreen && 'fixed inset-0 z-[200] flex flex-col bg-[#f4f7f5]'
       )}
       aria-label="Trip map"
     >
@@ -414,7 +414,7 @@ export function TripMapView() {
         <div
           ref={stageRef}
           className={cx(
-            'gsol-trip-map-stage relative overflow-hidden rounded-[1.25rem] ring-1 ring-gs-dark/10',
+            'gsol-trip-map-stage relative z-0 isolate overflow-hidden rounded-[1.25rem] ring-1 ring-gs-dark/10',
             fullscreen
               ? 'min-h-0 flex-1'
               : 'h-[calc(100dvh-11.5rem)] min-h-[420px] sm:min-h-[520px] lg:h-[calc(100vh-7.25rem)] lg:min-h-[640px]'
@@ -432,7 +432,7 @@ export function TripMapView() {
           {selected ? (
             <div
               className={cx(
-                'pointer-events-auto absolute z-[530] w-[min(100%-1.5rem,22rem)]',
+                'pointer-events-auto absolute z-30 w-[min(100%-1.5rem,22rem)]',
                 'left-3 top-3 sm:left-4 sm:top-4',
                 sheetOpen && 'max-lg:top-auto max-lg:bottom-[min(40vh,260px)]'
               )}
@@ -446,7 +446,7 @@ export function TripMapView() {
           {/* Desktop side list — overlay panel so the map stays full-bleed */}
           <aside
             className={cx(
-              'pointer-events-none absolute bottom-3 right-3 top-3 z-[520] hidden lg:flex',
+              'pointer-events-none absolute bottom-3 right-3 top-3 z-30 hidden lg:flex',
               listCollapsed ? 'w-auto' : 'w-[340px]'
             )}
             aria-label="Places list"
@@ -489,7 +489,7 @@ export function TripMapView() {
           </aside>
 
           {/* Mobile bottom sheet — starts collapsed */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[520] lg:hidden">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 lg:hidden">
             <div className="pointer-events-auto">
               <button
                 type="button"

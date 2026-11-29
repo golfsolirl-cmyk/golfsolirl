@@ -373,7 +373,7 @@ export function TripServiceBookingCta({
       {modalOpen && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className="fixed inset-0 z-[9999] flex items-center justify-center bg-forest-950/65 p-3 sm:p-5"
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-forest-950/65 p-3 sm:p-5"
               role="presentation"
               onClick={() => setModalOpen(false)}
             >

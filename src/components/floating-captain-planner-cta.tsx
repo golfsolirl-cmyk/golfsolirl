@@ -136,7 +136,7 @@ export function FloatingCaptainPlannerCta() {
   return (
     <div
       data-captain-planner-cta
-      className="pointer-events-none fixed left-3 z-[52] print:hidden md:left-4"
+      className="pointer-events-none fixed left-3 z-[60] print:hidden md:left-4"
       style={{ bottom: `max(${bottom}px, env(safe-area-inset-bottom))` }}
     >
       <m.div

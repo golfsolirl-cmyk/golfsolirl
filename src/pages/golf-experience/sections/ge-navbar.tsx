@@ -87,7 +87,7 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
     <header
       ref={headerRef}
       data-site-header
-      className="ge-navbar fixed inset-x-0 top-0 z-40 overflow-visible bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)] transition-all duration-300"
+      className="ge-navbar fixed inset-x-0 top-0 z-50 overflow-visible bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)] transition-all duration-300"
     >
       <div ref={chromeRef}>
         <div
@@ -326,7 +326,7 @@ function DesktopNavItem({ link, colorClass }: { readonly link: GeNavLink; readon
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-1/2 top-full z-50 mt-3 w-56 -translate-x-1/2 rounded-sm border border-ge-gray100 bg-white py-2 shadow-lg"
+            className="absolute left-1/2 top-full z-[55] mt-3 w-56 -translate-x-1/2 rounded-sm border border-ge-gray100 bg-white py-2 shadow-lg"
           >
             {link.children.map((child) => (
               <a

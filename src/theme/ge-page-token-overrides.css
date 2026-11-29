@@ -744,7 +744,7 @@
   color: #fbe8b5 !important;
 }
 
-/* —— Interactive course map — legend/controls stay inside card (below fixed nav z-40) —— */
+/* —— Interactive course map — legend/controls stay inside isolated card (below fixed nav z-50) —— */
 .ge-page #golf-sol-course-corridor .leaflet-control-container {
   z-index: 25;
 }
