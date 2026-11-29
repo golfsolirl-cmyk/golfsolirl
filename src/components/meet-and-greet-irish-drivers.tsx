@@ -211,6 +211,11 @@ export function MeetAndGreetIrishDrivers({
                 src={featurePhoto.src}
                 alt={featurePhoto.alt}
                 className="aspect-[4/3] h-full w-full object-cover sm:aspect-[5/4]"
+                style={
+                  'objectPosition' in featurePhoto && featurePhoto.objectPosition
+                    ? { objectPosition: featurePhoto.objectPosition }
+                    : undefined
+                }
                 loading={isPage ? 'eager' : 'lazy'}
                 decoding="async"
                 width={960}

@@ -43,7 +43,7 @@ export const TRANSFER_FLEET_PHOTOS: readonly TransferFleetPhoto[] = [
     showsVan: true
   },
   {
-    src: '/images/customer-trips/la-reserva-group.jpg',
+    src: '/images/customer-trips/la-reserva-group.webp',
     caption: 'Irish group van',
     alt: 'An Irish golf group beside the white Golf Sol van at La Reserva Club.',
     showsVan: true
@@ -62,11 +62,17 @@ export const TRANSFER_FLEET_PHOTOS: readonly TransferFleetPhoto[] = [
   }
 ] as const
 
-/** Meet & greet arrivals still — professional waiting in the hall with golf bags. */
+/**
+ * Meet & greet feature photo (transport page lead).
+ * Prefer real Golf Sol customer-trip / gallery vans — never a third-party-logo van,
+ * and never the same frame already shown in the adjacent mosaic.
+ */
 export const MEET_AND_GREET_FEATURE_PHOTO = {
-  src: '/images/transport-moment-arrivals.webp',
-  caption: 'Met in arrivals',
-  alt: 'Smartly dressed chauffeur waiting in Málaga AGP arrivals with a luggage trolley loaded with golf bags.'
+  src: '/images/customer-trips/la-reserva-group.webp',
+  caption: 'Irish group van',
+  alt: 'Irish golf group with Golf Sol Ireland white transfer van at La Reserva Club — bags loading for the next tee.',
+  /** Favour the van + group on narrow crops. */
+  objectPosition: '42% 45%'
 } as const
 
 /** Primary kerbside proof photo for the Meet & Greet band. */
@@ -88,5 +94,10 @@ export const MEET_AND_GREET_HOME_FLEET_PHOTOS = TRANSFER_FLEET_PHOTOS.filter((ph
   ].includes(photo.src)
 )
 
-/** Full strip for the airport transfers / transport pages. */
-export const TRANSFER_FLEET_STRIP_PHOTOS = TRANSFER_FLEET_PHOTOS
+/**
+ * Full strip for the airport transfers / transport pages.
+ * Exclude the Meet & Greet feature frame so it is not repeated in the next band.
+ */
+export const TRANSFER_FLEET_STRIP_PHOTOS = TRANSFER_FLEET_PHOTOS.filter(
+  (photo) => photo.src !== MEET_AND_GREET_FEATURE_PHOTO.src
+)
