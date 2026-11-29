@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SITE_BASE, shouldExcludeFromSitemap } from './seo-canonical-config.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.join(__dirname, '..')
@@ -14,7 +15,7 @@ const seoPathsFile = path.join(root, 'src/data/seo-landing-page-paths.ts')
 const outPath = path.join(root, 'public/sitemap.xml')
 const imageOutPath = path.join(root, 'public/sitemap-images.xml')
 
-const siteBase = (process.env.SITE_URL || 'https://www.golfsolirl.com').replace(/\/+$/, '')
+const siteBase = SITE_BASE
 
 const staticPaths = [
   '/',
@@ -34,32 +35,6 @@ const staticPaths = [
   '/trip-stories'
 ]
 
-/** Secondary aliases — keep out of sitemap; vercel redirects to canonical. */
-const excludeFromSitemap = new Set([
-  '/package',
-  '/packages',
-  '/golf-packages',
-  '/golf-packages/4-night-golf-breaks',
-  '/golf-packages/bespoke-golf-packages',
-  '/incentive-packages',
-  '/accommodation-tiers',
-  '/transport',
-  '/terms-conditions',
-  '/links-and-information/dress-code-for-golf-in-spain',
-  '/links-and-information/travelling-to-spain',
-  '/tee-time-bookings-only',
-  '/twilight-golf',
-  '/contact/golf-holiday-enquiry-form',
-  '/contact/give-a-testimonial',
-  '/contact/privacy-policy',
-  '/services/tee-time-bookings',
-  '/services/twilight-golf',
-  '/admin',
-  '/portal',
-  '/brand',
-  '/pay'
-])
-
 const scrapePaths = (filePath) => {
   if (!fs.existsSync(filePath)) return []
   const src = fs.readFileSync(filePath, 'utf8')
@@ -77,7 +52,8 @@ const footerPaths = scrapePaths(footerArticlesPath)
 const seoPaths = scrapeSeoConstPaths(seoPathsFile)
 
 const paths = [...new Set([...staticPaths, ...contentPaths, ...footerPaths, ...seoPaths])]
-  .filter((p) => !excludeFromSitemap.has(p))
+  .map((p) => (p === '/' ? '/' : p.replace(/\/+$/, '') || '/'))
+  .filter((p) => !shouldExcludeFromSitemap(p))
   .sort()
 
 const today = new Date().toISOString().slice(0, 10)
@@ -96,7 +72,9 @@ const bumpedLastmod = new Set([
   '/golf-packages/7-night-golf-holidays',
   '/golf-packages/golf-society-packages',
   '/golf-packages/group-golf-holidays',
-  '/privacy-policy'
+  '/privacy-policy',
+  '/bundles',
+  '/transfers/malaga-airport-golf-transfers'
 ])
 
 const previousLastmod = new Map()
@@ -123,7 +101,7 @@ const priorityFor = (p) => {
   if (p.startsWith('/guides/')) return '0.8'
   if (p.startsWith('/transfers/')) return '0.85'
   if (p.startsWith('/golf-courses/')) return '0.82'
-  if (['/packages', '/golf-courses', '/contact', '/booking', '/services/transport'].includes(p)) return '0.85'
+  if (['/bundles', '/golf-courses', '/contact', '/booking', '/services/transport'].includes(p)) return '0.85'
   return '0.7'
 }
 
@@ -144,7 +122,7 @@ ${paths
 
 fs.writeFileSync(outPath, xml)
 
-/** Representative images for key commercial URLs. */
+/** Representative images for key commercial URLs (canonical locs only). */
 const imageEntries = [
   { path: '/', image: '/images/og-share-fleet.jpg', title: 'Costa del Sol golf holidays from Ireland' },
   {
@@ -283,11 +261,11 @@ const imageEntries = [
     title: 'Golf Sol Ireland transport'
   },
   {
-    path: '/packages',
+    path: '/bundles',
     image: '/images/packages-hero-v3.webp',
     title: 'Costa del Sol golf packages'
   }
-]
+].filter((e) => !shouldExcludeFromSitemap(e.path))
 
 const imageXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

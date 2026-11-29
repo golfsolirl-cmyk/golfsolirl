@@ -67,7 +67,7 @@ function page(
 /** New SEO landing pages — unique intent, no doorway thin copies. */
 export const seoLandingPages: Record<string, GeContentPageData> = {
   '/golf-holidays': page({
-    metaTitle: 'Costa del Sol Golf Holidays from Ireland | GolfSol Ireland',
+    metaTitle: 'Costa del Sol Golf Holidays Hub | GolfSol Ireland',
     eyebrow: 'Golf holidays',
     title: 'Costa del Sol golf holidays from Ireland',
     subtitle:
@@ -187,7 +187,10 @@ export const seoLandingPages: Record<string, GeContentPageData> = {
       {
         title: 'Transfers and golf bags',
         body: 'Most groups fly into Málaga Airport. Golf Sol Ireland can arrange golf-bag-friendly private transfers to your hotel, then support course runs where needed. Bring club travel cases as advised by your airline; we focus on ground logistics once you land.',
-        bullets: ['Airport transfers — /airport-transfers', 'Transport desk — /services/transport']
+        bullets: [
+          'Airport transfers — /transfers/malaga-airport-golf-transfers',
+          'Transport desk — /services/transport'
+        ]
       },
       {
         title: 'Next steps',
@@ -619,7 +622,7 @@ export const seoLandingPages: Record<string, GeContentPageData> = {
         title: 'Related',
         body: 'Compare with 4-night and 5-night structures if you want a less rushed pace.',
         bullets: [
-          '4-night breaks — /golf-packages/4-night-golf-breaks',
+          '3-night breaks — /golf-packages/3-night-golf-breaks',
           '5-night holidays — /golf-packages/5-night-golf-holidays',
           'Enquire — /contact'
         ]
@@ -689,7 +692,7 @@ export const seoLandingPages: Record<string, GeContentPageData> = {
       {
         title: 'What we coordinate',
         body: 'Course order, hotel area, AGP transfers, and tee-time direction — still bespoke to your dates rather than a one-price brochure package.',
-        bullets: ['Bespoke packages — /golf-packages/bespoke-golf-packages', 'Enquire — /contact']
+        bullets: ['Enquire for a bespoke plan — /contact']
       }
     ]
   }),

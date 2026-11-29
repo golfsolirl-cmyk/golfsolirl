@@ -94,7 +94,7 @@ export function GeHomeFleetHighlight() {
           <div className="relative z-[1] mt-8 overflow-hidden rounded-[1.4rem] border border-chrome-300 bg-chrome-50 shadow-[0_12px_32px_rgba(6,32,22,0.08)]">
             <div className="p-4 sm:p-5">
               <GeButton
-                href="/transport"
+                href="/services/transport"
                 variant="gs-green"
                 size="md"
                 className="w-full justify-center px-4 text-[0.78rem] tracking-[0.1em] sm:text-[0.9rem] sm:tracking-[0.14em]"
