@@ -23,6 +23,7 @@ import { computePhoneUniquenessKey, validateMobilePhoneInput } from './phone-e16
 import { assertEnquirySpamProtection } from './enquiry-spam-guard.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 import { assertFormTravelDatesNotPast } from '../shared/travel-date-bounds.mjs'
+import { assertFormTravelMonthNotPast } from '../shared/travel-month-options.mjs'
 import { clampFormPayloadSquadFields } from '../shared/squad-size.mjs'
 /** Real imports (not `export { … } from './…'` only): handlers call these by name in module scope. */
 import {
@@ -190,10 +191,43 @@ const buildEnquiryFieldRowsHtml = (rows) =>
     )
     .join('')
 
-const MAX_FORM_PAYLOAD_KEYS = 40
+/** Itinerary builder posts 45–60 keys (day rows + terms). Keep headroom above that. */
+const MAX_FORM_PAYLOAD_KEYS = 80
 const MAX_FORM_ID_LEN = 64
 const MAX_FORM_FIELD_KEY_LEN = 56
 const MAX_FORM_FIELD_VALUE_LEN = 4000
+
+/** Always retained even when the payload is truncated (must not be dropped before terms check). */
+const FORM_PAYLOAD_PRIORITY_KEYS = [
+  '_termsAccepted',
+  '_termsAcceptedAt',
+  '_gdprNoticeAcknowledgedAt',
+  'Terms accepted',
+  'Privacy notice acknowledged',
+  '_whenMonth',
+  'When',
+  '_travelDateFrom',
+  '_travelDateTo',
+  '_sourcePage',
+  '_pax',
+  '_servicePrimary',
+  '_serviceStages',
+  '_addTransfers',
+  '_itineraryBuilder'
+]
+
+const coerceFormFieldValue = (v0) => {
+  if (typeof v0 === 'string') {
+    return v0.trim().slice(0, MAX_FORM_FIELD_VALUE_LEN)
+  }
+  if (typeof v0 === 'number' && Number.isFinite(v0)) {
+    return String(v0)
+  }
+  if (typeof v0 === 'boolean') {
+    return v0 ? 'yes' : 'no'
+  }
+  return ''
+}
 
 /**
  * Normalises optional client `formPayload` for structured admin submission detail.
@@ -210,24 +244,29 @@ const sanitizeFormPayload = (raw) => {
   }
   const fields = {}
   let count = 0
+
+  const writeField = (k0, v0) => {
+    const k = typeof k0 === 'string' ? k0.trim().slice(0, MAX_FORM_FIELD_KEY_LEN) : ''
+    if (!k || Object.prototype.hasOwnProperty.call(fields, k)) {
+      return false
+    }
+    fields[k] = coerceFormFieldValue(v0)
+    count += 1
+    return true
+  }
+
+  // Priority keys first so terms / travel month survive truncation.
+  for (const key of FORM_PAYLOAD_PRIORITY_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(fieldsRaw, key)) continue
+    if (count >= MAX_FORM_PAYLOAD_KEYS) break
+    writeField(key, fieldsRaw[key])
+  }
+
   for (const [k0, v0] of Object.entries(fieldsRaw)) {
     if (count >= MAX_FORM_PAYLOAD_KEYS) {
       break
     }
-    const k = typeof k0 === 'string' ? k0.trim().slice(0, MAX_FORM_FIELD_KEY_LEN) : ''
-    if (!k) {
-      continue
-    }
-    let v = ''
-    if (typeof v0 === 'string') {
-      v = v0.trim().slice(0, MAX_FORM_FIELD_VALUE_LEN)
-    } else if (typeof v0 === 'number' && Number.isFinite(v0)) {
-      v = String(v0)
-    } else if (typeof v0 === 'boolean') {
-      v = v0 ? 'yes' : 'no'
-    }
-    fields[k] = v
-    count++
+    writeField(k0, v0)
   }
   if (count === 0) {
     return null
@@ -274,13 +313,20 @@ export const validateEnquiryPayload = (payload) => {
     throw error
   }
 
-  // New customer submissions only — reject past travel dates/times (admin historic edits use other APIs).
+  // New customer submissions only — reject past travel dates/times/months (admin historic edits use other APIs).
   if (formPayload?.fields) {
     const pastMsg = assertFormTravelDatesNotPast(formPayload.fields)
     if (pastMsg) {
       const error = new Error(pastMsg)
       error.statusCode = 400
       error.code = 'PAST_TRAVEL_DATE'
+      throw error
+    }
+    const pastMonthMsg = assertFormTravelMonthNotPast(formPayload.fields)
+    if (pastMonthMsg) {
+      const error = new Error(pastMonthMsg)
+      error.statusCode = 400
+      error.code = 'PAST_TRAVEL_MONTH'
       throw error
     }
   }
