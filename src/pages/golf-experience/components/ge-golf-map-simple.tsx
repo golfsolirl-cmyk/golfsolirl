@@ -420,7 +420,7 @@ export function GeGolfMapSimple() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            className="fixed inset-x-0 bottom-0 z-[600] mx-auto max-w-lg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:left-auto lg:right-6 lg:max-w-md"
+            className="fixed inset-x-0 bottom-0 z-[90] mx-auto max-w-lg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:left-auto lg:right-6 lg:max-w-md"
           >
             <div className="rounded-t-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:rounded-2xl">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 lg:hidden" aria-hidden />

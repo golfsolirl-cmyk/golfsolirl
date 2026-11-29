@@ -333,7 +333,7 @@ export function CelticLuxuryRibbon({
     <m.div
       aria-hidden
       className={cx(
-        'pointer-events-none relative z-40 w-full overflow-visible',
+        'pointer-events-none relative z-10 w-full overflow-visible',
         'h-[clamp(5rem,11vw,7.5rem)] sm:h-[clamp(6.5rem,13vw,9rem)] md:h-[clamp(7.5rem,14vw,11.25rem)]',
         overlap && '-mt-[clamp(3.5rem,8vw,5.5rem)] sm:-mt-[clamp(4rem,9vw,6rem)] md:-mt-[clamp(4.5rem,10vw,6.5rem)]',
         'drop-shadow-[0_10px_32px_rgba(4,24,16,0.28)]',

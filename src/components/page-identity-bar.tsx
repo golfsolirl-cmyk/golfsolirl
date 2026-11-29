@@ -65,7 +65,7 @@ export function PageIdentityBar({
     <section
       aria-label={`${label} page nameplate`}
       className={cx(
-        /** z-20: stay below cinematic heroes (z-[38]) and fixed nav (z-40). */
+        /** z-20: below cinematic heroes (z-[38]) and fixed nav (z-50). */
         'page-nameplate relative z-20 overflow-hidden',
         surface,
         offsetHeader && headerOffsetClassName,

@@ -25,7 +25,7 @@ export function TripMapPage() {
         Skip to map
       </a>
       <GeNavbar />
-      <main id="main">
+      <main id="main" className="pt-[calc(var(--ge-fixed-header-h)+0.35rem)]">
         <TripMapView />
       </main>
       <WhatsAppBanner sourcePage="/trip-map" />
