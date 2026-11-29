@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Send, Star } from 'lucide-react'
 import { BookedDatesAvailabilityNotice } from '../../../components/booked-dates-availability-notice'
 import { GeButton } from './ge-button'
@@ -13,7 +13,12 @@ import {
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { formatTravelDateInput } from '../../../lib/format-travel-date'
 import { getLocalDateIso } from '../../../lib/local-date-iso'
-import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../../../lib/travel-date-bounds'
+import {
+  pastDateErrorMessage,
+  plannedTravelDatesErrorMessage,
+  travelEndMinIso,
+  travelStartMinIso
+} from '../../../lib/travel-date-bounds'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
 import { postWebsiteTestimonial } from '../../../lib/post-website-testimonial'
@@ -23,8 +28,10 @@ import {
   EnquirySpamGuardFields,
   useEnquirySpamGuardState
 } from '../../../components/enquiry-spam-guard-fields'
+import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
+import type { CaptainHintFieldId } from '../../../lib/captain-field-hints'
 
 interface GeQuickEnquiryFormProps {
   readonly title: string
@@ -50,6 +57,29 @@ function getFieldPlaceholder(field: ContentFormField) {
   if (field.placeholder) return field.placeholder
   if (field.type === 'select') return `Select ${field.label.toLowerCase()}`
   return `Enter ${field.label.toLowerCase()}`
+}
+
+function hintIdForField(fieldId: string): CaptainHintFieldId | null {
+  switch (fieldId) {
+    case 'travelDateFrom':
+      return 'travelDateFrom'
+    case 'travelDateTo':
+      return 'travelDateTo'
+    case 'groupSize':
+      return 'groupSize'
+    case 'passengerCount':
+      return 'passengers'
+    case 'notes':
+      return 'notes'
+    default:
+      return null
+  }
+}
+
+function withOptionalHint(fieldId: string, node: ReactNode) {
+  const hintId = hintIdForField(fieldId)
+  if (!hintId) return node
+  return <CaptainFieldHint fieldId={hintId}>{node}</CaptainFieldHint>
 }
 
 export function GeQuickEnquiryForm({
@@ -261,6 +291,28 @@ export function GeQuickEnquiryForm({
 
     const dfCheck = fieldValues.travelDateFrom?.trim().slice(0, 10) ?? ''
     const dtCheck = fieldValues.travelDateTo?.trim().slice(0, 10) ?? ''
+    if (dfCheck && dtCheck) {
+      const rangeErr = plannedTravelDatesErrorMessage(dfCheck, dtCheck)
+      if (rangeErr) {
+        setErrorMessage(rangeErr)
+        setStatus('error')
+        return
+      }
+    } else if (dfCheck) {
+      const e = pastDateErrorMessage(dfCheck)
+      if (e) {
+        setErrorMessage(e)
+        setStatus('error')
+        return
+      }
+    } else if (dtCheck) {
+      const e = pastDateErrorMessage(dtCheck)
+      if (e) {
+        setErrorMessage(e)
+        setStatus('error')
+        return
+      }
+    }
     const bookedMsg = assertDatesNotBooked(bookedDays, [dfCheck, dtCheck].filter((d) => d.length === 10))
     if (bookedMsg) {
       setErrorMessage(bookedMsg)
@@ -395,9 +447,11 @@ export function GeQuickEnquiryForm({
   const tripTimingSelectValue = fieldValues.tripArrivalMode?.trim() ?? ''
   const lockTravelDatesToToday = tripTimingSelectValue === TRIP_ARRIVAL_MODE.alreadyAtAgp
   const todayIsoQuickForm = getLocalDateIso()
-  const plannedTravelDatePick = tripTimingSelectValue === TRIP_ARRIVAL_MODE.planned && !lockTravelDatesToToday
+  const plannedTravelDatePick = !lockTravelDatesToToday
   const plannedStartMinQuick = plannedTravelDatePick ? travelStartMinIso() : undefined
-  const plannedEndMinQuick = plannedTravelDatePick ? travelEndMinIso(fieldValues.travelDateFrom ?? '') : undefined
+  const plannedEndMinQuick = plannedTravelDatePick
+    ? travelEndMinIso(fieldValues.travelDateFrom ?? '')
+    : undefined
 
   return (
     <div
@@ -438,41 +492,47 @@ export function GeQuickEnquiryForm({
             watchDates={[fieldValues.travelDateFrom, fieldValues.travelDateTo]}
           />
           <form className="mt-4 flex max-w-xl flex-col gap-4" onSubmit={handleSubmit} noValidate>
-          <label className="block">
-            <span className={labelClass}>Name</span>
-            <input
-              className={inputClass}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              autoComplete="name"
-              required
-              placeholder="Your name"
-            />
-          </label>
-          <label className="block">
-            <span className={labelClass}>Email</span>
-            <input
-              className={inputClass}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              type="email"
-              required
-              placeholder="you@example.com"
-            />
-          </label>
-          <label className="block">
-            <span className={labelClass}>Phone</span>
-            <input
-              className={inputClass}
-              value={phoneWhatsApp}
-              onChange={(e) => setPhoneWhatsApp(e.target.value)}
-              autoComplete="tel"
-              type="tel"
-              required
-              placeholder={contactInfo.phoneFieldPlaceholder}
-            />
-          </label>
+          <CaptainFieldHint fieldId="fullName">
+            <label className="block">
+              <span className={labelClass}>Captain’s details</span>
+              <input
+                className={inputClass}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                autoComplete="name"
+                required
+                placeholder="Your name"
+              />
+            </label>
+          </CaptainFieldHint>
+          <CaptainFieldHint fieldId="email">
+            <label className="block">
+              <span className={labelClass}>Email</span>
+              <input
+                className={inputClass}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                type="email"
+                required
+                placeholder="captain@example.com"
+              />
+            </label>
+          </CaptainFieldHint>
+          <CaptainFieldHint fieldId="phone">
+            <label className="block">
+              <span className={labelClass}>Mobile / WhatsApp</span>
+              <input
+                className={inputClass}
+                value={phoneWhatsApp}
+                onChange={(e) => setPhoneWhatsApp(e.target.value)}
+                autoComplete="tel"
+                type="tel"
+                required
+                placeholder={contactInfo.phoneFieldPlaceholder}
+              />
+            </label>
+          </CaptainFieldHint>
           {!isTestimonialForm ? <EnquirySpamGuardFields {...spamFieldsProps} /> : null}
 
           {isTestimonialForm ? (
@@ -525,7 +585,8 @@ export function GeQuickEnquiryForm({
                     ? plannedEndMinQuick
                     : undefined
               const dateMax = agpTodayOnly ? todayIsoQuickForm : undefined
-              return (
+              return withOptionalHint(
+                field.id,
                 <label key={field.id} className="block">
                   <span className={labelClass}>{field.label}</span>
                   <input
@@ -542,7 +603,8 @@ export function GeQuickEnquiryForm({
             }
 
             if (field.type === 'textarea') {
-              return (
+              return withOptionalHint(
+                field.id,
                 <label key={field.id} className="block">
                   <span className={labelClass}>{field.label}</span>
                   <textarea
@@ -558,7 +620,8 @@ export function GeQuickEnquiryForm({
             }
 
             if (field.type === 'select') {
-              return (
+              return withOptionalHint(
+                field.id,
                 <label key={field.id} className="block">
                   <span className={labelClass}>{field.label}</span>
                   <select

@@ -22,6 +22,7 @@ import { assertApiRateLimit, parsePositiveInt } from './api-rate-limit.mjs'
 import { computePhoneUniquenessKey, validateMobilePhoneInput } from './phone-e164.mjs'
 import { assertEnquirySpamProtection } from './enquiry-spam-guard.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
+import { assertFormTravelDatesNotPast } from '../shared/travel-date-bounds.mjs'
 /** Real imports (not `export { … } from './…'` only): handlers call these by name in module scope. */
 import {
   createBrandedEnquiryPdf,
@@ -270,6 +271,17 @@ export const validateEnquiryPayload = (payload) => {
     const error = new Error(phoneCheck.message)
     error.statusCode = 400
     throw error
+  }
+
+  // New customer submissions only — reject past travel dates/times (admin historic edits use other APIs).
+  if (formPayload?.fields) {
+    const pastMsg = assertFormTravelDatesNotPast(formPayload.fields)
+    if (pastMsg) {
+      const error = new Error(pastMsg)
+      error.statusCode = 400
+      error.code = 'PAST_TRAVEL_DATE'
+      throw error
+    }
   }
 
   const requestedServices = sanitizeRequestedServices(payload?.requestedServices)

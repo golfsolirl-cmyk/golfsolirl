@@ -22,7 +22,14 @@ import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
-import { travelEndMinIso, travelStartMinIso } from '../../../lib/travel-date-bounds'
+import {
+  pastDateErrorMessage,
+  pastDateTimeErrorMessage,
+  plannedTravelDatesErrorMessage,
+  travelEndMinIso,
+  travelStartMinIso
+} from '../../../lib/travel-date-bounds'
+import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import {
   atLeastOneTripService,
   tripServicesFromFlags,
@@ -220,6 +227,33 @@ export function SmartTripQuoteForm({
       return
     }
 
+    if (travelDateFrom && travelDateTo) {
+      const rangeErr = plannedTravelDatesErrorMessage(travelDateFrom, travelDateTo)
+      if (rangeErr) {
+        showError(rangeErr)
+        return
+      }
+    } else if (travelDateFrom) {
+      const e = pastDateErrorMessage(travelDateFrom)
+      if (e) {
+        showError(e)
+        return
+      }
+    } else if (travelDateTo) {
+      const e = pastDateErrorMessage(travelDateTo)
+      if (e) {
+        showError(e)
+        return
+      }
+    }
+    if (travelDateFrom && arrivalTime) {
+      const timeErr = pastDateTimeErrorMessage(travelDateFrom, normalizeTimeOfDay(arrivalTime))
+      if (timeErr) {
+        showError(timeErr)
+        return
+      }
+    }
+
     const bookedMsg = assertDatesNotBooked(
       bookedDays,
       [travelDateFrom, travelDateTo].filter((d) => d.length === 10)
@@ -409,7 +443,7 @@ export function SmartTripQuoteForm({
         <div ref={confirmationRef} className="mt-6 rounded-xl border border-gs-green/30 bg-gs-green/5 px-4 py-4">
           <p className="font-ge text-[0.92rem] font-bold uppercase tracking-[0.12em] text-gs-green">Request received</p>
           <p className="mt-2 font-ge text-[1.04rem] leading-7 text-gs-dark">
-            Thanks — we will reply from Ireland with clear options for your trip.
+            Brief received, Captain — we will reply from Ireland with clear options for your trip.
           </p>
           <GeButton href="/bundles" variant="outline-gs-green" size="sm" className="mt-4">
             Back to bundles
@@ -472,26 +506,30 @@ export function SmartTripQuoteForm({
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className={labelClass}>Start date</span>
-                <input
-                  className={inputClass}
-                  type="date"
-                  min={startMin}
-                  value={travelDateFrom}
-                  onChange={(e) => setTravelDateFrom(e.target.value)}
-                />
-              </label>
-              <label className="block">
-                <span className={labelClass}>End date</span>
-                <input
-                  className={inputClass}
-                  type="date"
-                  min={endMin || startMin}
-                  value={travelDateTo}
-                  onChange={(e) => setTravelDateTo(e.target.value)}
-                />
-              </label>
+              <CaptainFieldHint fieldId="travelDateFrom">
+                <label className="block">
+                  <span className={labelClass}>Tee-off week start</span>
+                  <input
+                    className={inputClass}
+                    type="date"
+                    min={startMin}
+                    value={travelDateFrom}
+                    onChange={(e) => setTravelDateFrom(e.target.value)}
+                  />
+                </label>
+              </CaptainFieldHint>
+              <CaptainFieldHint fieldId="travelDateTo">
+                <label className="block">
+                  <span className={labelClass}>Homeward date</span>
+                  <input
+                    className={inputClass}
+                    type="date"
+                    min={endMin || startMin}
+                    value={travelDateTo}
+                    onChange={(e) => setTravelDateTo(e.target.value)}
+                  />
+                </label>
+              </CaptainFieldHint>
             </div>
 
             {services.golf_courses ? (
@@ -663,7 +701,11 @@ export function SmartTripQuoteForm({
             ) : null}
 
             <GeButton type="submit" variant="gs-green" size="lg" className="w-full min-h-[52px]" disabled={status === 'submitting'}>
-              {status === 'submitting' ? 'Sending…' : preset?.intent === 'callback' ? 'Request callback' : 'Send quote request'}
+              {status === 'submitting'
+                ? 'Sending…'
+                : preset?.intent === 'callback'
+                  ? 'Request callback'
+                  : 'Send it down the fairway'}
             </GeButton>
           </form>
         </>

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { ChevronDown, Menu, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { prefetchRouteChunk } from '../../../lib/prefetch-route-chunk'
 import { cx } from '../../../lib/utils'
 import { GeBrandLockup } from '../components/brand-lockup'
 import { GeButton } from '../components/ge-button'
 import { primaryNav, type GeNavLink } from '../data/nav'
 import { GeDualPhoneNavMobileButtons } from '../components/ge-dual-phone-contact'
-import { GeMobileGlintIconButton } from '../components/ge-mobile-glint-icon'
+import { GeMobileGlintIconButton, GeMobileMenuToggleIcon } from '../components/ge-mobile-glint-icon'
 import { HeaderSignInButtons } from '../../../components/header-sign-in-buttons'
 
 /** Logged-in client/admin area: extra nav actions alongside primary marketing links. */
@@ -137,11 +137,7 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
               className="shrink-0 lg:hidden"
               onClick={() => setIsMenuOpen((value) => !value)}
             >
-              {isMenuOpen ? (
-                <X className="h-[1.35rem] w-[1.35rem] stroke-[2] sm:h-6 sm:w-6" aria-hidden="true" />
-              ) : (
-                <Menu className="h-[1.35rem] w-[1.35rem] stroke-[2] sm:h-6 sm:w-6" aria-hidden="true" />
-              )}
+              <GeMobileMenuToggleIcon open={isMenuOpen} />
             </GeMobileGlintIconButton>
           </div>
         </div>

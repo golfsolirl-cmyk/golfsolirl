@@ -1,5 +1,6 @@
 import { m  } from 'framer-motion'
 import { BrandLogoPicture } from '../../../components/brand-logo-picture'
+import { WavingLogoFlags } from '../../../components/waving-logo-flags'
 import { GOLFSOL_BRAND_LOGO_HEADER_SIZES, GOLFSOL_BRAND_LOGO_INTRINSIC } from '../../../lib/brand-logo-assets'
 import { useHomepageTestLogo } from '../../../providers/homepagetest-variant'
 import { cx } from '../../../lib/utils'
@@ -91,21 +92,24 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 18, mass: 0.7, delay: 0.05 }}
       >
-        <BrandLogoPicture
-          alt="GolfSol Ireland"
-          width={intrinsic.width}
-          height={intrinsic.height}
-          sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
-          decoding="async"
-          fetchPriority="high"
-          // Native height (no CSS scale) keeps the crest sharp on retina; translate overlaps hero below navbar.
-          className={cx(
-            'relative z-10 block w-auto origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]',
-            testLogo
-              ? 'h-[100px] translate-y-0.5 sm:h-[104px] sm:translate-y-1 md:h-[108px] md:translate-y-1.5 lg:h-[104px] lg:translate-y-2 xl:h-[110px] xl:translate-y-2.5'
-              : 'h-[112px] translate-y-0.5 sm:h-[118px] sm:translate-y-1 md:h-[124px] md:translate-y-1.5 lg:h-[118px] lg:translate-y-2 xl:h-[124px] xl:translate-y-2.5'
-          )}
-        />
+        <div className="relative inline-block">
+          <BrandLogoPicture
+            alt="GolfSol Ireland"
+            width={intrinsic.width}
+            height={intrinsic.height}
+            sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
+            decoding="async"
+            fetchPriority="high"
+            // Native height (no CSS scale) keeps the crest sharp on retina; translate overlaps hero below navbar.
+            className={cx(
+              'relative z-10 block w-auto origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]',
+              testLogo
+                ? 'h-[100px] translate-y-0.5 sm:h-[104px] sm:translate-y-1 md:h-[108px] md:translate-y-1.5 lg:h-[104px] lg:translate-y-2 xl:h-[110px] xl:translate-y-2.5'
+                : 'h-[112px] translate-y-0.5 sm:h-[118px] sm:translate-y-1 md:h-[124px] md:translate-y-1.5 lg:h-[118px] lg:translate-y-2 xl:h-[124px] xl:translate-y-2.5'
+            )}
+          />
+          <WavingLogoFlags />
+        </div>
         {/* One-shot gold shimmer sweep on mount */}
         <m.div
           aria-hidden="true"

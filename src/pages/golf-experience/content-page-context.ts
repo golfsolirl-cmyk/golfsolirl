@@ -250,33 +250,33 @@ export function getContentPageFormConfig(path: string, page: GeContentPageData):
   switch (kind) {
     case 'twilight':
       return leanEnquiryFormConfig({
-        badge: 'Twilight quote',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
+        badge: 'Twilight tee desk',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
         successBody: 'We will come back with twilight-friendly options for your dates.',
-        notesPlaceholder: 'Twilight preferences, courses, or anything already booked…'
+        notesPlaceholder: 'Twilight windows, courses, or anything already booked…'
       })
     case 'courses':
       return leanEnquiryFormConfig({
-        badge: 'Course quote',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
-        successBody: 'We will come back with a shortlist that fits your group and dates.',
+        badge: 'Course shortlist desk',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
+        successBody: 'We will come back with a shortlist that fits your squad and dates.',
         notesPlaceholder: 'Courses you want, area, or open to suggestions…'
       })
     case 'accommodation':
       return leanEnquiryFormConfig({
-        badge: 'Stay quote',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
-        successBody: 'We will return stay options that fit the trip and the group.',
+        badge: 'Stay quote desk',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
+        successBody: 'We will return stay options that fit the trip and the squad.',
         notesPlaceholder: 'Hotel style, base area, twin rooms, or anything already booked…'
       })
     case 'transport':
       return leanEnquiryFormConfig({
-        badge: 'Transfer quote',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
+        badge: 'Transfer desk',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
         successBody: 'We will come back with a practical route and vehicle plan.',
         includeBundle: false,
         peopleMode: 'passengers',
@@ -351,24 +351,28 @@ export function getContentPageFormConfig(path: string, page: GeContentPageData):
     case 'about':
     case 'support':
       return leanEnquiryFormConfig({
-        badge: path.includes('contact') || isBundlePath ? 'Get a quote' : 'Get in touch',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
+        badge: path.includes('contact') || isBundlePath ? 'Captain’s quote desk' : 'Get in touch',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
         successBody: 'Thanks — we will come back with a clear next step.',
         includeBundle: true,
         notesPlaceholder: path.includes('contact')
-          ? 'Anything else — courses, hotel style, flights…'
+          ? 'Captain’s notes — courses, hotel style, flights…'
           : 'How can we help?'
       })
     case 'booking':
     default:
       return leanEnquiryFormConfig({
-        badge: isBundlePath || path.includes('contact') || path.includes('enquiry') ? 'Get a quote' : 'Trip quote',
-        submitLabel: 'Send enquiry',
-        successTitle: 'Enquiry received',
-        successBody: 'Thanks — we will reply from Ireland with the next clear step for your trip.',
+        badge:
+          isBundlePath || path.includes('contact') || path.includes('enquiry')
+            ? 'Captain’s quote desk'
+            : 'Trip quote desk',
+        submitLabel: 'Send it down the fairway',
+        successTitle: 'Brief received, Captain',
+        successBody:
+          'Thanks — we will reply from Ireland with the next clear step for your squad’s trip.',
         includeBundle: true,
-        notesPlaceholder: 'Anything else — courses, hotel style, flights…'
+        notesPlaceholder: 'Captain’s notes — courses, hotel style, flights…'
       })
   }
 }

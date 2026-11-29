@@ -79,6 +79,7 @@ export function GeDualPhoneNavMobileButtons({
         <GeMobileGlintIconLink
           href={`tel:${contactInfo.phoneTel}`}
           aria-label={`Call Irish support ${contactInfo.phoneDisplay}`}
+          pulseRing
         >
           <span className="sr-only">Ireland </span>
           <Phone className={glintPhoneIconClass} aria-hidden="true" />

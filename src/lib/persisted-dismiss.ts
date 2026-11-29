@@ -3,7 +3,8 @@ export const DISMISS_STORAGE_KEYS = {
   whatsappBanner: 'gsol-dismiss-whatsapp-banner-v1',
   siteLaunchOffer: 'gsol-dismiss-site-launch-offer-v1',
   stickyCourseQuoteBar: 'gsol-dismiss-sticky-course-quote-v1',
-  stickyHotelQuoteBar: 'gsol-dismiss-sticky-hotel-quote-v1'
+  stickyHotelQuoteBar: 'gsol-dismiss-sticky-hotel-quote-v1',
+  captainPlannerCta: 'gsol-dismiss-captain-planner-cta-v1'
 } as const
 
 export type DismissStorageKind = 'local' | 'session'

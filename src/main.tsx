@@ -3,6 +3,7 @@ import { lazy, Suspense, type LazyExoticComponent, type ComponentType } from 're
 import { AppErrorBoundary } from './components/app-error-boundary'
 import { pathnameNeedsImmediateSupabaseHydration } from './lib/auth-bootstrap-path'
 import { CookieConsent } from './components/cookie-consent'
+import { FloatingCaptainPlannerCta } from './components/floating-captain-planner-cta'
 import { MotionRoot } from './providers/motion-root'
 import { isGeContentPagePath } from './pages/golf-experience/data/ge-content-page-paths'
 import { bundleRedirectForPath } from './lib/bundle-route-redirects'
@@ -426,6 +427,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Page />
         </Suspense>
         <CookieConsent />
+        <FloatingCaptainPlannerCta />
       </MotionRoot>
     </AuthProviderShell>
   </AppErrorBoundary>
