@@ -235,12 +235,11 @@
   font-family: inherit;
 }
 
-/* Trip map: soft wash on muted basemap tiles (forest/cream feel). */
-.leaflet-container .gsol-trip-map-tiles,
-.leaflet-layer.gsol-trip-map-tiles .leaflet-tile,
-img.gsol-trip-map-tiles {
-  filter: grayscale(0.18) saturate(0.7) brightness(1.03) contrast(0.97);
-  opacity: 0.95;
+/* Do not apply CSS filter to Leaflet tiles/layers — it breaks map-pane transforms. */
+
+.gsol-trip-map-stage .leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(6, 32, 22, 0.14);
 }
 
 .gsol-trip-map-pin,
