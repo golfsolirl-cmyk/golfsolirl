@@ -26,7 +26,11 @@ const staticPaths = [
   '/accommodation',
   '/faq',
   '/booking',
-  '/leave-a-review'
+  '/leave-a-review',
+  '/trip-map',
+  '/compare',
+  '/society-organisers',
+  '/trip-stories'
 ]
 
 /** Secondary aliases — keep out of sitemap; vercel redirects to canonical. */

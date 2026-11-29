@@ -1,6 +1,8 @@
 import { ShieldCheck, PlaneLanding, Briefcase } from 'lucide-react'
 import { IrishDriversTrustPill, LeanPublicHero } from '../../components/home/premium-golf-hero'
 import { MeetAndGreetIrishDrivers } from '../../components/meet-and-greet-irish-drivers'
+import { MeetGreetMediaBlock } from '../../components/creative/meet-greet-media-block'
+import { TripRunTimeline } from '../../components/creative/trip-run-timeline'
 import { TransferFleetPhotoStrip } from '../../components/transfer-fleet-photo-strip'
 import { NAMED_HERO_IMAGE_SETS } from '../../lib/page-hero-images'
 import { WEBSITE_ENQUIRY_FORM } from '../../lib/enquiry-form-registry'
@@ -60,6 +62,10 @@ export function TransportServicePage() {
         />
 
         <TransferFleetPhotoStrip />
+
+        <TripRunTimeline variant="full" />
+
+        <MeetGreetMediaBlock />
 
         <section className="border-b border-chrome-100 bg-cream/80 px-5 py-8 sm:px-8">
           <ul className="mx-auto flex max-w-[720px] flex-col gap-3 sm:flex-row sm:justify-between sm:gap-4">

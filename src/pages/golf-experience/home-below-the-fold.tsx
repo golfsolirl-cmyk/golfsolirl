@@ -1,4 +1,5 @@
 import { MeetAndGreetIrishDrivers } from '../../components/meet-and-greet-irish-drivers'
+import { PlanSmarterStrip } from '../../components/creative/plan-smarter-strip'
 import { WhatsAppBanner } from '../../components/whatsapp/WhatsAppBanner'
 import { GeFooter } from './sections/ge-footer'
 import { GeHomeBundlesTeaser } from './sections/home-bundles-teaser'
@@ -12,6 +13,8 @@ import { GeHomeWhatWeDo } from './sections/home-what-we-do'
  * Homepage fold — European welcome, Meet & Greet by Irish Drivers,
  * bundles, past-customer trip gallery, thin services strip, then enquiry + Malaga transfers.
  * WhatsApp lives in the TOW-style banner above the footer (no floating popup).
+ * Forms area (#enquire / #malaga-transfers) is intentionally untouched.
+ * At most one compact “Plan smarter” teaser — no long new homepage stacks.
  */
 export default function HomeBelowTheFold() {
   return (
@@ -24,6 +27,7 @@ export default function HomeBelowTheFold() {
       />
       <GeHomeBundlesTeaser />
       <GeHomeWhatWeDo />
+      <PlanSmarterStrip />
       <GeHomeCustomerTripsGallery />
       <GeHomeEnquiry />
       <GeHomeMalagaTransfers />

@@ -4,6 +4,7 @@ import { DismissCloseButton } from '../../../components/ui/dismiss-close-button'
 import { usePersistedDismiss } from '../../../hooks/use-persisted-dismiss'
 import { useEscapeDismiss } from '../../../hooks/use-escape-dismiss'
 import { DISMISS_STORAGE_KEYS } from '../../../lib/persisted-dismiss'
+import { HotelPhotosButton } from '../../../components/creative/hotel-photos-button'
 import { buildTripQuoteHref } from '../../../lib/trip-quote-services'
 import { coursesSpain, type GeCourse } from '../data/courses'
 import { hotelsSpain, type GeHotel } from '../data/hotels'
@@ -232,6 +233,7 @@ export function FindYourHotel() {
                     >
                       {open ? 'Hide courses' : 'Nearby courses'}
                     </button>
+                    <HotelPhotosButton hotelName={hotel.name} />
                   </div>
                 </div>
               </div>

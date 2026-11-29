@@ -26,6 +26,9 @@ export const footerColumns = [
       { label: 'Hotels', href: '/accommodation' },
       { label: 'Golf courses', href: '/golf-courses' },
       { label: 'Málaga airport transfers', href: '/services/transport' },
+      { label: 'Trip map', href: '/trip-map' },
+      { label: 'Compare courses & hotels', href: '/compare' },
+      { label: 'Society organisers', href: '/society-organisers' },
       { label: 'Get a quote', href: '/quote' }
     ]
   },

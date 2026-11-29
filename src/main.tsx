@@ -134,6 +134,20 @@ const TowAdminOfferPage = lazy(() =>
 const TowAdminEmailsPage = lazy(() =>
   import('./pages/tow-admin/tow-admin-emails-page').then((m) => ({ default: m.TowAdminEmailsPage }))
 )
+const TripMapPage = lazy(() =>
+  import('./pages/golf-experience/trip-map-page').then((m) => ({ default: m.TripMapPage }))
+)
+const ComparePage = lazy(() =>
+  import('./pages/golf-experience/compare-page').then((m) => ({ default: m.ComparePage }))
+)
+const TripStoriesPage = lazy(() =>
+  import('./pages/golf-experience/trip-stories-page').then((m) => ({ default: m.TripStoriesPage }))
+)
+const SocietyOrganisersPage = lazy(() =>
+  import('./pages/golf-experience/society-organisers-page').then((m) => ({
+    default: m.SocietyOrganisersPage
+  }))
+)
 
 type PageComponent = ComponentType | LazyExoticComponent<ComponentType>
 
@@ -172,6 +186,22 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath === '/services/transport') {
     return TransportServicePage
+  }
+
+  if (normalizedPath === '/trip-map') {
+    return TripMapPage
+  }
+
+  if (normalizedPath === '/compare') {
+    return ComparePage
+  }
+
+  if (normalizedPath === '/trip-stories') {
+    return TripStoriesPage
+  }
+
+  if (normalizedPath === '/society-organisers') {
+    return SocietyOrganisersPage
   }
 
   if (normalizedPath === '/bundles') {
