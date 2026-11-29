@@ -1,0 +1,30 @@
+{
+  "logoSize": {
+    "width": 1254,
+    "height": 1254
+  },
+  "irish": {
+    "bbox": {
+      "x": 277,
+      "y": 72,
+      "w": 284,
+      "h": 196
+    },
+    "anchor": "right",
+    "src": "/images/logo-flags/irish-flag.png",
+    "srcWebp": "/images/logo-flags/irish-flag.webp"
+  },
+  "spanish": {
+    "bbox": {
+      "x": 672,
+      "y": 72,
+      "w": 323,
+      "h": 201
+    },
+    "anchor": "left",
+    "src": "/images/logo-flags/spanish-flag.png",
+    "srcWebp": "/images/logo-flags/spanish-flag.webp"
+  },
+  "clearedPng": "/images/golfsol-crest-flags-cleared.png",
+  "clearedWebp": "/images/golfsol-crest-flags-cleared.webp"
+}

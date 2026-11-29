@@ -232,7 +232,7 @@ export const accommodationIntroCopy = {
   title: 'The Costa del Sol hotels Irish groups love',
   lead: 'Beachfront, resort & apartment bases · Fuengirola → Sotogrande',
   body:
-    'Beachfront Fuengirola, Torremolinos resorts, and apartments for bigger groups. If you already have a hotel, we plan the golf and the transfers around it.',
+    'Beachfront Fuengirola, Torremolinos resorts, and apartments for squads of up to 8. If you already have a hotel, we plan the golf and the transfers around it.',
   bodyEmphasis: 'Pick the base. We line up the rounds, the routes and the rates.',
   heroImage: '/images/ge-premium-resort-hotel-hero.webp',
   heroImageAlt:
@@ -240,7 +240,7 @@ export const accommodationIntroCopy = {
   stats: [
     { value: '7+', label: 'Hand-picked bases' },
     { value: '4★', label: 'Beach & resort' },
-    { value: '8–24', label: 'Typical group size' }
+    { value: '1–8', label: 'Typical group size' }
   ] as const,
   corridorStops: [
     { town: 'Fuengirola', hint: 'Paseo Marítimo' },
@@ -257,7 +257,7 @@ export const accommodationIntroCopy = {
     },
     {
       label: 'Group apartments',
-      detail: '2-bed & 3-bed self-catering for societies of 8–24'
+      detail: '2-bed & 3-bed self-catering for societies of up to 8'
     },
     {
       label: 'Better rates',
@@ -321,7 +321,7 @@ export const extrasCopy = {
   /** Second tile — transfers capacity (extras strip). */
   transfersCapacityTitle: 'Transfers',
   transfersCapacityBody:
-    'Most vehicles seat 1–8 with golf bags. Larger group? Tell us in advance and we line up the right vehicle.',
+    'Vehicles seat 1–8 with golf bags — sized for a captain’s squad of up to eight.',
   transfersCapacityBadge: '1–8 people per vehicle',
   /** Third tile in the extras strip. */
   transferInsuredTitle: 'Airport & course transfers',

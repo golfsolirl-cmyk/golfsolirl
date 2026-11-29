@@ -16,11 +16,13 @@ import {
   HOTEL_STARS_OPTIONS,
   IRISH_AIRPORTS,
   ITINERARY_STEPS,
+  MAX_SQUAD_SIZE,
   MONTH_OPTIONS,
-  NON_GOLFER_COUNT_OPTIONS,
   ROUND_COUNT_OPTIONS,
   STAY_VIBE_OPTIONS,
-  TEE_WINDOW_OPTIONS
+  TEE_WINDOW_OPTIONS,
+  clampSquadGolfers,
+  clampSquadNonGolfers
 } from '../../lib/itinerary-builder/constants'
 import {
   buildItineraryDays,
@@ -102,7 +104,14 @@ export function ItineraryWizard() {
   }, [])
 
   const patch = useCallback((partial: Partial<ItineraryPlan>) => {
-    setPlan((prev) => ({ ...prev, ...partial }))
+    setPlan((prev) => {
+      const next = { ...prev, ...partial }
+      if (partial.golfers != null || partial.nonGolfers != null) {
+        next.golfers = clampSquadGolfers(next.golfers, prev.golfers)
+        next.nonGolfers = clampSquadNonGolfers(next.nonGolfers, next.golfers)
+      }
+      return next
+    })
   }, [])
 
   const focusStepHeading = useCallback(() => {
@@ -114,6 +123,23 @@ export function ItineraryWizard() {
       heading.focus()
     }
   }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const hash = window.location.hash.replace(/^#/, '')
+    if (hash !== 'itinerary-step-the-trip' && hash !== 'the-trip') return
+    const run = () => {
+      const el =
+        document.getElementById('itinerary-step-the-trip') ||
+        document.querySelector<HTMLElement>('[data-itinerary-step-heading="the-trip"]')
+      if (!el) return
+      const top = el.getBoundingClientRect().top + window.scrollY - getStickyHeaderOffsetPx()
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      focusStepHeading()
+    }
+    const t = window.setTimeout(run, 80)
+    return () => window.clearTimeout(t)
+  }, [focusStepHeading])
 
   const scrollStepHeadingIntoView = useCallback(() => {
     const wizardCard = wizardCardRef.current
@@ -315,16 +341,23 @@ export function ItineraryWizard() {
         ref={wizardCardRef}
         className="mt-6 rounded-[1.75rem] border border-gs-green/15 bg-white p-4 shadow-[0_20px_50px_rgba(6,59,42,0.08)] sm:p-7"
       >
-        <p className="font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-[#b8923a]">
-          {stepMeta.progressLabel}
-        </p>
-        <h2
-          ref={stepHeadingRef}
-          tabIndex={-1}
-          className="scroll-mt-header mt-1 font-ge text-[1.55rem] font-extrabold tracking-tight text-gs-dark outline-none sm:text-[1.85rem]"
+        <div
+          id={step === 'trip' ? 'itinerary-step-the-trip' : undefined}
+          data-itinerary-step={step}
+          data-itinerary-step-heading={step === 'trip' ? 'the-trip' : undefined}
+          className="scroll-mt-header"
         >
-          {stepMeta.title}
-        </h2>
+          <p className="font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-[#b8923a]">
+            {stepMeta.progressLabel}
+          </p>
+          <h2
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            className="mt-1 font-ge text-[1.55rem] font-extrabold tracking-tight text-gs-dark outline-none sm:text-[1.85rem]"
+          >
+            {stepMeta.title}
+          </h2>
+        </div>
         <p className="mt-2 max-w-2xl font-ge text-[1.02rem] leading-7 text-ge-gray600">{stepMeta.lead}</p>
 
         {error ? (
@@ -362,7 +395,7 @@ export function ItineraryWizard() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
-                  <span className={labelClass}>How many golfers?</span>
+                  <span className={labelClass}>How many golfers? (max {MAX_SQUAD_SIZE})</span>
                   <select
                     className={inputClass}
                     value={plan.golfers}
@@ -370,19 +403,24 @@ export function ItineraryWizard() {
                   >
                     {GOLFER_COUNT_OPTIONS.map((n) => (
                       <option key={n} value={n}>
-                        {n === 40 ? '40+' : n} golfers
+                        {n} golfer{n === 1 ? '' : 's'}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  <span className={labelClass}>Any non-golfers?</span>
+                  <span className={labelClass}>
+                    Any non-golfers? (squad max {MAX_SQUAD_SIZE})
+                  </span>
                   <select
                     className={inputClass}
-                    value={plan.nonGolfers}
+                    value={Math.min(plan.nonGolfers, Math.max(0, MAX_SQUAD_SIZE - plan.golfers))}
                     onChange={(e) => patch({ nonGolfers: Number(e.target.value) })}
                   >
-                    {NON_GOLFER_COUNT_OPTIONS.map((n) => (
+                    {Array.from(
+                      { length: Math.max(0, MAX_SQUAD_SIZE - plan.golfers) + 1 },
+                      (_, i) => i
+                    ).map((n) => (
                       <option key={n} value={n}>
                         {n === 0 ? 'None' : `${n} non-golfer${n === 1 ? '' : 's'}`}
                       </option>

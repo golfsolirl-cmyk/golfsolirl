@@ -171,7 +171,17 @@ export function needsMinibus(plan: ItineraryPlan): boolean {
 }
 
 export function formatItineraryInterestSummary(plan: ItineraryPlan, days: ItineraryDay[]): string {
-  const group = plan.groupKind ? plan.groupKind : 'group'
+  const group = plan.groupKind
+    ? // Prefer human label; never surface legacy raw ids like "stag" in desk copy.
+      ({
+        society: 'Club & society trips',
+        mates: "Friends' golf week",
+        couple: 'Couple',
+        stag: "Friends' golf week",
+        birthday: 'Milestone birthday golf trip',
+        corporate: 'Corporate golf break'
+      }[plan.groupKind] ?? plan.groupKind)
+    : 'group'
   const nights = resolveNights(plan)
   const lines = [
     `Itinerary Builder · ${group} · ${plan.golfers} golfers` +

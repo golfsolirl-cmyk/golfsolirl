@@ -23,6 +23,7 @@ import { computePhoneUniquenessKey, validateMobilePhoneInput } from './phone-e16
 import { assertEnquirySpamProtection } from './enquiry-spam-guard.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 import { assertFormTravelDatesNotPast } from '../shared/travel-date-bounds.mjs'
+import { clampFormPayloadSquadFields } from '../shared/squad-size.mjs'
 /** Real imports (not `export { … } from './…'` only): handlers call these by name in module scope. */
 import {
   createBrandedEnquiryPdf,
@@ -231,7 +232,7 @@ const sanitizeFormPayload = (raw) => {
   if (count === 0) {
     return null
   }
-  return { form, fields }
+  return { form, fields: clampFormPayloadSquadFields(fields) }
 }
 
 export const validateEnquiryPayload = (payload) => {

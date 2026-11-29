@@ -73,7 +73,7 @@ export const hotelsSpain: readonly GeHotel[] = [
     name: 'Sol Timor Apartamentos',
     area: 'Torremolinos',
     stars: 3,
-    tagline: 'Apartment-style stays for societies and big groups',
+    tagline: 'Apartment-style stays for societies and squads of up to 8',
     nearestCourse: '10 min · Parador Málaga Golf',
     image: '/images/hotels/hotel-sol-timor.webp',
     href: '/contact'

@@ -11,7 +11,8 @@ export type ItineraryStepId =
   | 'glance'
   | 'details'
 
-export type GroupKind = 'society' | 'mates' | 'couple' | 'stag' | 'birthday'
+/** `stag` kept for legacy share hashes / stored plans; not offered in the UI. */
+export type GroupKind = 'society' | 'mates' | 'couple' | 'stag' | 'birthday' | 'corporate'
 export type TripDuration = 'long_weekend' | 'week' | 'custom'
 export type HandicapMix = 'mixed' | 'low' | 'high_beginners'
 export type IrishAirport = 'DUB' | 'ORK' | 'SNN' | 'NOC' | 'BFS'

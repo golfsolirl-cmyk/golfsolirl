@@ -3,13 +3,14 @@ import { Flag, X } from 'lucide-react'
 import { m, useReducedMotion } from 'framer-motion'
 import { usePersistedDismiss } from '../hooks/use-persisted-dismiss'
 import { isPublicMarketingPath } from '../lib/is-public-marketing-path'
-import { getStickyHeaderOffsetPx, scrollToPageFormTarget } from '../lib/scroll-to-form-target'
+import { getStickyHeaderOffsetPx } from '../lib/scroll-to-form-target'
 import { cx } from '../lib/utils'
 
 import { DISMISS_STORAGE_KEYS } from '../lib/persisted-dismiss'
 
 const DISMISS_KEY = DISMISS_STORAGE_KEYS.captainPlannerCta
-const PLANNER_SELECTORS = '#plan-your-trip, #plan-trip, #plan-your-trip-home'
+const PLANNER_SELECTORS = '#plan-your-trip, #plan-trip, #plan-your-trip-home, #itinerary-step-the-trip'
+const TRIP_STEP_HASH = 'itinerary-step-the-trip'
 
 function cookieBannerOpen() {
   const banner = document.querySelector<HTMLElement>('.gsol-cookie-banner')
@@ -41,8 +42,27 @@ function currentPath() {
   return path
 }
 
+function scrollToTripStepHeading() {
+  const el =
+    document.getElementById(TRIP_STEP_HASH) ||
+    document.querySelector<HTMLElement>('[data-itinerary-step-heading="the-trip"]') ||
+    document.querySelector<HTMLElement>('#plan-your-trip')
+  if (!el) return false
+  const top = el.getBoundingClientRect().top + window.scrollY - getStickyHeaderOffsetPx()
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  const heading = el.querySelector<HTMLElement>('h2') || el
+  window.setTimeout(() => {
+    try {
+      heading.focus({ preventScroll: true })
+    } catch {
+      heading.focus?.()
+    }
+  }, 320)
+  return true
+}
+
 /**
- * Floating “golf captain” CTA → itinerary planner.
+ * Floating “golf captain” CTA → itinerary planner first step (“The trip”).
  * Appears after scrolling ~45% of the first viewport on public marketing pages.
  */
 export function FloatingCaptainPlannerCta() {
@@ -73,7 +93,6 @@ export function FloatingCaptainPlannerCta() {
 
         const mobile = window.innerWidth < 768
         const cookieLift = cookieBannerOpen() ? (mobile ? 88 : 72) : 0
-        // Sit left; still lift if WhatsApp (right) + cookie crowd the bottom band on small screens.
         const waLift = mobile && whatsappFabOpen() && cookieBannerOpen() ? 8 : 0
         setBottom(Math.max(16, 16 + cookieLift + waLift))
         setReady(true)
@@ -108,16 +127,10 @@ export function FloatingCaptainPlannerCta() {
 
   const goToPlanner = () => {
     if (path === '/' || path === '') {
-      if (!scrollToPageFormTarget('#plan-your-trip')) {
-        const el = document.querySelector<HTMLElement>('#plan-your-trip, #plan-trip')
-        if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - getStickyHeaderOffsetPx()
-          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-        }
-      }
+      scrollToTripStepHeading()
       return
     }
-    window.location.assign('/plan-your-trip')
+    window.location.assign(`/plan-your-trip#${TRIP_STEP_HASH}`)
   }
 
   return (
