@@ -1192,39 +1192,54 @@ export const handleEnquirySubmission = async (payload, env = process.env, runtim
         if (enquiry.isCallback) {
           const { buildLeanTransactionalEmailHtml } = await import('./email-layout.mjs')
           const first = enquiry.fullName.split(/\s+/)[0] || 'there'
+          const { captainSubjects, buildCaptainChecklistHtml, buildCaptainContactBlockHtml, captainEmailHeroOpts, htmlToEmailPlainText } =
+            await import('./email-captain-theme.mjs')
           const html = finalizeGsolEmailHtml(
             buildLeanTransactionalEmailHtml({
-              documentTitle: 'Callback request received',
-              preheader: `We’ll ring you (${enquiry.bestTimeToCall}). Ref ${enquiryId}.`,
+              documentTitle: captainSubjects.callbackConfirmation(enquiryId),
+              preheader: `Captain, we will ring you (${enquiry.bestTimeToCall}). Ref ${enquiryId}.`,
               kicker: `Callback · ${enquiryId}`,
-              title: `Thanks ${first} — we’ll call you`,
-              lead: `We’ve got your number. Our Irish team will ring you ${enquiry.bestTimeToCall.toLowerCase()} to sort your Costa del Sol trip. No forms needed.`,
+              title: `Captain ${first}, we will call you`,
+              lead: `We have your number. An Irish desk captain will ring you ${enquiry.bestTimeToCall.toLowerCase()} to sort your Costa del Sol trip. No forms needed.`,
               rows: [
                 ['Reference', enquiryId],
                 ['Phone', enquiry.phoneWhatsApp],
                 ['Best time', enquiry.bestTimeToCall]
               ],
-              footerHtml: `Callback confirmation · ${enquiryId}.`
+              checklistHtml: buildCaptainChecklistHtml({
+                steps: [
+                  'Keep your phone handy in the window you chose.',
+                  'We call from Ireland to shape the week with you.',
+                  'After the call, your trip desk opens with next steps.'
+                ]
+              }),
+              contactHtml: buildCaptainContactBlockHtml(),
+              footerHtml: `Callback confirmation · ${enquiryId}.`,
+              ...captainEmailHeroOpts()
             })
           )
           customerSend = resend.emails.send({
             from: fromEmail,
             to: [customerTo],
-            subject: `Golf Sol Ireland — we’ll call you (${enquiryId})`,
-            html
+            subject: captainSubjects.callbackConfirmation(enquiryId),
+            html,
+            text: htmlToEmailPlainText(html)
           })
         } else {
+          const { captainSubjects, htmlToEmailPlainText } = await import('./email-captain-theme.mjs')
+          const customerHtml = buildCustomerHtml({
+            ...enquiry,
+            enquiryId,
+            enquiryDate,
+            portalPrivateUrl,
+            payment
+          })
           customerSend = resend.emails.send({
             from: fromEmail,
             to: [customerTo],
-            subject: `Your Golf Sol Ireland enquiry confirmation (${enquiryId})`,
-            html: buildCustomerHtml({
-              ...enquiry,
-              enquiryId,
-              enquiryDate,
-              portalPrivateUrl,
-              payment
-            }),
+            subject: captainSubjects.enquiryConfirmation(enquiryId),
+            html: customerHtml,
+            text: htmlToEmailPlainText(customerHtml),
             attachments: enquiryPdfAttachments
           })
         }

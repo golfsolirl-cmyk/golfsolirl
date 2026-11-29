@@ -101,7 +101,7 @@ export const runPostEnquiryPortalInviteJob = async ({ enquiry, enquiryId, enquir
   const { error: sendError } = await resend.emails.send({
     from: fromEmail,
     to: [deliveryEmail],
-    subject: `Your Golf Sol trip desk is open — ${enquiryId}`,
+    subject: `Captain, your trip desk is open — ${enquiryId}`,
     html
   })
 

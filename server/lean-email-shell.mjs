@@ -1,8 +1,9 @@
 /**
  * Clean single-column transactional email shell (TOW Layout style, Golf Sol branding).
- * Logo → thin accent bar → short heading → optional answer table → one CTA → Monzo block
+ * Logo → optional hero image → thin accent bar → short heading → optional answer table
+ * → optional captain checklist / contact → one CTA → Monzo block
  * → Past Customers Gallery (customer emails) → small footer.
- * No heavy heroes or long marketing banners.
+ * Table-based, inline CSS, 600px — Outlook / Gmail / iPhone safe.
  */
 import { gsolEmailBrand } from './email-constants.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
@@ -37,7 +38,23 @@ export const escapeHtml = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-const headCss = `@media only screen and (max-width:620px){.email-outer{padding:16px 8px !important}.email-pad{padding-left:24px !important;padding-right:24px !important}.email-h1{font-size:24px !important;line-height:32px !important}.pcg-cell{display:block !important;width:100% !important;max-width:100% !important;padding:6px 0 !important}.pcg-cell img{height:180px !important}}`
+const headCss = `
+@media only screen and (max-width:620px){
+  .email-outer{padding:16px 8px !important}
+  .email-pad{padding-left:24px !important;padding-right:24px !important}
+  .email-h1{font-size:24px !important;line-height:32px !important}
+  .email-hero-img{height:auto !important;max-height:200px !important;object-fit:cover !important}
+  .pcg-cell{display:block !important;width:100% !important;max-width:100% !important;padding:6px 0 !important}
+  .pcg-cell img{height:180px !important}
+}
+@media (prefers-color-scheme: dark){
+  .email-root-bg{background-color:#0f1a15 !important}
+  .email-card-bg{background-color:#15241d !important}
+  .email-ink{color:#e8f0eb !important}
+  .email-body-text{color:#c5d2cb !important}
+  .email-muted{color:#9aaba2 !important}
+  .email-foot-bg{background-color:#101c16 !important}
+}`
 
 /**
  * Bulletproof CTA button.
@@ -159,17 +176,26 @@ export const leanMonzoPaymentBlockHtml = (opts = {}) => {
  *   payment?: Parameters<typeof leanMonzoPaymentBlockHtml>[0] | null
  *   footerHtml?: string
  *   includePastCustomersGallery?: boolean
+ *   logoUrl?: string
+ *   heroImageUrl?: string
+ *   heroImageAlt?: string
+ *   checklistHtml?: string
+ *   contactHtml?: string
  * }} opts
  */
 export const buildLeanTransactionalEmailHtml = (opts) => {
   const site = getGsolSiteUrl().replace(/\/+$/, '')
-  const logo = GOLFSOL_BRAND_LOGO_HOSTED
+  const logo = String(opts.logoUrl || GOLFSOL_BRAND_LOGO_HOSTED).trim() || GOLFSOL_BRAND_LOGO_HOSTED
+  const heroUrl = String(opts.heroImageUrl || '').trim()
+  const heroAlt = String(opts.heroImageAlt || 'Costa del Sol golf').trim()
   const whatsapp = gsolEmailBrand.whatsappHref || 'https://wa.me/353866006202'
   const whatsappDisplay = gsolEmailBrand.whatsappDisplay || '+353 86 600 6202'
   const kicker = String(opts.kicker ?? '').trim()
   const title = String(opts.title ?? '').trim()
   const lead = String(opts.lead ?? '').trim()
   const bodyHtml = String(opts.bodyHtml ?? '')
+  const checklistHtml = String(opts.checklistHtml ?? '').trim()
+  const contactHtml = String(opts.contactHtml ?? '').trim()
   const rowsHtml = leanAnswerTableHtml(opts.rows ?? [])
   const paymentHtml = opts.payment ? leanMonzoPaymentBlockHtml(opts.payment) : ''
   const ctaHtml = opts.cta?.href
@@ -206,39 +232,51 @@ export const buildLeanTransactionalEmailHtml = (opts) => {
     opts.footerHtml?.trim() ||
     `All payments handled in Ireland · <a href="${escapeHtml(whatsapp)}" style="color:${lean.muted};font-weight:600;">WhatsApp ${escapeHtml(whatsappDisplay)}</a> · <a href="${escapeHtml(site)}" style="color:${lean.muted};">${escapeHtml(site.replace(/^https?:\/\//, ''))}</a>`
 
+  const heroRow = heroUrl
+    ? `<tr>
+            <td style="padding:0;line-height:0;font-size:0;">
+              <img class="email-hero-img" src="${escapeHtml(heroUrl)}" width="600" alt="${escapeHtml(heroAlt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;object-fit:cover;">
+            </td>
+          </tr>`
+    : ''
+
   return `<!doctype html>
 <html lang="en-IE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
   <title>${escapeHtml(opts.documentTitle || title || 'Golf Sol Ireland')}</title>
   <style>${headCss}</style>
+  <!--[if mso]>
+  <style type="text/css">body, table, td {font-family: Arial, Helvetica, sans-serif !important;}</style>
+  <![endif]-->
 </head>
-<body style="margin:0;padding:0;background:${lean.cream};font-family:${leanFont};color:${lean.ink};font-size:16px;line-height:24px;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(opts.preheader || lead || title)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${lean.cream};">
+<body class="email-root-bg" style="margin:0;padding:0;background:${lean.cream};font-family:${leanFont};color:${lean.ink};font-size:16px;line-height:24px;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(opts.preheader || lead || title)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-root-bg" style="background:${lean.cream};">
     <tr>
       <td class="email-outer" align="center" style="padding:24px 12px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${lean.card};border-radius:16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-card-bg" style="max-width:600px;width:100%;background:${lean.card};border-radius:16px;overflow:hidden;">
           <tr>
-            <td class="email-pad" style="padding:28px 32px 20px;background:${lean.card};">
+            <td class="email-pad email-card-bg" style="padding:28px 32px 20px;background:${lean.card};">
               <img src="${escapeHtml(logo)}" width="200" alt="Golf Sol Ireland" style="display:block;width:200px;max-width:100%;height:auto;border:0;">
             </td>
           </tr>
+          ${heroRow}
           <tr><td style="height:6px;line-height:6px;font-size:0;background:${lean.gold};">&nbsp;</td></tr>
           <tr>
             <td class="email-pad" style="padding:28px 32px 8px;">
               ${
                 kicker
-                  ? `<p style="margin:0;font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${lean.forestSoft};font-family:${leanFont};">${escapeHtml(kicker)}</p>`
+                  ? `<p class="email-muted" style="margin:0;font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${lean.forestSoft};font-family:${leanFont};">${escapeHtml(kicker)}</p>`
                   : ''
               }
-              <h1 class="email-h1" style="margin:${kicker ? '12px' : '0'} 0 0;font-size:28px;line-height:36px;font-weight:800;letter-spacing:-0.02em;color:${lean.ink};font-family:${leanFont};">${escapeHtml(title)}</h1>
+              <h1 class="email-h1 email-ink" style="margin:${kicker ? '12px' : '0'} 0 0;font-size:28px;line-height:36px;font-weight:800;letter-spacing:-0.02em;color:${lean.ink};font-family:${leanFont};">${escapeHtml(title)}</h1>
               ${
                 lead
-                  ? `<p style="margin:16px 0 0;font-size:16px;line-height:24px;color:${lean.body};font-family:${leanFont};">${escapeHtml(lead)}</p>`
+                  ? `<p class="email-body-text" style="margin:16px 0 0;font-size:16px;line-height:24px;color:${lean.body};font-family:${leanFont};">${escapeHtml(lead)}</p>`
                   : ''
               }
             </td>
@@ -250,7 +288,12 @@ export const buildLeanTransactionalEmailHtml = (opts) => {
           }
           ${
             bodyHtml
-              ? `<tr><td class="email-pad" style="padding:16px 32px 8px;font-family:${leanFont};font-size:16px;line-height:24px;color:${lean.body};">${bodyHtml}</td></tr>`
+              ? `<tr><td class="email-pad email-body-text" style="padding:16px 32px 8px;font-family:${leanFont};font-size:16px;line-height:24px;color:${lean.body};">${bodyHtml}</td></tr>`
+              : ''
+          }
+          ${
+            checklistHtml
+              ? `<tr><td class="email-pad" style="padding:12px 32px 8px;">${checklistHtml}</td></tr>`
               : ''
           }
           ${
@@ -260,8 +303,13 @@ export const buildLeanTransactionalEmailHtml = (opts) => {
           }
           ${
             ctaHtml
-              ? `<tr><td class="email-pad" style="padding:24px 32px 28px;">${ctaHtml}</td></tr>`
+              ? `<tr><td class="email-pad" style="padding:24px 32px 16px;">${ctaHtml}</td></tr>`
               : `<tr><td style="padding:12px 0 0;">&nbsp;</td></tr>`
+          }
+          ${
+            contactHtml
+              ? `<tr><td class="email-pad" style="padding:8px 32px 20px;">${contactHtml}</td></tr>`
+              : ''
           }
           ${
             pastCustomersHtml
@@ -274,7 +322,7 @@ export const buildLeanTransactionalEmailHtml = (opts) => {
               : ''
           }
           <tr>
-            <td class="email-pad" style="background:${lean.foot};padding:20px 32px;font-size:14px;line-height:22px;color:${lean.muted};font-family:${leanFont};">
+            <td class="email-pad email-foot-bg email-muted" style="background:${lean.foot};padding:20px 32px;font-size:14px;line-height:22px;color:${lean.muted};font-family:${leanFont};">
               ${footer}
             </td>
           </tr>
