@@ -47,16 +47,16 @@ function getFooterArticleHighlights(content: FooterArticleContent) {
 
 function getFooterArticleHeroImage(path: string) {
   if (path === '/airport-transfers') {
-    return '/images/transfers/malaga-airport-golf-transfers.webp'
+    return '/images/transport-moment-arrivals.webp'
   }
   if (path.includes('airport') || path.includes('transfer') || path.includes('routing')) {
-    return '/images/transport-hero-coastal-drive.webp'
+    return '/images/customer-trips/van-at-la-reserva.jpg'
   }
   if (path.includes('hotel') || path.includes('accommodation')) {
-    return '/images/ge-premium-resort-hotel-hero.webp'
+    return '/images/customer-trips/hotel-terrace.jpg'
   }
   if (path.includes('course')) {
-    return '/images/ge-premium-golf-fairway-coastal.webp'
+    return '/images/customer-trips/evening-range.jpg'
   }
   if (
     path.includes('package') ||
@@ -66,9 +66,9 @@ function getFooterArticleHeroImage(path: string) {
     path.includes('balance') ||
     path.includes('enquiry')
   ) {
-    return '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp'
+    return '/images/customer-trips/bags-at-the-kerb.jpg'
   }
-  return '/images/ge-premium-golf-fairway-coastal.webp'
+  return '/images/customer-trips/la-reserva-gates.jpg'
 }
 
 function getFooterArticleHeroAlt(path: string, content: FooterArticleContent) {
@@ -177,8 +177,8 @@ const termsPage: GeContentPageData = {
   title: 'Terms and conditions for GolfSol Ireland bookings',
   subtitle:
     'Clear booking terms for deposits, supplier changes, golf course issues, accommodation problems, cancellations and liability before your group commits.',
-  heroImage: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
-  heroAlt: 'GolfSol Ireland private transfers on the Costa del Sol — terms and conditions.',
+  heroImage: '/images/customer-trips/resort-gardens.jpg',
+  heroAlt: 'Costa del Sol resort gardens — calm setting for GolfSol Ireland booking terms.',
   highlights: trustHighlights,
   lastUpdated: 'November 2026',
   sections: [
@@ -445,8 +445,8 @@ const teeTimeOnlyPage: GeContentPageData = {
   title: 'Tee-time bookings only, if your hotel is already sorted',
   subtitle:
     'Need golf only? We can shortlist and secure the right rounds without repackaging your whole trip. Fast, clear, and suited to Irish groups.',
-  heroImage: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
-  heroAlt: 'GolfSol Ireland private transfers on the Costa del Sol — tee-time booking service.',
+  heroImage: '/images/customer-trips/evening-range.jpg',
+  heroAlt: 'Costa del Sol driving range in the evening — tee-time booking service.',
   highlights: trustHighlights,
   sections: [
     {
@@ -486,9 +486,9 @@ const twilightGolfPage: GeContentPageData = {
   title: 'Twilight golf on the Costa del Sol — golden-hour rounds, smarter pacing',
   subtitle:
     'Late-afternoon tee times pair softer green fees with forgiving light and an easier run to dinner in Marbella, Fuengirola or Puerto Banús. We shortlist courses that run twilight sheets well for Irish groups.',
-  heroImage: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
+  heroImage: '/images/customer-trips/sunset-bag-drop.jpg',
   heroAlt:
-    'GolfSol Ireland private transfers on the Costa del Sol — twilight golf service.',
+    'Golfers unloading bags at golden hour — twilight golf on the Costa del Sol.',
   highlights: trustHighlights,
   sections: [
     {
@@ -555,8 +555,8 @@ const bookingPage: GeContentPageData = {
   title: 'Booking flow that stays clear at every step',
   subtitle:
     'We keep bookings simple: clear options, clear pricing, clear next actions, and one Irish team handling the details.',
-  heroImage: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
-  heroAlt: 'GolfSol Ireland private transfers on the Costa del Sol — booking service.',
+  heroImage: '/images/customer-trips/van-at-la-reserva.jpg',
+  heroAlt: 'Golf Sol Ireland group van at La Reserva Club — clear booking and trip desk.',
   highlights: trustHighlights,
   sections: [
     {
@@ -612,8 +612,8 @@ const coursesPage: GeContentPageData = {
   eyebrow: 'GolfSol Ireland',
   title: 'Find your course',
   subtitle: 'Filter by area and level, add courses to your trip, then build a clear quote.',
-  heroImage: '/images/ge-premium-golf-fairway-coastal.webp',
-  heroAlt: 'Wide Costa del Sol golf course with mountain and sea backdrop.',
+  heroImage: '/images/customer-trips/la-reserva-gates.jpg',
+  heroAlt: 'La Reserva Club entrance gates — Costa del Sol golf courses for Irish groups.',
   highlights: trustHighlights,
   sections: [],
   formTitle: 'Get a course shortlist',
@@ -627,8 +627,8 @@ const accommodationPage: GeContentPageData = {
   eyebrow: 'GolfSol Ireland',
   title: 'Find your hotel',
   subtitle: 'Area, level, and nearby courses — then build a clear quote from Ireland.',
-  heroImage: '/images/ge-premium-resort-hotel-hero.webp',
-  heroAlt: 'Costa del Sol hotel and resort accommodation for golfers.',
+  heroImage: '/images/customer-trips/sol-don-pablo.jpg',
+  heroAlt: 'Golfers with bags outside Sol Don Pablo — Costa del Sol hotel stays for Irish groups.',
   highlights: trustHighlights,
   sections: [],
   formTitle: 'Get matched hotel options',

@@ -1,8 +1,8 @@
 import type { GeContentPageData } from '../pages/golf-experience/data/content-pages'
 import { SEO_CONTACT } from '../lib/seo/seo-contact'
 
-const imgFairway = '/images/ge-premium-golf-fairway-coastal.webp'
-const imgGroup = '/images/ge-premium-golf-group-testimonial.webp'
+const imgFairway = '/images/customer-trips/evening-range.jpg'
+const imgGroup = '/images/customer-trips/la-reserva-group.jpg'
 
 /** Page-specific SEO heroes (new assets — do not overwrite shared library plates). */
 const imgGolfHolidaysHub = '/images/destinations/golf-holidays-costa-del-sol-hub.webp'
@@ -26,8 +26,8 @@ const imgPkg7 = '/images/packages/7-night-golf-holiday-costa-del-sol.webp'
 const imgSocietyPkg = '/images/packages/golf-society-packages-costa-del-sol.webp'
 const imgGroupPkg = '/images/packages/group-golf-holidays-costa-del-sol.webp'
 const imgBespokePkg = '/images/packages/bespoke-golf-packages-costa-del-sol.webp'
-const imgAgpTransfers = '/images/transfers/malaga-airport-golf-transfers.webp'
-const imgGroupTransfers = '/images/transfers/golf-group-transfers-costa-del-sol.webp'
+const imgAgpTransfers = '/images/transport-moment-arrivals.webp'
+const imgGroupTransfers = '/images/customer-trips/bags-at-the-kerb.jpg'
 
 const contactLine = `Irish support ${SEO_CONTACT.irishPhoneDisplay} · Spanish line ${SEO_CONTACT.spanishPhoneDisplay} · ${SEO_CONTACT.email}`
 

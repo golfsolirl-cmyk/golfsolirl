@@ -11,14 +11,15 @@ export interface CourseMedia {
   readonly images: readonly string[]
 }
 
-const fairway = '/images/ge-premium-golf-fairway-coastal.webp'
+const fairway = '/images/customer-trips/evening-range.jpg'
 const valley = '/images/courses/marbella-golf-valley-corridor.webp'
 const sotogrande = '/images/courses/sotogrande-golf-corridor.webp'
 const mijas = '/images/courses/mijas-fuengirola-golf-corridor.webp'
 const estepona = '/images/destinations/estepona-golf-holiday-costa-del-sol.webp'
-const group = '/images/ge-premium-golf-group-testimonial.webp'
-const twilight = '/images/twilight-golf-hero.webp'
-const clubHire = '/images/ge-premium-golf-club-rental-hero.webp'
+const group = '/images/customer-trips/la-reserva-group.jpg'
+const twilight = '/images/customer-trips/sunset-bag-drop.jpg'
+const clubHire = '/images/customer-trips/van-to-buggy.jpg'
+const gates = '/images/customer-trips/la-reserva-gates.jpg'
 
 function media(primary: string, extras: readonly string[] = []): CourseMedia {
   const images = [primary, ...extras.filter((src) => src !== primary)]
@@ -32,7 +33,7 @@ function media(primary: string, extras: readonly string[] = []): CourseMedia {
 export const COURSE_MEDIA_BY_PATH: Readonly<Record<string, CourseMedia>> = {
   '/golf-courses/valderrama': media(sotogrande, [fairway, group]),
   '/golf-courses/finca-cortesin': media(estepona, [twilight, fairway]),
-  '/golf-courses/la-reserva-club': media(sotogrande, [fairway, group]),
+  '/golf-courses/la-reserva-club': media(gates, [sotogrande, group]),
   '/golf-courses/la-cala-campo-america': media(mijas, [fairway, clubHire]),
   '/golf-courses/la-cala-campo-asia': media(mijas, [fairway]),
   '/golf-courses/la-cala-campo-europa': media(mijas, [group]),

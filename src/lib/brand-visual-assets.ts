@@ -1,5 +1,5 @@
 /** Public-path hero used on dashboards, login, PDF preview shell, and transactional email HTML. */
-export const BRAND_FLEET_HERO_IMAGE_SRC = '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp'
+export const BRAND_FLEET_HERO_IMAGE_SRC = '/images/customer-trips/van-at-la-reserva.jpg'
 /** Generated editorial plate — private vehicles on a Costa del Sol fairway, golden hour. */
 export const BRAND_MARKETING_HERO_FLEET_ON_FAIRWAY_SRC = '/images/hero-fleet-golf-golden-hour.webp'
 export const BRAND_MARKETING_HERO_FLEET_ON_FAIRWAY_DESKTOP_SRC =
@@ -43,15 +43,15 @@ export const BRAND_MARKETING_SCENIC_HERO_SPLIT_ALT =
   'Premium Costa del Sol golf landscape with lake and palms — private transfer vehicles in the foreground for Golf Sol Ireland.'
 
 /** Full fleet lineup (vans & cars) — transport pages, business cards, print mockups. */
-export const BRAND_FLEET_LINEUP_IMAGE_SRC = '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp'
+export const BRAND_FLEET_LINEUP_IMAGE_SRC = '/images/customer-trips/van-doors-open.jpg'
 export const BRAND_FLEET_LINEUP_ALT =
-  'Golf Sol Ireland private transfer vehicles — car, people carrier and minibus on the Costa del Sol.'
+  'Golf Sol Ireland group van with doors open at a Costa del Sol clubhouse — room for clubs and luggage.'
 
 /** Golden-hour transfer vehicles on the fairway — business card blurred background. */
 export const BRAND_BUSINESS_CARD_HERO_BG_SRC = BRAND_FLEET_LINEUP_IMAGE_SRC
 
-/** Marketing golf twilight — legacy backdrop; admin/driver portals may still reference elsewhere. */
-export const BRAND_PORTAL_HERO_GOLF_BACKDROP_SRC = '/images/twilight-golf-hero.webp'
+/** Marketing golf twilight — past-customer evening range plate. */
+export const BRAND_PORTAL_HERO_GOLF_BACKDROP_SRC = '/images/customer-trips/evening-range.jpg'
 
 /**
  * Homepage marketing hero — full-width composite (`hero.png`); WebP sibling `hero.webp`.

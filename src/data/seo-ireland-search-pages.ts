@@ -1,20 +1,20 @@
 import type { GeContentPageData } from '../pages/golf-experience/data/content-pages'
 import { SEO_CONTACT } from '../lib/seo/seo-contact'
 
-const fairway = '/images/ge-premium-golf-fairway-coastal.webp'
+const fairway = '/images/customer-trips/evening-range.jpg'
 const valley = '/images/courses/marbella-golf-valley-corridor.webp'
 const sotogrande = '/images/courses/sotogrande-golf-corridor.webp'
 const mijas = '/images/courses/mijas-fuengirola-golf-corridor.webp'
 const estepona = '/images/destinations/estepona-golf-holiday-costa-del-sol.webp'
 const malaga = '/images/destinations/malaga-golf-holiday-costa-del-sol.webp'
-const marbellaStay = '/images/destinations/marbella-golf-holiday-costa-del-sol.webp'
+const marbellaStay = '/images/customer-trips/hotel-terrace.jpg'
 const fromIreland = '/images/departures/golf-holidays-spain-from-ireland.webp'
 const fromDublin = '/images/departures/golf-holidays-spain-from-dublin.webp'
 const fromShannon = '/images/departures/golf-holidays-spain-from-shannon.webp'
 const fromBelfast = '/images/departures/golf-holidays-spain-from-belfast.webp'
-const group = '/images/ge-premium-golf-group-testimonial.webp'
-const resort = '/images/ge-premium-resort-hotel-hero.webp'
-const agp = '/images/transfers/malaga-airport-golf-transfers.webp'
+const group = '/images/customer-trips/la-reserva-group.jpg'
+const resort = '/images/customer-trips/resort-gardens.jpg'
+const agp = '/images/transport-moment-arrivals.webp'
 
 const contactLine = `Irish support ${SEO_CONTACT.irishPhoneDisplay} · Spanish line ${SEO_CONTACT.spanishPhoneDisplay} · ${SEO_CONTACT.email}`
 
