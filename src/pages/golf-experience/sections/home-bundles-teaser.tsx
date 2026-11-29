@@ -8,7 +8,7 @@ import {
   type BundlePriceMap
 } from '../../../data/golf-holiday-bundles'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
-import { homepageBundlesEyebrow } from '../../../lib/preferred-first-name-copy'
+import { homepageBundlesLead } from '../../../lib/preferred-first-name-copy'
 import { BundleDurationTable } from '../components/bundle-duration-table'
 import { GeButton } from '../components/ge-button'
 import { GeSection } from '../components/ge-section'
@@ -35,13 +35,13 @@ export function GeHomeBundlesTeaser() {
       <div className="mx-auto max-w-[920px]">
         <div className="max-w-2xl">
           <p className="font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.2em] text-gs-green">
-            {homepageBundlesEyebrow(firstName)}
+            Our golf holiday bundles
           </p>
           <h2 className="mt-3 font-ge text-[1.85rem] font-extrabold leading-tight tracking-[-0.02em] text-gs-dark sm:text-[2.35rem]">
             Short breaks, popular weeks, and full golf weeks.
           </h2>
           <p className="mt-4 font-ge text-[1.02rem] leading-7 text-ge-gray500">
-            Package and rounds at a glance. Value, Classic and Premium hotels on the full bundles page.
+            {homepageBundlesLead(firstName)}
           </p>
         </div>
 

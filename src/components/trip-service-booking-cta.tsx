@@ -24,13 +24,30 @@ import {
   type ServiceCtaPrimary,
   type ServiceCtaStages
 } from '../lib/service-cta-draft'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../lib/terms-acceptance'
 import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../lib/travel-date-bounds'
 import { cx } from '../lib/utils'
 import { useAuth } from '../providers/auth-provider'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
+import { CaptainNameFields } from './captain-name-fields'
 import { TripWeatherCard } from './trip-weather-card'
 import { GeTermsAcceptanceField } from '../pages/golf-experience/components/ge-terms-acceptance-field'
+
+function splitStoredFullName(fullName: string): { firstName: string; surname: string } {
+  const trimmed = fullName.trim().replace(/\s+/g, ' ')
+  if (!trimmed) {
+    return { firstName: preferredFirstNamePrefill(), surname: '' }
+  }
+  const parts = trimmed.split(' ')
+  return {
+    firstName: parts[0] ?? preferredFirstNamePrefill(),
+    surname: parts.slice(1).join(' ')
+  }
+}
 
 const labelClass =
   'mb-2 block font-ge text-[0.8rem] font-bold uppercase tracking-[0.12em] text-ge-gray500 sm:text-[0.72rem] sm:tracking-[0.14em]'
@@ -74,7 +91,20 @@ export function TripServiceBookingCta({
 }: TripServiceBookingCtaProps) {
   const formId = useId()
   const { session, profile, isLoading: authLoading } = useAuth()
-  const [draft, setDraft] = useState<ServiceCtaDraft>(() => loadServiceCtaDraft() ?? emptyServiceCtaDraft('transfer', pageLabel))
+  const [draft, setDraft] = useState<ServiceCtaDraft>(() => {
+    const stored = loadServiceCtaDraft()
+    const base = stored ?? emptyServiceCtaDraft('transfer', pageLabel)
+    if (!base.fullName.trim()) {
+      const prefill = preferredFirstNamePrefill()
+      return prefill ? { ...base, fullName: prefill } : base
+    }
+    return base
+  })
+  const initialNameParts = splitStoredFullName(
+    (loadServiceCtaDraft() ?? emptyServiceCtaDraft('transfer', pageLabel)).fullName
+  )
+  const [firstName, setFirstName] = useState(initialNameParts.firstName)
+  const [surname, setSurname] = useState(initialNameParts.surname)
   const [modalOpen, setModalOpen] = useState(false)
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -87,7 +117,14 @@ export function TripServiceBookingCta({
     const stored = loadServiceCtaDraft()
     if (stored) {
       setDraft(stored)
+      const parts = splitStoredFullName(stored.fullName)
+      setFirstName(parts.firstName)
+      setSurname(parts.surname)
+    } else if (!firstName.trim()) {
+      setFirstName(preferredFirstNamePrefill())
     }
+    // Intentionally run once on mount to hydrate from sessionStorage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -104,6 +141,9 @@ export function TripServiceBookingCta({
           next = { ...next, phoneWhatsApp: phone }
         }
         if (!prev.fullName.trim() && name) {
+          const parts = splitStoredFullName(name)
+          setFirstName(parts.firstName)
+          setSurname(parts.surname)
           next = { ...next, fullName: name }
         }
         return next
@@ -184,12 +224,12 @@ export function TripServiceBookingCta({
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = draft.fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = draft.email.trim().toLowerCase()
     const phone = draft.phoneWhatsApp.trim()
 
-    if (!name || !mail || !phone) {
-      setErrorMessage('Please add your name, email, and phone/WhatsApp.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
+      setErrorMessage('Please add your first name, surname, email, and phone/WhatsApp.')
       setStatus('error')
       return
     }
@@ -227,15 +267,17 @@ export function TripServiceBookingCta({
 
     setStatus('submitting')
 
-    const workspace = serviceCtaToTripWorkspace(draft, 'GSI-PENDING')
-    const fields = buildServiceCtaEnquiryFields(draft, workspace)
+    const draftWithName = { ...draft, fullName: name }
+    persistDraft(draftWithName)
+    const workspace = serviceCtaToTripWorkspace(draftWithName, 'GSI-PENDING')
+    const fields = buildServiceCtaEnquiryFields(draftWithName, workspace)
 
     const result = await postWebsiteEnquiry({
       fullName: name,
       email: mail,
       phoneWhatsApp: phone,
-      interest: serviceCtaInterestSummary(draft),
-      bestTimeToCall: draft.bestTimeToCall.trim() || 'Any time',
+      interest: serviceCtaInterestSummary(draftWithName),
+      bestTimeToCall: draftWithName.bestTimeToCall.trim() || 'Any time',
       formPayload: {
         form: WEBSITE_ENQUIRY_FORM.tripServiceCta,
         fields: { ...fields, ...termsAcceptanceFormFields() }
@@ -252,7 +294,7 @@ export function TripServiceBookingCta({
     const referenceId = result.referenceId ?? null
     if (referenceId) {
       setSavedReferenceId(referenceId)
-      persistServiceCtaAsTripDraft(draft, referenceId)
+      persistServiceCtaAsTripDraft(draftWithName, referenceId)
       try {
         sessionStorage.setItem(AUTH_NEXT_STORAGE_KEY, `/dashboard?enquiry_ref=${encodeURIComponent(referenceId)}`)
       } catch {
@@ -261,13 +303,15 @@ export function TripServiceBookingCta({
     }
 
     if (session?.user && session.access_token) {
-      const tripDraft = referenceId ? persistServiceCtaAsTripDraft(draft, referenceId) : workspace
+      const tripDraft = referenceId ? persistServiceCtaAsTripDraft(draftWithName, referenceId) : workspace
       const direct = await persistPortalTripWorkspace(session, tripDraft)
       if (!direct.ok) {
         await persistPortalTripWorkspaceViaApi(session.access_token, tripDraft)
       }
     }
 
+    setFirstName(preferredFirstNamePrefill())
+    setSurname('')
     setStatus('success')
     setModalOpen(false)
   }
@@ -444,15 +488,20 @@ export function TripServiceBookingCta({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor={`${formId}-name`}>
-                    Full name
-                  </label>
-                  <input
-                    id={`${formId}-name`}
-                    className={inputClass}
-                    value={draft.fullName}
-                    onChange={(e) => persistDraft({ ...draft, fullName: e.target.value })}
-                    autoComplete="name"
+                  <CaptainNameFields
+                    firstName={firstName}
+                    surname={surname}
+                    onFirstNameChange={(value) => {
+                      setFirstName(value)
+                      persistDraft({ ...draft, fullName: joinPersonFullName(value, surname) })
+                    }}
+                    onSurnameChange={(value) => {
+                      setSurname(value)
+                      persistDraft({ ...draft, fullName: joinPersonFullName(firstName, value) })
+                    }}
+                    labelClass={labelClass}
+                    inputClass={inputClass}
+                    idPrefix={formId}
                     required
                   />
                 </div>

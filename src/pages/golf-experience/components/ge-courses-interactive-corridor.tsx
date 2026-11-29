@@ -18,7 +18,11 @@ import {
 } from '../../../lib/enquiry-form-registry'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
-import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../../../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { BookedDatesAvailabilityNotice } from '../../../components/booked-dates-availability-notice'
 import { GeButton } from './ge-button'
@@ -115,7 +119,8 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
   const visibleCourses = useMemo(() => visibleCoursesForPath(path), [path])
   const [mapReady, setMapReady] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const [tripArrivalMode, setTripArrivalMode] = useState<(typeof TRIP_ARRIVAL_MODE)[keyof typeof TRIP_ARRIVAL_MODE]>(
@@ -313,7 +318,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       return
     }
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
     const df = travelDateFrom.trim()
@@ -321,8 +326,8 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
     const size = groupSize.trim()
     const note = notes.trim()
 
-    if (!name || !mail || !phone || !size) {
-      setErrorMessage('Please add name, email, phone, and group size.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone || !size) {
+      setErrorMessage('Please add first name, surname, email, phone, and group size.')
       setStatus('error')
       return
     }
@@ -432,7 +437,8 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
 
       setStatus('success')
       setErrorCode(null)
-      setFullName('')
+      setFirstName(preferredFirstNamePrefill())
+      setSurname('')
       setEmail('')
       setPhoneWhatsApp('')
       setTripArrivalMode(TRIP_ARRIVAL_MODE.planned)
@@ -616,10 +622,18 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
                     noValidate
                   >
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block sm:col-span-1">
-                      <span className={labelClass}>Full name</span>
-                      <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required placeholder="Organiser name" />
-                    </label>
+                    <div className="sm:col-span-2">
+                      <CaptainNameFields
+                        firstName={firstName}
+                        surname={surname}
+                        onFirstNameChange={setFirstName}
+                        onSurnameChange={setSurname}
+                        labelClass={labelClass}
+                        inputClass={inputClass}
+                        idPrefix={`${formId}-course`}
+                        required
+                      />
+                    </div>
                     <label className="block sm:col-span-1">
                       <span className={labelClass}>Email</span>
                       <input
@@ -632,7 +646,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
                         placeholder="you@example.com"
                       />
                     </label>
-                    <label className="block sm:col-span-2">
+                    <label className="block sm:col-span-1">
                       <span className={labelClass}>Phone / WhatsApp</span>
                       <input
                         className={inputClass}

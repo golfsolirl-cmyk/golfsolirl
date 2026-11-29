@@ -33,7 +33,11 @@ import {
   useEnquirySpamGuardState
 } from '../../../components/enquiry-spam-guard-fields'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
-import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../../../lib/preferred-first-name'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import { MAX_ENQUIRY_PEOPLE } from '../data/form-people-options'
@@ -57,7 +61,8 @@ function buildMailtoFallback(body: Record<string, string>) {
  * as the homepage form.
  */
 export function TransportHeroEnquiryForm() {
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const [passengers, setPassengers] = useState(4)
@@ -173,13 +178,13 @@ export function TransportHeroEnquiryForm() {
     event.preventDefault()
     resetIdle()
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
     const from = collectionPoint.trim()
     const to = destination.trim()
 
-    if (!name || !mail || !phone || !from || !to) {
+    if (!firstName.trim() || !surname.trim() || !mail || !phone || !from || !to) {
       setErrorMessage(transportEnquiryFormCopy.validationRequired)
       setStatus('error')
       return
@@ -394,7 +399,7 @@ export function TransportHeroEnquiryForm() {
 
   const relaxCollectionMailto = asap || hideCollectionByAdmin
   const mailtoHref = buildMailtoFallback({
-    Name: fullName.trim(),
+    Name: joinPersonFullName(firstName, surname),
     Email: email.trim(),
     Phone: phoneWhatsApp.trim(),
     Passengers: String(passengers),
@@ -473,18 +478,16 @@ export function TransportHeroEnquiryForm() {
               </p>
             </header>
 
-            <label className="block min-w-0">
-              <span className={labelClass}>Name</span>
-              <input
-                name="fullName"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className={inputClass}
-                placeholder="Your name"
-                required
-              />
-            </label>
+            <CaptainNameFields
+              firstName={firstName}
+              surname={surname}
+              onFirstNameChange={setFirstName}
+              onSurnameChange={setSurname}
+              labelClass={labelClass}
+              inputClass={inputClass}
+              idPrefix="transport-hero"
+              required
+            />
 
             <label className="block min-w-0">
               <span className={labelClass}>Email</span>

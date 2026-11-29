@@ -1,4 +1,9 @@
-import { withPreferredFirstName } from './preferred-first-name'
+import {
+  captainAddress,
+  captainPossessive,
+  withPreferredFirstName
+} from './preferred-first-name'
+import type { ItineraryStepId } from './itinerary-builder/types'
 
 /** Homepage hero title. */
 export function homepageHeroTitle(firstName: string | null): string {
@@ -9,7 +14,17 @@ export function homepageHeroTitle(firstName: string | null): string {
   )
 }
 
-/** Homepage bundles teaser eyebrow. */
+/** Homepage bundles teaser lead (one personalised line — keep eyebrow brand-static). */
+export function homepageBundlesLead(firstName: string | null): string {
+  return withPreferredFirstName(
+    firstName,
+    (name) =>
+      `${name}, here’s the package and rounds at a glance — Value, Classic and Premium hotels on the full bundles page.`,
+    'Package and rounds at a glance. Value, Classic and Premium hotels on the full bundles page.'
+  )
+}
+
+/** @deprecated Prefer homepageBundlesLead — kept for call sites during cutover. */
 export function homepageBundlesEyebrow(firstName: string | null): string {
   return withPreferredFirstName(
     firstName,
@@ -47,7 +62,7 @@ export function transportEnquireTitle(firstName: string | null): string {
   )
 }
 
-/** Content-page hero titles for key marketing hubs. */
+/** Content-page hero titles for key marketing hubs (one personalised line). */
 export function contentPageHeroTitle(path: string, fallback: string, firstName: string | null): string {
   const normalised = path.replace(/\/+$/, '') || '/'
   if (normalised === '/golf-courses' || normalised.startsWith('/golf-courses/')) {
@@ -65,12 +80,14 @@ export function contentPageHeroTitle(path: string, fallback: string, firstName: 
   return fallback
 }
 
-export function enquiryFormTitle(fallback: string, firstName: string | null): string {
-  return withPreferredFirstName(firstName, (name) => `${fallback}, ${name}`, fallback)
+/** Form section titles stay brand-static; personalisation lives in hero / success / address lines. */
+export function enquiryFormTitle(fallback: string, _firstName: string | null): string {
+  return fallback
 }
 
 export function briefReceivedSuccessTitle(firstName: string | null): string {
-  return withPreferredFirstName(firstName, (name) => `Brief received, ${name}`, 'Brief received, Captain')
+  const who = captainAddress(firstName)
+  return `Brief received, ${who}`
 }
 
 export function briefReceivedSuccessBody(firstName: string | null, fallback: string): string {
@@ -79,4 +96,38 @@ export function briefReceivedSuccessBody(firstName: string | null, fallback: str
     (name) => `Thanks, ${name} — our Irish desk will reply with the next clear step for your squad’s trip.`,
     fallback
   )
+}
+
+/** Direct-address itinerary step titles (Captain → stored first name). */
+export function itineraryStepTitle(
+  stepId: ItineraryStepId,
+  fallbackTitle: string,
+  firstName: string | null
+): string {
+  const who = captainAddress(firstName)
+  if (stepId === 'trip') return `${who} — who’s in the squad?`
+  if (stepId === 'extras') return `Any extras, ${who}?`
+  if (stepId === 'details') return `${captainPossessive(firstName)} details`
+  return fallbackTitle
+}
+
+export function quoteDeskEyebrow(firstName: string | null, fallback = 'Captain’s quote desk'): string {
+  if (!firstName) return fallback
+  return `${captainPossessive(firstName)} quote desk`
+}
+
+export function transferDeskEyebrow(firstName: string | null, fallback = 'Captain’s transfer desk'): string {
+  if (!firstName) return fallback
+  return `${captainPossessive(firstName)} transfer desk`
+}
+
+export function weatherCardTitle(
+  firstName: string | null,
+  mode: 'typical' | 'forecast',
+  locationLabel: string
+): string {
+  const who = captainAddress(firstName)
+  return mode === 'typical'
+    ? `${who}, typical conditions for your week in ${locationLabel}`
+    : `${who}, here's the forecast for your week in ${locationLabel}`
 }

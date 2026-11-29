@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { m, useReducedMotion, AnimatePresence } from 'framer-motion'
 import {
-  CAPTAIN_HINTS,
+  captainHintMessage,
   readCaptainHintSeen,
   writeCaptainHintSeen,
   type CaptainHintFieldId
 } from '../lib/captain-field-hints'
+import { usePreferredFirstName } from '../hooks/use-preferred-first-name'
 import { cx } from '../lib/utils'
 
 const HINT_MS = 4000
@@ -40,12 +41,13 @@ type CaptainFieldHintProps = {
  */
 export function CaptainFieldHint({ fieldId, message, className, children }: CaptainFieldHintProps) {
   const reduceMotion = useReducedMotion()
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const reactId = useId()
   const tokenRef = useRef(`hint-${fieldId}-${reactId}`)
   const timerRef = useRef<number | null>(null)
   const [visible, setVisible] = useState(false)
   const [liveText, setLiveText] = useState('')
-  const text = message ?? CAPTAIN_HINTS[fieldId]
+  const text = message ?? captainHintMessage(fieldId, preferredFirstName)
 
   useEffect(() => {
     const onChange = () => {

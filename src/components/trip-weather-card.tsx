@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { usePreferredFirstName } from '../hooks/use-preferred-first-name'
+import { weatherCardTitle } from '../lib/preferred-first-name-copy'
 import {
   fetchTripWeather,
   formatTripWeatherDayLabel,
@@ -26,6 +28,7 @@ type TripWeatherCardProps = {
  * and Open-Meteo data loads; hides quietly on failure.
  */
 export function TripWeatherCard({ start, end, nights, area, className = '' }: TripWeatherCardProps) {
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const [payload, setPayload] = useState<TripWeatherPayload | null>(null)
   const [ready, setReady] = useState(false)
 
@@ -67,9 +70,11 @@ export function TripWeatherCard({ start, end, nights, area, className = '' }: Tr
   if (!stay || !ready || !payload) return null
 
   const isTypical = payload.mode === 'typical'
-  const title = isTypical
-    ? `Captain, typical conditions for your week in ${payload.locationLabel}`
-    : `Captain, here's the forecast for your week in ${payload.locationLabel}`
+  const title = weatherCardTitle(
+    preferredFirstName,
+    isTypical ? 'typical' : 'forecast',
+    payload.locationLabel
+  )
 
   return (
     <AnimatePresence>

@@ -1,8 +1,9 @@
 import { FormEvent, useState } from 'react'
 import { GeFormPrivacyNotice } from './ge-form-privacy-notice'
+import { CaptainNameFields } from './captain-name-fields'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
 import { PRIVACY_POLICY_PATH } from '../lib/cookie-consent'
-import { preferredFirstNamePrefill } from '../lib/preferred-first-name'
+import { joinPersonFullName, preferredFirstNamePrefill } from '../lib/preferred-first-name'
 
 const labelClass =
   'mb-1.5 block font-ge text-[0.88rem] font-bold uppercase tracking-[0.14em] text-ge-gray500 sm:text-[0.92rem]'
@@ -19,7 +20,8 @@ export function NewsletterSubscribeForm({
   readonly lead: string
 }) {
   const [email, setEmail] = useState('')
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -30,6 +32,11 @@ export function NewsletterSubscribeForm({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       setStatus('error')
       setMessage('Enter a valid email address.')
+      return
+    }
+    if (!firstName.trim() || !surname.trim()) {
+      setStatus('error')
+      setMessage('First name and surname are required.')
       return
     }
     if (!consent) {
@@ -46,7 +53,7 @@ export function NewsletterSubscribeForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: mail,
-          fullName: fullName.trim(),
+          fullName: joinPersonFullName(firstName, surname),
           consent: true,
           sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/newsletter'
         })
@@ -60,7 +67,8 @@ export function NewsletterSubscribeForm({
       setStatus('success')
       setMessage(data.message ?? 'You are subscribed.')
       setEmail('')
-      setFullName('')
+      setFirstName(preferredFirstNamePrefill())
+      setSurname('')
       setConsent(false)
     } catch {
       setStatus('error')
@@ -102,17 +110,17 @@ export function NewsletterSubscribeForm({
               aria-label="Email"
             />
           </label>
-          <label className="block">
-            <span className={labelClass}>Name (optional)</span>
-            <input
-              className={inputClass}
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              autoComplete="given-name"
-              placeholder="First name"
-              aria-label="Name, optional"
-            />
-          </label>
+          <CaptainNameFields
+            firstName={firstName}
+            surname={surname}
+            onFirstNameChange={setFirstName}
+            onSurnameChange={setSurname}
+            labelClass={labelClass}
+            inputClass={inputClass}
+            idPrefix="newsletter"
+            required
+            withHint={false}
+          />
           <label className="flex items-start gap-3 font-ge text-[1.02rem] leading-7 text-gs-dark">
             <input
               className="mt-1.5 h-5 w-5 shrink-0 accent-[#136047]"
