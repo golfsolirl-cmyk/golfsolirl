@@ -214,19 +214,6 @@ export function SmartTripQuoteForm({
       return
     }
 
-    if (services.golf_courses && !groupSize) {
-      showError('Select how many golfers.')
-      return
-    }
-    if (services.transfers && !passengers && !groupSize) {
-      showError('Select passengers for transfers.')
-      return
-    }
-    if (services.transfers && !destination.trim() && !hotelPreference.trim()) {
-      showError('Add a destination hotel or area for transfers.')
-      return
-    }
-
     if (travelDateFrom && travelDateTo) {
       const rangeErr = plannedTravelDatesErrorMessage(travelDateFrom, travelDateTo)
       if (rangeErr) {
@@ -252,6 +239,19 @@ export function SmartTripQuoteForm({
         showError(timeErr)
         return
       }
+    }
+
+    if (services.golf_courses && !groupSize) {
+      showError('Select how many golfers.')
+      return
+    }
+    if (services.transfers && !passengers && !groupSize) {
+      showError('Select passengers for transfers.')
+      return
+    }
+    if (services.transfers && !destination.trim() && !hotelPreference.trim()) {
+      showError('Add a destination hotel or area for transfers.')
+      return
     }
 
     const bookedMsg = assertDatesNotBooked(
@@ -534,22 +534,24 @@ export function SmartTripQuoteForm({
 
             {services.golf_courses ? (
               <>
-                <label className="block">
-                  <span className={labelClass}>Golfers</span>
-                  <select
-                    className={inputClass}
-                    required
-                    value={groupSize}
-                    onChange={(e) => setGroupSize(e.target.value)}
-                  >
-                    <option value="">Select golfers</option>
-                    {golferGroupSizeSelectOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <CaptainFieldHint fieldId="groupSize">
+                  <label className="block">
+                    <span className={labelClass}>Squad size (golfers)</span>
+                    <select
+                      className={inputClass}
+                      required
+                      value={groupSize}
+                      onChange={(e) => setGroupSize(e.target.value)}
+                    >
+                      <option value="">Select golfers</option>
+                      {golferGroupSizeSelectOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </CaptainFieldHint>
                 <label className="block">
                   <span className={labelClass}>Courses</span>
                   <input
@@ -637,38 +639,44 @@ export function SmartTripQuoteForm({
               </>
             ) : null}
 
-            <label className="block">
-              <span className={labelClass}>Name</span>
-              <input
-                className={inputClass}
-                autoComplete="name"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>Email</span>
-              <input
-                className={inputClass}
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>Mobile / WhatsApp</span>
-              <input
-                className={inputClass}
-                type="tel"
-                autoComplete="tel"
-                required
-                value={phoneWhatsApp}
-                onChange={(e) => setPhoneWhatsApp(e.target.value)}
-              />
-            </label>
+            <CaptainFieldHint fieldId="fullName">
+              <label className="block">
+                <span className={labelClass}>Captain’s name</span>
+                <input
+                  className={inputClass}
+                  autoComplete="name"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </label>
+            </CaptainFieldHint>
+            <CaptainFieldHint fieldId="email">
+              <label className="block">
+                <span className={labelClass}>Email</span>
+                <input
+                  className={inputClass}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+            </CaptainFieldHint>
+            <CaptainFieldHint fieldId="phone">
+              <label className="block">
+                <span className={labelClass}>Mobile / WhatsApp</span>
+                <input
+                  className={inputClass}
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  value={phoneWhatsApp}
+                  onChange={(e) => setPhoneWhatsApp(e.target.value)}
+                />
+              </label>
+            </CaptainFieldHint>
 
             <EnquirySpamGuardFields {...spamFieldsProps} />
 

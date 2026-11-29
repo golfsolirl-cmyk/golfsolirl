@@ -107,22 +107,23 @@ export function CaptainFieldHint({ fieldId, message, className, children }: Capt
       }}
     >
       {children}
-      <div className="pointer-events-none absolute left-0 right-0 top-full z-[5] mt-1.5 flex justify-start px-0.5">
+      {/* Sit above the field so overflow-x-hidden cards don’t clip the bubble, and we never cover submit. */}
+      <div className="pointer-events-none absolute bottom-[calc(100%-0.15rem)] left-0 right-0 z-[20] mb-1.5 flex justify-start px-0.5">
         <AnimatePresence>
           {visible ? (
             <m.div
               key="bubble"
               role="status"
               aria-live="polite"
-              initial={reduceMotion ? false : { opacity: 0, y: -4, scale: 0.98 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -2 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 2 }}
               transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
-              className="relative max-w-[min(18rem,calc(100vw-2.5rem))] rounded-2xl rounded-tl-md border border-[#d4a843]/55 bg-[#062016] px-3 py-2 shadow-[0_10px_28px_rgba(6,32,22,0.22)]"
+              className="relative max-w-[min(18rem,calc(100vw-2.5rem))] rounded-2xl rounded-bl-md border border-[#d4a843]/55 bg-[#062016] px-3 py-2 shadow-[0_10px_28px_rgba(6,32,22,0.22)]"
             >
               <span
                 aria-hidden
-                className="absolute -top-1.5 left-4 h-3 w-3 rotate-45 border-l border-t border-[#d4a843]/55 bg-[#062016]"
+                className="absolute -bottom-1.5 left-4 h-3 w-3 rotate-45 border-r border-b border-[#d4a843]/55 bg-[#062016]"
               />
               <p className="relative font-ge text-[0.78rem] font-semibold leading-snug text-[#f4dfa6]">
                 {text}
