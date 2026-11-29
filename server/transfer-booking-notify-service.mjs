@@ -125,7 +125,7 @@ export const handleTransferBookingNotify = async (env, meta = {}) => {
 
   const resend = new Resend(resendKey)
 
-  let subject = 'Golf Sol Ireland — transfer update'
+  let subject = 'Captain, transfer update'
   let heroTitle = 'Transfer update'
   let heroLead = ''
   let bodyHtml = ''
@@ -149,8 +149,8 @@ export const handleTransferBookingNotify = async (env, meta = {}) => {
     const spanishWaDigits = String(gsolEmailBrand.spanishPhoneTel || '').replace(/\D/g, '')
     const spanishWaHref = esc(`https://wa.me/${spanishWaDigits}`)
     const spanishSmsHref = esc(`sms:${gsolEmailBrand.spanishPhoneTel}`)
-    subject = 'Your Golf Sol transfer — driver allocated'
-    heroTitle = 'Your driver is confirmed'
+    subject = 'Captain, your Golf Sol transfer — driver allocated'
+    heroTitle = 'Your driver is confirmed, Captain'
     heroLead = `${dn} has been allocated for your transfer. Use the Spanish mobile below as your first point of contact when you land.`
     const viaClient = viaLabelsHtml(booking)
     const whenLine = esc(formatTransferWhen(booking))
@@ -179,17 +179,17 @@ export const handleTransferBookingNotify = async (env, meta = {}) => {
 </table>
 <p style="margin:0;font-family:${emailFonts.sans};font-size:14px;line-height:1.65;color:${gs.muted};"><strong>Irish operations (backup / 24/7):</strong> ${irishOpsDisplay} · <a href="tel:${irishOpsTel}" style="color:${gs.green};font-weight:700;text-decoration:none;">${irishOpsTel}</a></p>`
   } else if (event === 'driver_accepted') {
-    subject = 'Your driver is preparing'
+    subject = 'Captain, your driver is preparing'
     heroTitle = 'Driver accepted'
     heroLead = 'Your driver has accepted the job and will head to your pickup shortly.'
     bodyHtml = `<p style="margin:0;font-family:${emailFonts.sans};font-size:15px;line-height:1.7;color:${gs.text};">Open your <a href="${site}/dashboard" style="color:${gs.green};font-weight:800;text-decoration:none;">client dashboard</a> to follow live location once they share it.</p>`
   } else if (event === 'en_route') {
-    subject = 'Your driver is on the way'
+    subject = 'Captain, your driver is on the way'
     heroTitle = 'On the way'
     heroLead = 'Heads-up: your driver has started toward the pickup point.'
     bodyHtml = ''
   } else if (event === 'picked_up') {
-    subject = 'Pickup complete'
+    subject = 'Captain, pickup complete'
     heroTitle = 'You are on board'
     heroLead = 'Your driver has marked pickup complete. Enjoy the run.'
     bodyHtml = ''
@@ -201,13 +201,14 @@ export const handleTransferBookingNotify = async (env, meta = {}) => {
       .update({ review_token_hash: hashReviewToken(reviewToken, env) })
       .eq('id', bookingId)
     const reviewUrl = `${site}/rate-trip?bid=${encodeURIComponent(bookingId)}&t=${encodeURIComponent(reviewToken)}`
-    subject = 'How was your transfer?'
+    subject = 'Captain, how was your transfer?'
     heroTitle = 'Trip complete'
     heroLead = 'Thank you for travelling with Golf Sol Ireland. Rate your driver in one tap — it helps us showcase real Irish-owned service on the Sol.'
     bodyHtml = `<p style="margin:0 0 18px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.7;color:${gs.text};">We read every review. Optional public testimonial is approved by our team before it appears on the homepage.</p>
       <p style="margin:0;"><a href="${reviewUrl}" style="${ctaGold}">Rate this trip</a></p>`
   }
 
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml } = await import('./email-captain-theme.mjs')
   const htmlRaw = buildGsolTransactionalEmail({
     documentTitle: subject,
     preheader: heroLead.slice(0, 120),
@@ -215,7 +216,8 @@ export const handleTransferBookingNotify = async (env, meta = {}) => {
     heroTitle,
     heroLead,
     heroMetaHtml: `<div style="font-size:12px;line-height:1.65;color:rgba(255,255,255,0.88);">Irish line: ${esc(gsolEmailBrand.phoneDisplay)} · <a href="tel:${esc(gsolEmailBrand.phoneTel)}" style="color:#ffe7a3;font-weight:700;text-decoration:none;">${esc(gsolEmailBrand.phoneTel)}</a></div>`,
-    bodyHtml
+    bodyHtml: `${bodyHtml}${buildCaptainContactBlockHtml()}`,
+    ...captainEmailHeroOpts()
   })
   const html = finalizeGsolEmailHtml(htmlRaw)
 

@@ -654,22 +654,25 @@ const emailPayLink = async (env, row, checkoutUrl, pdf) => {
         },
         { amountCentsFallback: row.amount_cents }
       )
-  const subject = `Your Golf Sol invoice — ${row.reference_code}`
+  const subject = `Captain, your Golf Sol invoice — ${row.reference_code}`
   const dueRows = copy.rows
     .map(
       ([label, value]) =>
         `<tr><td style="padding:4px 12px 4px 0;color:#5a6b62;font-size:14px;">${escapeHtml(label)}</td><td style="padding:4px 0;font-weight:700;font-size:14px;">${escapeHtml(value)}</td></tr>`
     )
     .join('')
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml, buildCaptainChecklistHtml } = await import(
+    './email-captain-theme.mjs'
+  )
   const html = buildGsolTransactionalEmail({
     documentTitle: subject,
-    preheader: `${copy.headline}: ${copy.amountNowLabel} · ref ${row.reference_code}. PDF attached.`,
+    preheader: `Captain, ${copy.headline}: ${copy.amountNowLabel} · ref ${row.reference_code}. PDF attached.`,
     heroKicker: 'Golf Sol Ireland',
-    heroTitle: 'Your invoice is ready',
+    heroTitle: 'Captain, your invoice is ready',
     heroLead: `${copy.headline} · ${copy.amountNowLabel} · ${row.reference_code}`,
     heroMetaHtml: '',
     bodyHtml: [
-      paragraph(`Hello ${escapeHtml(first)},`),
+      paragraph(`Captain ${escapeHtml(first)},`),
       paragraph(`Your invoice for <strong>${escapeHtml(row.title || 'your Costa del Sol trip')}</strong> is attached as a PDF.`),
       paragraph(`<strong>${escapeHtml(copy.headline)}:</strong> ${escapeHtml(copy.amountNowLabel)}.`),
       paragraph(escapeHtml(copy.leadExtra)),
@@ -677,8 +680,18 @@ const emailPayLink = async (env, row, checkoutUrl, pdf) => {
       detailsBlock(row),
       row.summary ? paragraph(escapeHtml(row.summary)) : '',
       buttonRow([{ href: checkoutUrl, label: 'Open Monzo pay page', style: ctaGreen }]),
-      paragraph(`Transfer using reference <strong>${escapeHtml(row.reference_code)}</strong>. You can also review the trip in your dashboard: <a href="${escapeHtml(`${origin}/dashboard`)}" style="color:${gs.green};">${escapeHtml(`${origin}/dashboard`)}</a>.`)
-    ].join('')
+      paragraph(`Transfer using reference <strong>${escapeHtml(row.reference_code)}</strong>. You can also review the trip in your dashboard: <a href="${escapeHtml(`${origin}/dashboard`)}" style="color:${gs.green};">${escapeHtml(`${origin}/dashboard`)}</a>.`),
+      buildCaptainContactBlockHtml()
+    ].join(''),
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — this invoice",
+      steps: [
+        'Open the attached PDF for your records.',
+        'Pay with the Monzo details or the pay page.',
+        'Use the reference so we can match your payment.'
+      ]
+    }),
+    ...captainEmailHeroOpts()
   })
   await sendMail(env, { to: row.customer_email, subject, html, filename: pdf.filename, pdfBytes: pdf.bytes })
 }
@@ -699,16 +712,19 @@ const emailQuoteChoice = async (env, row, pdf) => {
         })
       )
     : null
-  const subject = `Your Golf Sol quote — ${row.reference_code}`
+  const subject = `Captain, your Golf Sol quote — ${row.reference_code}`
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml, buildCaptainChecklistHtml } = await import(
+    './email-captain-theme.mjs'
+  )
   const html = buildGsolTransactionalEmail({
     documentTitle: subject,
-    preheader: `${fmtEur(row.amount_cents)} for ${row.reference_code}. Accept or decline from this email. The quote PDF is attached.`,
+    preheader: `Captain, ${fmtEur(row.amount_cents)} for ${row.reference_code}. Accept or decline from this email. The quote PDF is attached.`,
     heroKicker: 'Golf Sol Ireland',
-    heroTitle: 'Your quote is ready',
+    heroTitle: 'Captain, your quote is ready',
     heroLead: `${fmtEur(row.amount_cents)} · ${row.reference_code}`,
     heroMetaHtml: '',
     bodyHtml: [
-      paragraph(`Hello ${escapeHtml(first)},`),
+      paragraph(`Captain ${escapeHtml(first)},`),
       paragraph(`Here is the quote for <strong>${escapeHtml(row.title || 'your Costa del Sol week')}</strong>. The PDF is attached.`),
       paragraph(`Quoted total: <strong>${escapeHtml(fmtEur(row.amount_cents))}</strong>.`),
       payHint ? paragraph(`After you accept: <strong>${escapeHtml(payHint)}</strong>.`) : '',
@@ -718,8 +734,18 @@ const emailQuoteChoice = async (env, row, pdf) => {
       buttonRow([
         { href: acceptHref, label: 'Accept quote', style: ctaGreen },
         { href: declineHref, label: 'Decline', style: declineButtonStyle }
-      ])
-    ].join('')
+      ]),
+      buildCaptainContactBlockHtml()
+    ].join(''),
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — this quote",
+      steps: [
+        'Open the PDF and walk the week with your group.',
+        'Accept to receive a secure pay link.',
+        'Or decline and we will reshape the week with you.'
+      ]
+    }),
+    ...captainEmailHeroOpts()
   })
   await sendMail(env, { to: row.customer_email, subject, html, filename: pdf.filename, pdfBytes: pdf.bytes })
 }
@@ -728,16 +754,19 @@ const emailWinBack = async (env, row, pdf) => {
   const first = row.customer_name.split(/\s+/)[0] || 'there'
   const holdText = `HOLD ${row.reference_code}`
   const whatsapp = `${gsolEmailBrand.whatsappHref}?text=${encodeURIComponent(`Hi Golf Sol — ${holdText}. Can we reshape this week?`)}`
-  const subject = `We kept ${row.reference_code} open for seven days`
+  const subject = `Captain, we kept ${row.reference_code} open for seven days`
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml, buildCaptainChecklistHtml } = await import(
+    './email-captain-theme.mjs'
+  )
   const html = buildGsolTransactionalEmail({
     documentTitle: subject,
-    preheader: `The quoted price stays open for seven days. Reply HOLD and we will reshape the week. Quote PDF attached.`,
+    preheader: `Captain, the quoted price stays open for seven days. Reply HOLD and we will reshape the week. Quote PDF attached.`,
     heroKicker: 'Golf Sol Ireland',
-    heroTitle: 'The morning tee sheet is still open',
+    heroTitle: 'Captain, the morning tee sheet is still open',
     heroLead: `Same price for seven days · ${row.reference_code}`,
     heroMetaHtml: '',
     bodyHtml: [
-      paragraph(`Hello ${escapeHtml(first)},`),
+      paragraph(`Captain ${escapeHtml(first)},`),
       paragraph('Declining is completely fine. Dates move, and a good golf week should feel easy.'),
       paragraph(
         `For the next seven days we will hold <strong>${escapeHtml(fmtEur(row.amount_cents))}</strong> on ${escapeHtml(row.reference_code)}, including the airport pickup. The quote PDF is attached, unchanged.`
@@ -749,8 +778,18 @@ const emailWinBack = async (env, row, pdf) => {
       paragraph(
         `Most groups who pause come back for a Tuesday-to-Saturday: three rounds, one hotel, one van. Reply <strong>${escapeHtml(holdText)}</strong> and we will send a pay link the same day.`
       ),
-      buttonRow([{ href: whatsapp, label: 'WhatsApp the desk', style: ctaGreen }])
-    ].join('')
+      buttonRow([{ href: whatsapp, label: 'WhatsApp the desk', style: ctaGreen }]),
+      buildCaptainContactBlockHtml()
+    ].join(''),
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — still on the tee sheet",
+      steps: [
+        'Keep the quote PDF handy for seven days.',
+        'Reply HOLD if you want us to reshape the week.',
+        'Or WhatsApp the desk when your group is ready.'
+      ]
+    }),
+    ...captainEmailHeroOpts()
   })
   await sendMail(env, { to: row.customer_email, subject, html, filename: pdf.filename, pdfBytes: pdf.bytes })
 }

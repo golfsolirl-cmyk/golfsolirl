@@ -18,6 +18,12 @@ import { buildBrandedEnquiryEmailHtml } from './branded-enquiry-email.mjs'
 import { buildBrandedPostEnquiryPortalInviteHtml } from './branded-post-enquiry-portal-invite-email.mjs'
 import { pastCustomersGalleryPlainText } from './email-past-customers-gallery.mjs'
 import { TRIP_TRACKER_STEPS } from '../shared/trip-tracker-steps.mjs'
+import {
+  buildCaptainChecklistHtml,
+  buildCaptainContactBlockHtml,
+  captainEmailHeroOpts,
+  captainSubjects
+} from './email-captain-theme.mjs'
 
 const site = () => getGsolSiteUrl().replace(/\/+$/, '')
 const wa = () => gsolEmailBrand.whatsappHref || 'https://wa.me/353866006202'
@@ -79,8 +85,8 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       return {
         id,
         label: 'Enquiry confirmation (client)',
-        subject: `Your Golf Sol Ireland enquiry confirmation (${sampleEnquiryPayload.enquiryId})`,
-        preheader: 'We received your Costa del Sol trip details.',
+        subject: captainSubjects.enquiryConfirmation(sampleEnquiryPayload.enquiryId),
+        preheader: 'Captain, your Costa del Sol week is on the tee sheet.',
         html,
         text: htmlToText(html)
       }
@@ -105,10 +111,10 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       const headline = String(overrides.paymentRequestHeadline || 'Amount due now')
       const html = finalizeGsolEmailHtml(
         buildLeanTransactionalEmailHtml({
-          documentTitle: 'Payment request',
-          preheader: `${headline}: ${amountNow} · ref ${pay.paymentReference}.`,
+          documentTitle: captainSubjects.paymentRequest(pay.paymentReference),
+          preheader: `Captain, ${headline}: ${amountNow} · ref ${pay.paymentReference}.`,
           kicker: `Payment request · ${pay.paymentReference}`,
-          title: 'Here is how to pay for your trip',
+          title: 'Captain, here is how to pay for your week',
           lead: `${headline}: ${amountNow}. Transfer from any Irish or EU bank. Use the reference so we can match your payment. All payments are handled in Ireland.`,
           rows: [
             ['Item', String(overrides.item || 'Costa del Sol golf trip')],
@@ -118,17 +124,27 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
           payment: pay,
           cta: { href: String(overrides.payUrl || `${site()}/portal`), label: 'Open your pay page' },
           bodyHtml: signOffHtml(),
-          footerHtml: irelandFooter(`Payment request ref ${escapeHtml(pay.paymentReference)}.`)
+          checklistHtml: buildCaptainChecklistHtml({
+            title: "Captain's checklist — how to pay",
+            steps: [
+              'Use the payment reference so we can match your transfer.',
+              'Pay by bank transfer with the Monzo details below.',
+              'Or open your pay page from the trip desk.'
+            ]
+          }),
+          contactHtml: buildCaptainContactBlockHtml(),
+          footerHtml: irelandFooter(`Payment request ref ${escapeHtml(pay.paymentReference)}.`),
+          ...captainEmailHeroOpts()
         })
       )
       return {
         id,
         label: 'Payment request (Monzo)',
-        subject: `Golf Sol Ireland — payment details (${pay.paymentReference})`,
+        subject: captainSubjects.paymentRequest(pay.paymentReference),
         preheader: `${headline}: ${amountNow} · ref ${pay.paymentReference}`,
         html,
         text: [
-          `Payment request ${pay.paymentReference}`,
+          `Captain, payment request ${pay.paymentReference}`,
           `${headline}: ${amountNow}`,
           `Account: ${pay.accountName}`,
           `IBAN: ${pay.ibanDisplay}`,
@@ -148,10 +164,10 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       const ref = String(overrides.reference || 'GSOL-SAMPLE-7K2M')
       const html = finalizeGsolEmailHtml(
         buildLeanTransactionalEmailHtml({
-          documentTitle: 'Payment received',
-          preheader: `Thanks — we received ${amount}.`,
+          documentTitle: captainSubjects.paymentReceipt(ref),
+          preheader: `Captain, thank you — we received ${amount}.`,
           kicker: `Receipt · paid · ${ref}`,
-          title: 'Thanks for your payment',
+          title: 'Captain, thank you for your payment',
           lead: 'Here is your receipt for your records. No action needed.',
           rows: [
             ['Amount paid', amount],
@@ -161,14 +177,16 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
           ],
           cta: { href: `${site()}/portal`, label: 'Open your trip desk' },
           bodyHtml: signOffHtml(),
-          footerHtml: irelandFooter(`Receipt ${escapeHtml(ref)}.`)
+          contactHtml: buildCaptainContactBlockHtml(),
+          footerHtml: irelandFooter(`Receipt ${escapeHtml(ref)}.`),
+          ...captainEmailHeroOpts()
         })
       )
       return {
         id,
         label: 'Payment received receipt',
-        subject: `Golf Sol Ireland — payment received (${ref})`,
-        preheader: `Thanks — we received ${amount}.`,
+        subject: captainSubjects.paymentReceipt(ref),
+        preheader: `Captain, thank you — we received ${amount}.`,
         html,
         text: htmlToText(html)
       }
@@ -187,8 +205,8 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       return {
         id,
         label: 'Portal access link',
-        subject: 'Your Golf Sol trip desk is open — GSOL-SAMPLE-7K2M',
-        preheader: 'Your private trip desk link is ready.',
+        subject: captainSubjects.portalInvite('GSOL-SAMPLE-7K2M'),
+        preheader: 'Captain, your private trip desk link is ready.',
         html: finalizeGsolEmailHtml(html),
         text: htmlToText(html)
       }
@@ -211,21 +229,23 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       const html = finalizeGsolEmailHtml(
         buildLeanTransactionalEmailHtml({
           documentTitle: 'Trip update',
-          preheader: `${step.label}: ${statusLabel} · ${done} of ${total} steps`,
+          preheader: `Captain, ${step.label}: ${statusLabel} · ${done} of ${total} steps`,
           kicker: `Trip update · ${done}/${total} (${pct}%)`,
-          title: `${step.label} — ${statusLabel.toLowerCase()}`,
-          lead: `Hi Aoife, a quick update on your Costa del Sol trip. ${step.label} is now marked ${statusLabel.toLowerCase()}.`,
+          title: `Captain, ${step.label} — ${statusLabel.toLowerCase()}`,
+          lead: `Captain Aoife, a quick update on your Costa del Sol trip. ${step.label} is now marked ${statusLabel.toLowerCase()}.`,
           rows: progressRows.slice(0, 6),
           bodyHtml: `${leanAnswerTableHtml(progressRows.slice(6))}
             <div style="margin-top:20px;">${leanEmailButtonHtml({ href: `${site()}/portal`, label: 'Open your trip desk' })}</div>
             ${signOffHtml()}`,
-          footerHtml: irelandFooter('Trip tracker update from Golf Sol Ireland.')
+          contactHtml: buildCaptainContactBlockHtml(),
+          footerHtml: irelandFooter('Trip tracker update from Golf Sol Ireland.'),
+          ...captainEmailHeroOpts()
         })
       )
       return {
         id,
         label: 'Trip tracker step update',
-        subject: `Golf Sol Ireland — ${step.label} (${statusLabel})`,
+        subject: `Captain, ${step.label} (${statusLabel})`,
         preheader: `${step.label}: ${statusLabel}`,
         html,
         text: htmlToText(html)
@@ -235,10 +255,10 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       const ref = String(overrides.reference || 'GS-INV-1001')
       const html = finalizeGsolEmailHtml(
         buildLeanTransactionalEmailHtml({
-          documentTitle: 'Invoice',
-          preheader: `Invoice ${ref} from Golf Sol Ireland.`,
+          documentTitle: captainSubjects.invoiceReady(ref),
+          preheader: `Captain, invoice ${ref} from Golf Sol Ireland.`,
           kicker: `Invoice · ${ref}`,
-          title: 'Your invoice is ready',
+          title: 'Captain, your invoice is ready',
           lead: 'A copy is attached (or available in your trip desk). All payments handled in Ireland.',
           rows: [
             ['Invoice', ref],
@@ -249,13 +269,15 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
           payment: overrides.includePayment === false ? null : samplePayment,
           cta: { href: `${site()}/portal`, label: 'View in trip desk' },
           bodyHtml: signOffHtml(),
-          footerHtml: irelandFooter(`Invoice ${escapeHtml(ref)}.`)
+          contactHtml: buildCaptainContactBlockHtml(),
+          footerHtml: irelandFooter(`Invoice ${escapeHtml(ref)}.`),
+          ...captainEmailHeroOpts()
         })
       )
       return {
         id,
         label: 'Invoice / receipt',
-        subject: `Golf Sol Ireland — invoice ${ref}`,
+        subject: captainSubjects.invoiceReady(ref),
         preheader: `Invoice ${ref}`,
         html,
         text: htmlToText(html)
@@ -278,14 +300,14 @@ function buildOffer(service, label, overrides) {
   const html = finalizeGsolEmailHtml(
     buildLeanTransactionalEmailHtml({
       documentTitle: `${label} offer`,
-      preheader: `A ${label.toLowerCase()} option for your trip (${ref}).`,
+      preheader: `Captain, a ${label.toLowerCase()} option for your trip (${ref}).`,
       kicker: `Quote · ${label} · ${ref}`,
-      title: `${first}, here is your ${label.toLowerCase()} option`,
+      title: `Captain ${first}, here is your ${label.toLowerCase()} option`,
       lead: 'Reply to this email or open your trip desk to confirm. Nothing is booked until you say so.',
       rows: [
         ['Service', label],
         ['Reference', ref],
-        ['Notes', String(overrides.notes || 'Irish team quote — clear prices, no surprises.')]
+        ['Notes', String(overrides.notes || 'Irish desk quote — clear next steps, no surprises.')]
       ],
       cta: { href: String(overrides.portalUrl || `${site()}/portal`), label: 'Open your trip desk' },
       bodyHtml: `${leanEmailButtonHtml({
@@ -294,13 +316,23 @@ function buildOffer(service, label, overrides) {
         bg: lean.ink,
         color: lean.white
       })}${signOffHtml()}`,
-      footerHtml: irelandFooter(`Offer email for ${escapeHtml(label)}.`)
+      checklistHtml: buildCaptainChecklistHtml({
+        title: "Captain's checklist — this quote",
+        steps: [
+          'Review the option against your week.',
+          'Reply or open the trip desk to confirm.',
+          'Nothing is booked until you say so.'
+        ]
+      }),
+      contactHtml: buildCaptainContactBlockHtml(),
+      footerHtml: irelandFooter(`Offer email for ${escapeHtml(label)}.`),
+      ...captainEmailHeroOpts()
     })
   )
   return {
     id: `offer-${service === 'golf_courses' ? 'golf' : service}`,
     label: `Quote / offer — ${label}`,
-    subject: `Golf Sol Ireland — ${label} quote (${ref})`,
+    subject: `Captain, ${label} quote (${ref})`,
     preheader: `${label} option for your trip`,
     html,
     text: htmlToText(html)

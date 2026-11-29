@@ -115,26 +115,29 @@ const emailCancellation = async (env, row) => {
     attempt >= 2
       ? 'This was the second time the booking was left unpaid, so it is now closed. There is no further option to reopen it.'
       : 'You can reopen it once from your client dashboard. Pay the deposit or the full amount within 3 days. If it is cancelled again, it stays closed.'
-  const subject = 'Your Golf Sol booking has been cancelled'
+  const subject = 'Captain, your Golf Sol booking has been cancelled'
   const pdf = await noticePdf(
     row,
     'Booking cancelled',
     `Cancelled because neither a deposit nor the full amount was received within ${UNPAID_HOLD_DAYS} days. ${again}`
   )
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml } = await import('./email-captain-theme.mjs')
   const html = buildGsolTransactionalEmail({
     documentTitle: subject,
-    preheader: `Your booking for ${route} is cancelled. ${attempt >= 2 ? 'It cannot be reopened.' : 'You can reopen it once from your dashboard.'}`,
+    preheader: `Captain, your booking for ${route} is cancelled. ${attempt >= 2 ? 'It cannot be reopened.' : 'You can reopen it once from your dashboard.'}`,
     heroKicker: 'Golf Sol Ireland',
-    heroTitle: 'This booking is cancelled',
+    heroTitle: 'This booking is cancelled, Captain',
     heroLead: route,
     heroMetaHtml: '',
     bodyHtml: [
-      paragraph(`Hello ${escapeHtml(first)},`),
+      paragraph(`Captain ${escapeHtml(first)},`),
       paragraph(
         `We did not receive a deposit or the full payment within ${UNPAID_HOLD_DAYS} days, so <strong>${escapeHtml(route)}</strong> is cancelled. The note is attached as a PDF.`
       ),
-      paragraph(escapeHtml(again))
-    ].join('')
+      paragraph(escapeHtml(again)),
+      buildCaptainContactBlockHtml()
+    ].join(''),
+    ...captainEmailHeroOpts()
   })
   return sendNotice(env, {
     to: String(row.client_email || '').trim(),
@@ -279,21 +282,24 @@ export const handleTransferRebook = async (body, env = process.env, meta = {}) =
     'Booking reopened',
     `Reopened once. Pay the deposit or the full amount within ${UNPAID_HOLD_DAYS} days. If it is cancelled again, it stays closed.`
   )
-  const subject = 'Your Golf Sol booking is open again'
+  const subject = 'Captain, your Golf Sol booking is open again'
+  const { captainEmailHeroOpts, buildCaptainContactBlockHtml } = await import('./email-captain-theme.mjs')
   const html = buildGsolTransactionalEmail({
     documentTitle: subject,
-    preheader: `Pay within ${UNPAID_HOLD_DAYS} days. This is the last time this booking can be reopened.`,
+    preheader: `Captain, pay within ${UNPAID_HOLD_DAYS} days. This is the last time this booking can be reopened.`,
     heroKicker: 'Golf Sol Ireland',
-    heroTitle: 'Your booking is open again',
+    heroTitle: 'Your booking is open again, Captain',
     heroLead: route,
     heroMetaHtml: '',
     bodyHtml: [
-      paragraph(`Hello ${escapeHtml(first)},`),
+      paragraph(`Captain ${escapeHtml(first)},`),
       paragraph(
         `<strong>${escapeHtml(route)}</strong> is back on your dashboard. Pay the deposit or the full amount within ${UNPAID_HOLD_DAYS} days. The note is attached as a PDF.`
       ),
-      paragraph('This is the last reopen. If it is cancelled again for non-payment, it stays closed.')
-    ].join('')
+      paragraph('This is the last reopen. If it is cancelled again for non-payment, it stays closed.'),
+      buildCaptainContactBlockHtml()
+    ].join(''),
+    ...captainEmailHeroOpts()
   })
   await sendNotice(env, { to: updated.client_email, subject, html, filename: pdf.filename, pdfBytes: pdf.bytes })
 

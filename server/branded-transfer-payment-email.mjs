@@ -1,6 +1,12 @@
 import { ctaGold, ctaGreen, emailFonts, gs, phoneIrelandDisplay, phoneIrelandHref } from './branded-email-shell.mjs'
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml, getGsolSiteUrl } from './email-layout.mjs'
 import { depositAmountEur, isTransferFullUpfront, normalizedDepositPercent } from './transfer-payment-amounts.mjs'
+import {
+  buildCaptainChecklistHtml,
+  buildCaptainContactBlockHtml,
+  captainEmailHeroOpts,
+  captainSubjects
+} from './email-captain-theme.mjs'
 
 const esc = (s) =>
   String(s ?? '')
@@ -76,15 +82,16 @@ export const buildTransferDepositThankYouEmail = (booking, depositPercent, amoun
   const site = getGsolSiteUrl()
   const route = `${esc(booking.pickup_label)} → ${esc(booking.dropoff_label)}`
   const paidTxt = amounts.amountPaidEur != null ? fmtEur(amounts.amountPaidEur) : `${depositPercent}% deposit`
-  const subject = `Golf Sol Ireland — deposit received (${paidTxt})`
-  const heroTitle = 'Deposit received'
+  const subject = captainSubjects.transferDepositThanks(paidTxt)
+  const heroTitle = 'Deposit received, Captain'
   const heroLead = `We have marked your payment as a deposit (${paidTxt}) for your Costa del Sol trip. Your route: ${route}.`
   const bodyHtml = `${refLineHtml(booking)}
     ${invoiceNoteHtml('Deposit received')}
     ${tripRowsHtml(amounts.tripRows)}
     ${amountSummaryHtml({ ...amounts, labelPaid: 'Deposit received' })}
     <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};">The balance is still due. You will get a separate note with a link to pay it from your dashboard.</p>
-    <p style="margin:0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>`
+    <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
+    ${buildCaptainContactBlockHtml()}`
 
   const htmlRaw = buildGsolTransactionalEmail({
     documentTitle: subject,
@@ -93,7 +100,16 @@ export const buildTransferDepositThankYouEmail = (booking, depositPercent, amoun
     heroTitle,
     heroLead,
     heroMetaHtml: `<div style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.82);">Costa del Sol transfers · Irish-owned</div>`,
-    bodyHtml
+    bodyHtml,
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — balance still open",
+      steps: [
+        'Keep this deposit confirmation for your records.',
+        'Watch for a separate note with the balance pay link.',
+        'Settle the balance from your trip desk when ready.'
+      ]
+    }),
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }
@@ -106,18 +122,18 @@ export const buildTransferFullPaymentThankYouEmail = (booking, amounts = {}) => 
   const site = getGsolSiteUrl()
   const route = `${esc(booking.pickup_label)} → ${esc(booking.dropoff_label)}`
   const paidTxt = amounts.amountPaidEur != null ? fmtEur(amounts.amountPaidEur) : 'your payment'
-  const subject =
-    amounts.amountPaidEur != null
-      ? `Golf Sol Ireland — paid in full (${paidTxt})`
-      : 'Golf Sol Ireland — your trip is paid in full'
-  const heroTitle = 'Paid in full'
+  const subject = captainSubjects.transferPaidFull(
+    amounts.amountPaidEur != null ? paidTxt : null
+  )
+  const heroTitle = 'Paid in full, Captain'
   const heroLead = `Thank you — we have marked your trip paid in full (${paidTxt}). Your route: ${route}.`
   const bodyHtml = `${refLineHtml(booking)}
     ${invoiceNoteHtml('Paid in full')}
     ${tripRowsHtml(amounts.tripRows)}
     ${amountSummaryHtml({ ...amounts, balanceEur: 0, labelPaid: 'Amount received' })}
     <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};">Nothing further is due on this total. We will confirm pick-up details closer to travel.</p>
-    <p style="margin:0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>`
+    <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
+    ${buildCaptainContactBlockHtml()}`
 
   const htmlRaw = buildGsolTransactionalEmail({
     documentTitle: subject,
@@ -126,7 +142,16 @@ export const buildTransferFullPaymentThankYouEmail = (booking, amounts = {}) => 
     heroTitle,
     heroLead,
     heroMetaHtml: `<div style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.82);">Costa del Sol · premium golf transport</div>`,
-    bodyHtml
+    bodyHtml,
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — you are clear",
+      steps: [
+        'Keep this confirmation for your records.',
+        'We will confirm pick-up details closer to travel.',
+        'Open your trip desk anytime for the live plan.'
+      ]
+    }),
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }
@@ -147,8 +172,8 @@ export const buildTransferBalancePayNowEmail = (booking, depositPercent, amounts
       : `the remaining ${Math.max(1, 100 - depositPercent)}%`
   const ref = bookingPaymentReference(booking)
   const payHref = `${site}/dashboard`
-  const subject = `Golf Sol Ireland — please pay your balance (${balanceTxt})`
-  const title = 'Balance due'
+  const subject = captainSubjects.balanceDue(balanceTxt)
+  const title = 'Balance due, Captain'
   const lead = `Your deposit for (${route}) is on file. Please pay the outstanding balance of ${balanceTxt} by bank transfer using the reference below, or from your trip desk.`
 
   const rows = []
@@ -166,7 +191,17 @@ export const buildTransferBalancePayNowEmail = (booking, depositPercent, amounts
     lead,
     rows,
     payment,
-    cta: { href: payHref, label: 'Pay balance on trip desk' }
+    cta: { href: payHref, label: 'Pay balance on trip desk' },
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — settle the balance",
+      steps: [
+        'Use the payment reference so we can match your transfer.',
+        'Pay by bank transfer or from your trip desk.',
+        'We confirm once the balance lands.'
+      ]
+    }),
+    contactHtml: buildCaptainContactBlockHtml(),
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }
@@ -179,8 +214,8 @@ export const buildPortalInvoicePaidThankYouEmail = (detail) => {
   const site = getGsolSiteUrl()
   const ref = detail.enquiryReferenceId?.trim()
   const amountTxt = fmtEur(detail.amountPaidEur)
-  const subject = `Golf Sol Ireland — payment received (${amountTxt})`
-  const heroTitle = 'Thank you — your trip payment is confirmed'
+  const subject = captainSubjects.paymentReceipt(ref || amountTxt)
+  const heroTitle = 'Payment confirmed, Captain'
   const heroLead = ref
     ? `We have received ${amountTxt} for trip reference ${ref}. Your client dashboard and trip pass are updated.`
     : `We have received ${amountTxt} for your Golf Sol Ireland trip. Your client dashboard is updated.`
@@ -193,7 +228,7 @@ export const buildPortalInvoicePaidThankYouEmail = (detail) => {
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
       <tr><td style="padding:0;"><a href="${site}/dashboard" style="${ctaGold}">Open your dashboard</a></td></tr>
     </table>
-    <p style="margin:0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};">Questions? <a href="${phoneIrelandHref}" style="color:${gs.green};font-weight:600;">${phoneIrelandDisplay}</a></p>`
+    ${buildCaptainContactBlockHtml()}`
 
   const htmlRaw = buildGsolTransactionalEmail({
     documentTitle: subject,
@@ -202,7 +237,8 @@ export const buildPortalInvoicePaidThankYouEmail = (detail) => {
     heroTitle,
     heroLead,
     heroMetaHtml: `<div style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.82);">Payment confirmation · Costa del Sol</div>`,
-    bodyHtml
+    bodyHtml,
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }
@@ -233,10 +269,8 @@ export const buildTransferPaymentRequestEmail = (booking, payment = null) => {
   const totalTxt = hasPrice ? fmtEur(rawPrice) : null
   const ref = bookingPaymentReference(booking)
   const payHref = `${site}/dashboard`
-  const subject = fullUpfront
-    ? 'Golf Sol Ireland — your transfer is ready to pay'
-    : `Golf Sol Ireland — ${pct}% deposit for your transfer`
-  const title = fullUpfront ? 'Your transfer is ready to pay' : `${pct}% deposit is ready`
+  const subject = captainSubjects.transferPaymentReady(fullUpfront, pct)
+  const title = fullUpfront ? 'Your transfer is ready to pay, Captain' : `${pct}% deposit is ready, Captain`
   const lead = hasPrice
     ? fullUpfront
       ? `Please pay ${dueTxt} for your transfer (${route}). Use the bank details below, or pay from your trip desk.`
@@ -258,7 +292,17 @@ export const buildTransferPaymentRequestEmail = (booking, payment = null) => {
     rows,
     payment,
     cta: { href: payHref, label: fullUpfront ? 'Open trip desk' : 'Pay deposit on trip desk' },
-    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;">Prefer card? Sign in with this email and use <strong>${fullUpfront ? 'Pay now' : 'Pay deposit'}</strong> on your dashboard.</p>`
+    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;">Prefer card? Sign in with this email and use <strong>${fullUpfront ? 'Pay now' : 'Pay deposit'}</strong> on your dashboard.</p>`,
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — how to pay",
+      steps: [
+        'Use the payment reference so we can match your transfer.',
+        'Pay by bank transfer (details below) or from your trip desk.',
+        'We email confirmation once payment lands.'
+      ]
+    }),
+    contactHtml: buildCaptainContactBlockHtml(),
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw), dueNowEur: dueNow, paymentReference: ref }
 }
@@ -273,8 +317,8 @@ export const buildTransferBalanceReminderEmail = (booking, depositPercent, payme
   const route = `${booking.pickup_label} → ${booking.dropoff_label}`
   const remainder = Math.max(1, 100 - depositPercent)
   const ref = bookingPaymentReference(booking)
-  const subject = 'Golf Sol Ireland — action needed: transfer balance before pickup'
-  const title = 'Balance due — please pay to keep your booking'
+  const subject = 'Captain, action needed: transfer balance before pickup'
+  const title = 'Balance due, Captain — please pay to keep your booking'
   const lead = `Your ${depositPercent}% deposit for (${route}) is on file. The remaining ${remainder}% is now due (48 hours before pickup). Pay by bank transfer using the reference below, or from your trip desk.`
 
   const rows = []
@@ -291,7 +335,17 @@ export const buildTransferBalanceReminderEmail = (booking, depositPercent, payme
     rows,
     payment,
     cta: { href: `${site}/dashboard`, label: 'Pay balance on trip desk' },
-    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;"><strong>Important:</strong> if the balance is not received by the due time, we may treat the booking as cancelled and the deposit may be forfeited under our payment terms.</p>`
+    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;"><strong>Important:</strong> if the balance is not received by the due time, we may treat the booking as cancelled and the deposit may be forfeited under our payment terms.</p>`,
+    checklistHtml: buildCaptainChecklistHtml({
+      title: "Captain's checklist — before pickup",
+      steps: [
+        'Pay the remaining balance with the reference below.',
+        'Or settle from your trip desk in one tap.',
+        'We confirm once funds land so pickup stays locked.'
+      ]
+    }),
+    contactHtml: buildCaptainContactBlockHtml(),
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }
@@ -317,9 +371,10 @@ export const buildTransferRefundEmail = (booking, detail) => {
   }).format(detail.cumulativeEur)
   const subject =
     detail.refundKind === 'full'
-      ? 'Golf Sol Ireland — refund processed for your transfer'
-      : 'Golf Sol Ireland — partial refund processed for your transfer'
-  const heroTitle = detail.refundKind === 'full' ? 'Refund completed' : 'Partial refund completed'
+      ? 'Captain, refund processed for your transfer'
+      : 'Captain, partial refund processed for your transfer'
+  const heroTitle =
+    detail.refundKind === 'full' ? 'Refund completed, Captain' : 'Partial refund completed, Captain'
   const heroLead =
     detail.refundKind === 'full'
       ? `We have processed a full card refund for your Costa transfer (${route}). Amount refunded this step: ${amt}.`
@@ -336,7 +391,8 @@ export const buildTransferRefundEmail = (booking, detail) => {
     heroTitle,
     heroLead,
     heroMetaHtml: `<div style="font-size:12px;line-height:1.6;color:rgba(255,255,255,0.82);">Transfers desk · refunds</div>`,
-    bodyHtml
+    bodyHtml: `${bodyHtml}${buildCaptainContactBlockHtml()}`,
+    ...captainEmailHeroOpts()
   })
   return { subject, html: finalizeGsolEmailHtml(htmlRaw) }
 }

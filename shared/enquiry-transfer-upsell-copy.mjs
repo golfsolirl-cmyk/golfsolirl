@@ -11,14 +11,14 @@ export const enquiryTransferUpsellFirstName = (fullName) => {
 }
 
 export const defaultTransferUpsellSubject = (referenceId) =>
-  `Airport & hotel transfers — ${String(referenceId ?? '').trim() || 'your Costa del Sol trip'}`
+  `Captain, airport & hotel transfers — ${String(referenceId ?? '').trim() || 'your Costa del Sol trip'}`
 
 export const defaultTransferUpsellBodyPlain = ({ first, referenceId, portalUrl }) => {
   const ref = String(referenceId ?? '').trim()
   return [
-    `Hello ${first},`,
+    `Captain ${first},`,
     '',
-    'Many guests add private airport and hotel transfers so their Costa del Sol golf trip runs smoothly from landing at Málaga (AGP).',
+    'Many captains add private airport and hotel transfers so their Costa del Sol golf trip runs smoothly from landing at Málaga (AGP).',
     '',
     'We handle Málaga Airport ↔ hotel ↔ golf course with one Irish-owned team — meet-and-greet, luggage space for golf bags, and timing that fits your tee sheet.',
     '',
@@ -27,7 +27,7 @@ export const defaultTransferUpsellBodyPlain = ({ first, referenceId, portalUrl }
     'If you would like a transfer quote added to your trip, reply to this email or open your trip desk:',
     portalUrl,
     '',
-    'Best regards,',
+    'Talk soon,',
     'Golf Sol Ireland'
   ]
     .filter((line) => line !== '')
@@ -36,8 +36,8 @@ export const defaultTransferUpsellBodyPlain = ({ first, referenceId, portalUrl }
 
 export const defaultServiceOfferSubject = (service, referenceId) => {
   const ref = String(referenceId ?? '').trim() || 'your Costa del Sol trip'
-  if (service === 'accommodation') return `Accommodation options — ${ref}`
-  if (service === 'golf_courses') return `Golf course options — ${ref}`
+  if (service === 'accommodation') return `Captain, accommodation options — ${ref}`
+  if (service === 'golf_courses') return `Captain, golf course options — ${ref}`
   return defaultTransferUpsellSubject(referenceId)
 }
 
@@ -45,7 +45,7 @@ export const defaultServiceOfferBodyPlain = ({ service, first, referenceId, port
   if (service === 'accommodation') {
     const ref = String(referenceId ?? '').trim()
     return [
-      `Hello ${first},`,
+      `Captain ${first},`,
       '',
       'Would you like us to add accommodation to your Costa del Sol golf trip?',
       '',
@@ -56,7 +56,7 @@ export const defaultServiceOfferBodyPlain = ({ service, first, referenceId, port
       'Reply to this email or open your trip desk:',
       portalUrl,
       '',
-      'Best regards,',
+      'Talk soon,',
       'Golf Sol Ireland'
     ]
       .filter((line) => line !== '')
@@ -65,7 +65,7 @@ export const defaultServiceOfferBodyPlain = ({ service, first, referenceId, port
   if (service === 'golf_courses') {
     const ref = String(referenceId ?? '').trim()
     return [
-      `Hello ${first},`,
+      `Captain ${first},`,
       '',
       'Would you like us to add golf courses / tee times to your trip?',
       '',
@@ -76,7 +76,7 @@ export const defaultServiceOfferBodyPlain = ({ service, first, referenceId, port
       'Reply to this email or open your trip desk:',
       portalUrl,
       '',
-      'Best regards,',
+      'Talk soon,',
       'Golf Sol Ireland'
     ]
       .filter((line) => line !== '')

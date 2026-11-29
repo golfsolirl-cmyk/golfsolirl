@@ -69,6 +69,7 @@ export const adaptTransactionalEmailHtmlForBrowserPreview = (html, requestOrigin
   if (productionSite !== base) {
     out = out.replaceAll(productionSite, base)
   }
+  out = out.replaceAll('https://www.golfsolirl.com', base)
   out = out.replaceAll('https://golfsolirl.com', base)
   out = out.replaceAll(`src="cid:gsol-brand-lockup-email"`, `src="${logoSrc}"`)
   out = out.replaceAll(`src="cid:gsol-shamrock-inline"`, `src="${transparentPixelDataUri}"`)
@@ -99,6 +100,11 @@ export const adaptTransactionalEmailHtmlForBrowserPreview = (html, requestOrigin
  *   payment?: object | null
  *   footerHtml?: string
  *   includePastCustomersGallery?: boolean
+ *   logoUrl?: string
+ *   heroImageUrl?: string
+ *   heroImageAlt?: string
+ *   checklistHtml?: string
+ *   contactHtml?: string
  * }} opts
  */
 export const buildGsolTransactionalEmail = (opts = {}) => {
@@ -123,6 +129,11 @@ export const buildGsolTransactionalEmail = (opts = {}) => {
     cta: opts.cta,
     payment: opts.payment,
     footerHtml: opts.footerHtml,
-    includePastCustomersGallery: opts.includePastCustomersGallery
+    includePastCustomersGallery: opts.includePastCustomersGallery,
+    logoUrl: opts.logoUrl,
+    heroImageUrl: opts.heroImageUrl,
+    heroImageAlt: opts.heroImageAlt,
+    checklistHtml: opts.checklistHtml,
+    contactHtml: opts.contactHtml
   })
 }

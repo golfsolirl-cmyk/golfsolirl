@@ -1,5 +1,7 @@
 /**
  * Enquiry confirmation (customer) and owner notification — lean TOW-style shell.
+ * Customer variant uses the golf captain theme (hero, checklist, official contact).
+ * Admin variant stays operational and skips customer chrome extras.
  */
 import {
   extractItineraryDayRows,
@@ -13,6 +15,14 @@ import {
   leanAnswerTableHtml,
   leanEmailButtonHtml
 } from './email-layout.mjs'
+import {
+  buildCaptainChecklistHtml,
+  buildCaptainContactBlockHtml,
+  captainChecklistDefaultSteps,
+  captainEmailHeroOpts,
+  captainSubjects,
+  htmlToEmailPlainText
+} from './email-captain-theme.mjs'
 
 /**
  * @param {Record<string, unknown>} payload
@@ -29,7 +39,7 @@ function itineraryDaysBodyHtml(payload) {
   if (dayRows.length === 0) return ''
   return `
     <div style="margin:8px 0 4px;">
-      <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f4d38;">Your trip at a glance</p>
+      <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f4d38;">Your week at a glance</p>
       ${leanAnswerTableHtml(dayRows)}
     </div>`
 }
@@ -54,7 +64,7 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
   const enquiryId = String(payload.enquiryId ?? '').trim()
   const fullName = String(payload.fullName ?? '').trim()
   const email = String(payload.email ?? '').trim()
-  const first = fullName.split(/\s+/)[0] || 'there'
+  const first = fullName.split(/\s+/)[0] || 'Captain'
   const site = getGsolSiteUrl().replace(/\/+$/, '')
   const portalPrivateHref =
     !isAdmin && typeof payload.portalPrivateUrl === 'string' && payload.portalPrivateUrl.trim()
@@ -67,19 +77,18 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
   const hasDays = Boolean(daysHtml)
   const interest = interestForRows(String(payload.interest ?? ''), hasDays)
 
-  const rows = /** @type {[string, string][]} */ (
-    [
-      ['Full name', fullName],
-      ['Email', email],
-      ['Phone / WhatsApp', String(payload.phoneWhatsApp ?? '')],
-      ['Best time to call', String(payload.bestTimeToCall ?? '')],
-      ['Reference', enquiryId],
-      ['Submitted', String(payload.enquiryDate ?? '')],
-      ['Trip interest', interest]
-    ].filter(([, v]) => String(v).trim())
-  )
-
   if (isAdmin) {
+    const rows = /** @type {[string, string][]} */ (
+      [
+        ['Full name', fullName],
+        ['Email', email],
+        ['Phone / WhatsApp', String(payload.phoneWhatsApp ?? '')],
+        ['Best time to call', String(payload.bestTimeToCall ?? '')],
+        ['Reference', enquiryId],
+        ['Submitted', String(payload.enquiryDate ?? '')],
+        ['Trip interest', interest]
+      ].filter(([, v]) => String(v).trim())
+    )
     const mailto = email
       ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Your Golf Sol Ireland enquiry (${enquiryId})`)}`
       : `${site}/admin`
@@ -99,22 +108,48 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
     return finalizeGsolEmailHtml(html)
   }
 
+  const rows = /** @type {[string, string][]} */ (
+    [
+      ["Captain's name", fullName],
+      ['Email', email],
+      ['Phone / WhatsApp', String(payload.phoneWhatsApp ?? '')],
+      ['Best time to call', String(payload.bestTimeToCall ?? '')],
+      ['Reference', enquiryId],
+      ['Submitted', String(payload.enquiryDate ?? '')],
+      ['Trip interest', interest]
+    ].filter(([, v]) => String(v).trim())
+  )
+
   const payment = payload.payment && typeof payload.payment === 'object' ? payload.payment : null
+  const hero = captainEmailHeroOpts()
   const html = buildLeanTransactionalEmailHtml({
-    documentTitle: `Enquiry confirmation (${enquiryId})`,
+    documentTitle: captainSubjects.enquiryConfirmation(enquiryId),
     preheader: hasDays
-      ? `We received your Costa del Sol itinerary (${enquiryId}).`
-      : `We received your Costa del Sol trip details (${enquiryId}).`,
-    kicker: hasDays ? `Itinerary received · ${enquiryId}` : `Enquiry received · ${enquiryId}`,
-    title: `Thanks, ${first} — we've got your enquiry.`,
+      ? `Captain, your day-by-day Costa week is on the tee sheet (${enquiryId}).`
+      : `Captain, your Costa del Sol week is on the tee sheet (${enquiryId}).`,
+    kicker: hasDays ? `Itinerary received · ${enquiryId}` : `Brief received · ${enquiryId}`,
+    title: `Captain ${first}, your week is on the tee sheet`,
     lead: hasDays
-      ? 'We will review your day-by-day plan, then reply from Ireland with clear next steps. Nothing is booked or charged yet.'
-      : 'We will review your dates and group shape, then reply from Ireland with clear next steps. Nothing is booked or charged yet.',
+      ? 'We have your day-by-day plan. The Irish desk will walk it, then come back with clear next steps. Nothing is booked or charged yet.'
+      : 'We have your trip brief. The Irish desk will review the week you sketched, then come back with clear next steps. Nothing is booked or charged yet.',
     rows,
     bodyHtml: daysHtml || undefined,
+    checklistHtml: buildCaptainChecklistHtml({
+      steps: captainChecklistDefaultSteps(hasDays)
+    }),
+    contactHtml: buildCaptainContactBlockHtml(),
     payment,
     cta: { href: portalCtaHref, label: 'Open your trip desk' },
-    footerHtml: `You're getting this because you sent an enquiry to Golf Sol Ireland (ref ${escapeHtml(enquiryId)}). All payments handled in Ireland · WhatsApp via golfsolirl.com`
+    footerHtml: `You're getting this because you sent a trip brief to Golf Sol Ireland (ref ${escapeHtml(enquiryId)}). All payments handled in Ireland.`,
+    ...hero
   })
   return finalizeGsolEmailHtml(html)
+}
+
+/**
+ * Plain-text alternative for the customer enquiry confirmation.
+ * @param {Record<string, unknown>} payload
+ */
+export function buildBrandedEnquiryEmailPlainText(payload) {
+  return htmlToEmailPlainText(buildBrandedEnquiryEmailHtml(payload, 'customer'))
 }
