@@ -98,19 +98,22 @@ export function GeMobileMenuToggleIcon({ open }: { readonly open: boolean }) {
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const }
 
   return (
-    <span className="relative block h-[1.15rem] w-[1.25rem]" aria-hidden>
+    <span className="relative block h-[1.15rem] w-[1.25rem] text-[#0b4d3b]" aria-hidden data-keep-color>
       <m.span
-        className="absolute left-0 top-[2px] h-[2px] w-full rounded-full bg-current"
+        className="absolute left-0 top-[2px] h-[2.5px] w-full rounded-full"
+        style={{ backgroundColor: '#0b4d3b' }}
         animate={open ? { rotate: 45, y: 7, width: '100%' } : { rotate: 0, y: 0, width: '100%' }}
         transition={transition}
       />
       <m.span
-        className="absolute left-0 top-[9px] h-[2px] w-full rounded-full bg-current"
+        className="absolute left-0 top-[9px] h-[2.5px] w-full rounded-full"
+        style={{ backgroundColor: '#0b4d3b' }}
         animate={open ? { opacity: 0, scaleX: 0.4 } : { opacity: 1, scaleX: 1 }}
         transition={transition}
       />
       <m.span
-        className="absolute left-0 top-[16px] h-[2px] w-full rounded-full bg-current"
+        className="absolute left-0 top-[16px] h-[2.5px] w-full rounded-full"
+        style={{ backgroundColor: '#0b4d3b' }}
         animate={open ? { rotate: -45, y: -7, width: '100%' } : { rotate: 0, y: 0, width: '100%' }}
         transition={transition}
       />
