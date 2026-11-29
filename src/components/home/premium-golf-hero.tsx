@@ -163,7 +163,7 @@ export function PremiumGolfHero({ className }: PremiumGolfHeroProps) {
       kicker="GolfSol Ireland"
       lead="Short breaks, most popular weeks, and full golf weeks — with Value, Classic and Premium hotels."
       primaryCta={{ label: 'View bundles', href: '/bundles' }}
-      secondaryCta={{ label: 'Get a quote', href: '/quote' }}
+      secondaryCta={{ label: 'Plan your trip', href: '/#plan-your-trip' }}
       title="Our golf holiday bundles"
       trustPill={<IrishDriversTrustPill href="#meet-and-greet" />}
     />

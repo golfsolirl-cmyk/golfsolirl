@@ -24,6 +24,7 @@ const staticPaths = [
   '/contact',
   '/golf-courses',
   '/accommodation',
+  '/plan-your-trip',
   '/faq',
   '/booking',
   '/leave-a-review'

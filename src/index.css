@@ -1051,3 +1051,14 @@
   border: none !important;
   background: transparent !important;
 }
+
+/* Trip itinerary builder — print / save PDF */
+@media print {
+  .ib-progress {
+    display: none !important;
+  }
+  .ib-day-timeline,
+  .ib-success {
+    break-inside: avoid;
+  }
+}

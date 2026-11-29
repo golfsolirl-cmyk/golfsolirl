@@ -229,7 +229,7 @@ export function GeExtrasStrip() {
             <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
           </GeButton>
           <GeButton
-            href="/#design-package"
+            href="/plan-your-trip"
             variant="outline-gs-white"
             size="md"
             className="w-full sm:w-auto"

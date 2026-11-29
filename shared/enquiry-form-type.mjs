@@ -124,7 +124,11 @@ export const resolveEnquiryFormType = (input = {}) => {
     id = 'golf_map'
   } else if (formKey === 'bundle_quote' || /bundle|package deal/i.test(formKey)) {
     id = 'package_bundle'
-  } else if (formKey === 'package_builder' || formKey === 'continue_trip') {
+  } else if (
+    formKey === 'package_builder' ||
+    formKey === 'continue_trip' ||
+    formKey === 'itinerary_builder'
+  ) {
     id = 'trip_builder'
   } else if (
     formKey === 'malaga_airport_transfer' ||
@@ -179,6 +183,8 @@ export const resolveEnquiryFormType = (input = {}) => {
     label = `Golf map · ${pageLabel.replace(/\s*\(\/.*\)\s*$/, '')}`
   } else if (id === 'package_bundle' && (blank(fields._bundleName) || blank(fields.Bundle))) {
     label = `Package · ${blank(fields._bundleName) || blank(fields.Bundle)}`
+  } else if (formKey === 'itinerary_builder') {
+    label = 'Itinerary Builder'
   }
 
   return {

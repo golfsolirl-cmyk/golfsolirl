@@ -44,6 +44,9 @@ const LeaveAReviewPage = lazy(() =>
 const ContinueTripPage = lazy(() =>
   import('./pages/continue-trip-page').then((m) => ({ default: m.ContinueTripPage }))
 )
+const PlanYourTripPage = lazy(() =>
+  import('./pages/plan-your-trip-page').then((m) => ({ default: m.PlanYourTripPage }))
+)
 const EmailTemplatePreviewPage = lazy(() =>
   import('./pages/email-template-preview').then((m) => ({ default: m.EmailTemplatePreviewPage }))
 )
@@ -196,6 +199,10 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath === '/continue-trip') {
     return ContinueTripPage
+  }
+
+  if (normalizedPath === '/plan-your-trip') {
+    return PlanYourTripPage
   }
 
   if (normalizedPath === '/email-template-preview') {
