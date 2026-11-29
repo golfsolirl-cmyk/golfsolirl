@@ -23,12 +23,12 @@ export function MapTapToActivate({
   const active = controlledActive ?? localActive
 
   return (
-    <div className={cx('relative overflow-hidden', className)}>
+    <div className={cx('relative z-0 isolate overflow-hidden', className)}>
       {children}
       {!active ? (
         <button
           type="button"
-          className="absolute inset-0 z-[500] flex cursor-pointer items-end justify-center bg-transparent pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 focus-visible:ring-inset"
+          className="absolute inset-0 z-20 flex cursor-pointer items-end justify-center bg-transparent pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 focus-visible:ring-inset"
           aria-label={label}
           onClick={() => {
             setLocalActive(true)

@@ -52,6 +52,21 @@
      */
     --ge-fixed-header-h: 9.5rem;
 
+    /**
+     * Site stacking scale — page content / maps must stay below the header.
+     * Only chrome overlays (burger, modals, toasts, cookie, FABs) sit above it.
+     */
+    --z-base: 0;
+    --z-raised: 10;
+    --z-sticky-inpage: 20;
+    --z-header: 50;
+    --z-nav-dropdown: 55;
+    --z-fab: 60;
+    --z-cookie: 70;
+    --z-modal: 90;
+    --z-toast: 100;
+    --z-fullscreen: 200;
+
     /* ========= TEXT ========= */
     --text-primary: #08120d;
     --text-secondary: #425047;
@@ -243,6 +258,35 @@
 
 .leaflet-container {
   font-family: inherit;
+  /*
+   * Leaflet panes default to z-index 400–1000. Without an isolated stacking
+   * context they paint above the fixed site header (and cookie/FAB chrome).
+   */
+  isolation: isolate;
+  position: relative;
+  z-index: var(--z-base);
+}
+
+/* Map stages / hosts: keep controls + overlays inside the card. */
+.gsol-trip-map-stage,
+[data-golf-map-host],
+[data-map-stage] {
+  isolation: isolate;
+  position: relative;
+  z-index: var(--z-base);
+}
+
+/* Page body stays under the fixed header when scrolling. */
+.ge-page > main,
+#main {
+  position: relative;
+  isolation: isolate;
+  z-index: var(--z-base);
+}
+
+/* reCAPTCHA badge: never cover the sticky header. */
+.grecaptcha-badge {
+  z-index: var(--z-sticky-inpage) !important;
 }
 
 /* Page uses touch-action: manipulation; active maps must allow pinch zoom. */
@@ -267,7 +311,7 @@
 .gsol-trip-map-stage .leaflet-bottom.leaflet-left {
   bottom: 4.25rem;
   left: 0.65rem;
-  z-index: 510;
+  z-index: 30;
 }
 
 @media (min-width: 1024px) {
@@ -320,9 +364,22 @@
    */
   .scroll-mt-24,
   .scroll-mt-28,
-  .scroll-mt-header {
+  .scroll-mt-header,
+  .scroll-mt-\[4\.5rem\] {
     scroll-margin-top: calc(var(--ge-fixed-header-h) + 0.75rem);
   }
+
+  /** Sticky in-page bars sit just under the fixed GeNavbar, not over it. */
+  .ge-sticky-below-header {
+    top: calc(var(--ge-fixed-header-h) + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Planner / trip step anchors — land below the measured sticky header. */
+[data-itinerary-step],
+[data-itinerary-step-heading],
+#itinerary-step-the-trip {
+  scroll-margin-top: calc(var(--ge-fixed-header-h) + 0.75rem);
 }
 
 @layer components {
