@@ -66,7 +66,9 @@ export function buildItineraryEnquiryBody(args: {
       ? GROUP_KIND_LABELS[plan.groupKind as GroupKind]
       : ''
 
+  // Terms keys first so sanitizeFormPayload never truncates acceptance when day rows are many.
   const fields: Record<string, string> = {
+    ...termsAcceptanceFormFields(),
     Page: '/plan-your-trip',
     Topic: 'Itinerary Builder',
     'Form type label': 'Itinerary Builder',
@@ -86,6 +88,7 @@ export function buildItineraryEnquiryBody(args: {
     Golfers: String(golfers),
     'Non-golfers': String(nonGolfers),
     When: plan.whenMonth === 'flexible' ? 'Flexible' : plan.whenMonth,
+    _whenMonth: plan.whenMonth,
     Nights: String(nights),
     'Departure airport': labelOf(IRISH_AIRPORTS, plan.departureAirport),
     'Arrival airport': 'Málaga (AGP)',
@@ -132,8 +135,6 @@ export function buildItineraryEnquiryBody(args: {
     fields._itineraryDaysJson = daysJson
   }
   fields._itineraryBuilder = 'yes'
-
-  Object.assign(fields, termsAcceptanceFormFields())
 
   return {
     fullName: args.fullName.trim(),

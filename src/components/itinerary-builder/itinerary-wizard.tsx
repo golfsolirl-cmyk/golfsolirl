@@ -17,12 +17,13 @@ import {
   IRISH_AIRPORTS,
   ITINERARY_STEPS,
   MAX_SQUAD_SIZE,
-  MONTH_OPTIONS,
+  FLEXIBLE_TRAVEL_MONTH_VALUE,
   ROUND_COUNT_OPTIONS,
   STAY_VIBE_OPTIONS,
   TEE_WINDOW_OPTIONS,
   clampSquadGolfers,
-  clampSquadNonGolfers
+  clampSquadNonGolfers,
+  getTravelMonthOptions
 } from '../../lib/itinerary-builder/constants'
 import {
   buildItineraryDays,
@@ -81,12 +82,14 @@ export function ItineraryWizard() {
   const courses = useMemo(() => listItineraryCourses(), [])
   const hotels = useMemo(() => listItineraryHotels(), [])
   const days = useMemo(() => buildItineraryDays(plan), [plan])
+  const monthOptions = useMemo(() => getTravelMonthOptions(), [])
   const stepMeta = ITINERARY_STEPS[stepIndex(step)]!
 
   useEffect(() => {
     const fromShare = readPlanFromLocation(window.location.search, window.location.hash)
     const pins = mergePinsFromSearch(window.location.search)
     const stored = pins.courses.length || pins.hotels.length ? pins : readTripPins()
+    const allowedMonths = new Set(getTravelMonthOptions().map((m) => m.value))
 
     setPlan((prev) => {
       const next = fromShare ? { ...fromShare } : { ...prev }
@@ -98,6 +101,9 @@ export function ItineraryWizard() {
       if (stored.hotels.length && (next.hotelMode === 'recommend' || !next.hotel)) {
         next.hotel = stored.hotels[0] ?? null
         next.hotelMode = next.hotel ? 'pick' : 'recommend'
+      }
+      if (!allowedMonths.has(next.whenMonth)) {
+        next.whenMonth = FLEXIBLE_TRAVEL_MONTH_VALUE
       }
       return next
     })
@@ -113,6 +119,11 @@ export function ItineraryWizard() {
       return next
     })
   }, [])
+
+  useEffect(() => {
+    if (monthOptions.some((m) => m.value === plan.whenMonth)) return
+    patch({ whenMonth: FLEXIBLE_TRAVEL_MONTH_VALUE })
+  }, [monthOptions, plan.whenMonth, patch])
 
   const focusStepHeading = useCallback(() => {
     const heading = stepHeadingRef.current
@@ -436,7 +447,7 @@ export function ItineraryWizard() {
                   value={plan.whenMonth}
                   onChange={(e) => patch({ whenMonth: e.target.value })}
                 >
-                  {MONTH_OPTIONS.map((m) => (
+                  {monthOptions.map((m) => (
                     <option key={m.value} value={m.value}>
                       {m.label}
                     </option>
@@ -865,12 +876,18 @@ export function ItineraryWizard() {
               </label>
               <GeTermsAcceptanceField
                 checked={termsAccepted}
-                onChange={setTermsAccepted}
+                onChange={(checked) => {
+                  setTermsAccepted(checked)
+                  if (checked && error === TERMS_ACCEPTANCE_ERROR) {
+                    setError(null)
+                    if (status === 'error') setStatus('editing')
+                  }
+                }}
                 id="itinerary-terms"
               />
               <button
                 type="submit"
-                disabled={status === 'submitting'}
+                disabled={status === 'submitting' || !termsAccepted}
                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#d4a843] px-5 font-ge text-[0.8rem] font-extrabold uppercase tracking-[0.12em] text-[#062016] shadow-[0_10px_24px_rgba(8,46,35,0.18)] disabled:opacity-60"
               >
                 {status === 'submitting' ? 'Sending…' : 'Send my trip plan'}

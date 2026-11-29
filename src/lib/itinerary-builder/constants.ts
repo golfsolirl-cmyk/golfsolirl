@@ -1,3 +1,4 @@
+import * as travelMonths from '../../../shared/travel-month-options.mjs'
 import type {
   CartPref,
   CourseStyle,
@@ -10,6 +11,16 @@ import type {
   TeeWindow,
   TripDuration
 } from './types'
+
+export const FLEXIBLE_TRAVEL_MONTH_VALUE = String(travelMonths.FLEXIBLE_TRAVEL_MONTH_VALUE)
+export const PAST_TRAVEL_MONTH_ERROR = String(travelMonths.PAST_TRAVEL_MONTH_ERROR)
+
+export type TravelMonthOption = { readonly value: string; readonly label: string }
+
+/** Costa season Mar–Nov from the current month forward (current month kept until it ends). */
+export function getTravelMonthOptions(now = new Date()): readonly TravelMonthOption[] {
+  return travelMonths.buildTravelMonthOptions(now) as readonly TravelMonthOption[]
+}
 
 export const ITINERARY_STEPS: readonly {
   readonly id: ItineraryStepId
@@ -161,23 +172,8 @@ export function clampSquadNonGolfers(n: number, golfers: number): number {
 
 export const ROUND_COUNT_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1)
 
-export const MONTH_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'flexible', label: 'Flexible / not sure yet' },
-  { value: '2026-03', label: 'March 2026' },
-  { value: '2026-04', label: 'April 2026' },
-  { value: '2026-05', label: 'May 2026' },
-  { value: '2026-06', label: 'June 2026' },
-  { value: '2026-07', label: 'July 2026' },
-  { value: '2026-08', label: 'August 2026' },
-  { value: '2026-09', label: 'September 2026' },
-  { value: '2026-10', label: 'October 2026' },
-  { value: '2026-11', label: 'November 2026' },
-  { value: '2027-03', label: 'March 2027' },
-  { value: '2027-04', label: 'April 2027' },
-  { value: '2027-05', label: 'May 2027' },
-  { value: '2027-09', label: 'September 2027' },
-  { value: '2027-10', label: 'October 2027' }
-]
+/** Snapshot at module load — prefer `getTravelMonthOptions()` in UI. */
+export const MONTH_OPTIONS: readonly TravelMonthOption[] = getTravelMonthOptions()
 
 export const BEST_TIME_OPTIONS = [
   'Morning',
