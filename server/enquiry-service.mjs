@@ -21,6 +21,7 @@ import { ensureEmailAccountAnchor, isAuthEmailBlocked } from './email-address-re
 import { assertApiRateLimit, parsePositiveInt } from './api-rate-limit.mjs'
 import { computePhoneUniquenessKey, validateMobilePhoneInput } from './phone-e164.mjs'
 import { assertEnquirySpamProtection } from './enquiry-spam-guard.mjs'
+import { sanitizeFormPayload } from '../shared/enquiry-form-payload.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 /** Real imports (not `export { … } from './…'` only): handlers call these by name in module scope. */
 import {
@@ -187,51 +188,6 @@ const buildEnquiryFieldRowsHtml = (rows) =>
                             </tr>`
     )
     .join('')
-
-const MAX_FORM_PAYLOAD_KEYS = 40
-const MAX_FORM_ID_LEN = 64
-const MAX_FORM_FIELD_KEY_LEN = 56
-const MAX_FORM_FIELD_VALUE_LEN = 4000
-
-/**
- * Normalises optional client `formPayload` for structured admin submission detail.
- * Shape: { form: string, fields: Record<string, string> }
- */
-const sanitizeFormPayload = (raw) => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return null
-  }
-  const form = typeof raw.form === 'string' ? raw.form.trim().slice(0, MAX_FORM_ID_LEN) : ''
-  const fieldsRaw = raw.fields
-  if (!form || !fieldsRaw || typeof fieldsRaw !== 'object' || Array.isArray(fieldsRaw)) {
-    return null
-  }
-  const fields = {}
-  let count = 0
-  for (const [k0, v0] of Object.entries(fieldsRaw)) {
-    if (count >= MAX_FORM_PAYLOAD_KEYS) {
-      break
-    }
-    const k = typeof k0 === 'string' ? k0.trim().slice(0, MAX_FORM_FIELD_KEY_LEN) : ''
-    if (!k) {
-      continue
-    }
-    let v = ''
-    if (typeof v0 === 'string') {
-      v = v0.trim().slice(0, MAX_FORM_FIELD_VALUE_LEN)
-    } else if (typeof v0 === 'number' && Number.isFinite(v0)) {
-      v = String(v0)
-    } else if (typeof v0 === 'boolean') {
-      v = v0 ? 'yes' : 'no'
-    }
-    fields[k] = v
-    count++
-  }
-  if (count === 0) {
-    return null
-  }
-  return { form, fields }
-}
 
 export const validateEnquiryPayload = (payload) => {
   const fullName = typeof payload?.fullName === 'string' ? payload.fullName.trim() : ''
