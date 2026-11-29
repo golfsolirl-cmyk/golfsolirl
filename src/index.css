@@ -158,6 +158,8 @@
   html {
     scroll-behavior: smooth;
     font-size: clamp(18px, 0.4vw + 16px, 20px);
+    /* Disable browser page pinch/double-tap zoom; maps override when active. */
+    touch-action: manipulation;
   }
 
   body {
@@ -166,6 +168,14 @@
     background-color: var(--bg-main);
     line-height: 1.72;
     text-rendering: optimizeLegibility;
+    touch-action: manipulation;
+  }
+
+  /* Keep iOS from auto-zooming focused form fields (<16px triggers zoom). */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
   }
 
   h1,
@@ -233,6 +243,17 @@
 
 .leaflet-container {
   font-family: inherit;
+}
+
+/* Page uses touch-action: manipulation; active maps must allow pinch zoom. */
+.leaflet-container.gsol-map-active,
+.gsol-map-active .leaflet-container {
+  touch-action: none;
+}
+
+.leaflet-container.gsol-map-inert,
+.gsol-map-inert .leaflet-container {
+  touch-action: pan-y;
 }
 
 /* Do not apply CSS filter to Leaflet tiles/layers — it breaks map-pane transforms. */

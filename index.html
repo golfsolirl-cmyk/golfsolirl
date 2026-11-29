@@ -6,36 +6,13 @@
     <link
       rel="stylesheet"
       href="https://fonts.bunny.net/css?family=manrope:600,700,800|rubik:400,500,600,700,800|cormorant-garamond:600,700|dancing-script:700|open-sans:400,600,700,800&display=swap"
-      media="print"
-      onload="this.media='all'"
     />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.bunny.net/css?family=manrope:600,700,800|rubik:400,500,600,700,800|cormorant-garamond:600,700|dancing-script:700|open-sans:400,600,700,800&display=swap"
-      />
-    </noscript>
-    <script>
-      ;(function () {
-        var path = location.pathname.replace(/\/+$/, '') || '/'
-        if (path !== '/') return
-        ;[
-          ['/images/816cf7dc-e8c0-46fe-bce3-6d0c1f7005b2-mobile.webp', '(max-width: 639px)'],
-          ['/images/816cf7dc-e8c0-46fe-bce3-6d0c1f7005b2-tablet.webp', '(min-width: 640px) and (max-width: 1023px)'],
-          ['/images/816cf7dc-e8c0-46fe-bce3-6d0c1f7005b2-desktop.webp', '(min-width: 1024px)']
-        ].forEach(function (pair) {
-          var link = document.createElement('link')
-          link.rel = 'preload'
-          link.as = 'image'
-          link.fetchPriority = 'high'
-          link.type = 'image/webp'
-          link.href = pair[0]
-          link.media = pair[1]
-          document.head.appendChild(link)
-        })
-      })()
-    </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="/homepage-hero-preload.js"></script>
+    <script src="/disable-page-zoom.js"></script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
