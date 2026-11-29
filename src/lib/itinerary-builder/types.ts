@@ -40,6 +40,8 @@ export type ItineraryPlan = {
   golfers: number
   nonGolfers: number
   whenMonth: string
+  /** Optional ISO arrival / week-start date for weather + admin timing. */
+  travelDateFrom: string
   duration: TripDuration | null
   customNights: number
   departureAirport: IrishAirport | null
@@ -76,6 +78,7 @@ export function createEmptyItineraryPlan(): ItineraryPlan {
     golfers: 8,
     nonGolfers: 0,
     whenMonth: 'flexible',
+    travelDateFrom: '',
     duration: 'long_weekend',
     customNights: 4,
     departureAirport: 'DUB',

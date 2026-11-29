@@ -50,6 +50,7 @@ import {
 import { handleAdminMail, handleGmailOauthCallback } from './server/admin-mail-service.mjs'
 import { handleDeskCustomers, handleDeskQuoteDecision } from './server/desk-quote-service.mjs'
 import { handleNewsletterSubscribe } from './server/newsletter-subscribe-service.mjs'
+import { handleWeatherRequest } from './server/weather-service.mjs'
 import { handleStripeWebhook } from './server/stripe-webhook-service.mjs'
 import { readIncomingMessageBodyBuffer } from './server/vercel-read-body.mjs'
 import { handlePortalLinkIssue, handlePortalLinkVerify } from './server/portal-link-context-service.mjs'
@@ -1176,6 +1177,46 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
     }
 
     jsonApi('/api/newsletter-subscribe', handleNewsletterSubscribe as never, { ip: true })
+
+    server.middlewares.use('/api/weather', async (request, response) => {
+      if (request.method !== 'GET') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+      try {
+        const rawUrl =
+          typeof (request as { originalUrl?: string }).originalUrl === 'string'
+            ? (request as { originalUrl: string }).originalUrl
+            : request.url || '/'
+        const url = new URL(rawUrl, 'http://localhost')
+        const result = await handleWeatherRequest(
+          {
+            start: url.searchParams.get('start') || '',
+            end: url.searchParams.get('end') || '',
+            nights: url.searchParams.get('nights') || '',
+            area: url.searchParams.get('area') || ''
+          },
+          { ...process.env, ...serverEnv },
+          { clientIp: getClientIp(request) }
+        )
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Weather unavailable.'
+        const statusCode =
+          error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 500
+        response.statusCode = statusCode
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message }))
+      }
+    })
+
     jsonApi('/api/enquiry-contact-verify-send', handleEnquiryContactVerifySend as never, { ip: true })
     jsonApi('/api/enquiry-contact-verify-check', handleEnquiryContactVerifyCheck as never, { ip: true })
     jsonApi('/api/enquiry-admin-quote', handleEnquiryAdminQuote as never, { auth: true })

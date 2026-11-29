@@ -21,6 +21,7 @@ import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../li
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { BookedDatesAvailabilityNotice } from '../../../components/booked-dates-availability-notice'
 import { GeButton } from './ge-button'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import { cx } from '../../../lib/utils'
 import { MapTapToActivate } from '../../../components/map-tap-to-activate'
@@ -748,6 +749,16 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
                       id="terms-course-map"
                       className="sm:col-span-2"
                     />
+
+                    {tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? (
+                      <div className="sm:col-span-2">
+                        <TripWeatherCard
+                          start={travelDateFrom}
+                          end={travelDateTo}
+                          area={selectedCourse?.region || selectedCourse?.name || 'Marbella'}
+                        />
+                      </div>
+                    ) : null}
 
                     <GeButton type="submit" variant="gs-green" size="lg" disabled={status === 'submitting' || !termsAccepted} className="w-full min-w-[200px] sm:w-auto">
                       <Send className="h-4 w-4" aria-hidden />

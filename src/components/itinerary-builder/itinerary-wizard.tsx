@@ -43,7 +43,9 @@ import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../lib/p
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { getStickyHeaderOffsetPx } from '../../lib/scroll-to-form-target'
 import { TERMS_ACCEPTANCE_ERROR } from '../../lib/terms-acceptance'
+import { travelStartMinIso } from '../../lib/travel-date-bounds'
 import { cx } from '../../lib/utils'
+import { TripWeatherCard } from '../trip-weather-card'
 import { ChoiceTile } from './choice-tile'
 import { DayTimeline } from './day-timeline'
 import { ItineraryProgressBar } from './progress-bar'
@@ -442,6 +444,20 @@ export function ItineraryWizard() {
                     </option>
                   ))}
                 </select>
+              </label>
+
+              <label>
+                <span className={labelClass}>Arrival / week start (optional)</span>
+                <input
+                  type="date"
+                  className={inputClass}
+                  min={travelStartMinIso()}
+                  value={plan.travelDateFrom}
+                  onChange={(e) => patch({ travelDateFrom: e.target.value })}
+                />
+                <span className="mt-1.5 block font-ge text-sm text-ge-gray500">
+                  Add dates and we’ll show the Costa del Sol weather before you send.
+                </span>
               </label>
 
               <fieldset>
@@ -867,6 +883,11 @@ export function ItineraryWizard() {
                 checked={termsAccepted}
                 onChange={setTermsAccepted}
                 id="itinerary-terms"
+              />
+              <TripWeatherCard
+                start={plan.travelDateFrom}
+                nights={resolvePlanNights(plan)}
+                area={plan.hotel || 'Marbella'}
               />
               <button
                 type="submit"

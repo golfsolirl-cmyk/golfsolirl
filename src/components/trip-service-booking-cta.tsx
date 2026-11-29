@@ -29,6 +29,7 @@ import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } fr
 import { cx } from '../lib/utils'
 import { useAuth } from '../providers/auth-provider'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
+import { TripWeatherCard } from './trip-weather-card'
 import { GeTermsAcceptanceField } from '../pages/golf-experience/components/ge-terms-acceptance-field'
 
 const labelClass =
@@ -632,6 +633,12 @@ export function TripServiceBookingCta({
                 </div>
 
                 <div className="shrink-0 border-t border-ge-gray200/80 bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+                  <TripWeatherCard
+                    className="mb-3"
+                    start={draft.travelDateFrom}
+                    end={draft.travelDateTo}
+                    area={draft.accommodationNotes || pageLabel || 'Marbella'}
+                  />
                   <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     <GeButton
                       className="w-full sm:w-auto"

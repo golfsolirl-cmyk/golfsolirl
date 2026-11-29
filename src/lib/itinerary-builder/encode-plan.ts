@@ -59,6 +59,7 @@ function compact(plan: ItineraryPlan): CompactPlan {
     g: plan.golfers,
     ng: plan.nonGolfers,
     wm: plan.whenMonth,
+    td: plan.travelDateFrom || undefined,
     du: plan.duration,
     cn: plan.customNights,
     da: plan.departureAirport,
@@ -111,6 +112,10 @@ function expand(raw: CompactPlan): ItineraryPlan | null {
           )
         : base.nonGolfers,
     whenMonth: typeof raw.wm === 'string' ? raw.wm : base.whenMonth,
+    travelDateFrom:
+      typeof raw.td === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.td.trim().slice(0, 10))
+        ? raw.td.trim().slice(0, 10)
+        : base.travelDateFrom,
     duration: (raw.du as ItineraryPlan['duration']) ?? base.duration,
     customNights: typeof raw.cn === 'number' ? Math.max(2, Math.min(14, raw.cn)) : base.customNights,
     departureAirport: (raw.da as ItineraryPlan['departureAirport']) ?? base.departureAirport,
