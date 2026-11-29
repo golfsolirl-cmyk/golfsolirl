@@ -6,12 +6,15 @@ import { termsAcceptanceFormFields } from '../terms-acceptance'
 import {
   CART_PREF_OPTIONS,
   COURSE_STYLE_OPTIONS,
-  GROUP_KIND_OPTIONS,
+  GROUP_KIND_LABELS,
   HANDICAP_OPTIONS,
   IRISH_AIRPORTS,
   STAY_VIBE_OPTIONS,
-  TEE_WINDOW_OPTIONS
+  TEE_WINDOW_OPTIONS,
+  clampSquadGolfers,
+  clampSquadNonGolfers
 } from './constants'
+import type { GroupKind } from './types'
 import {
   buildItineraryDays,
   formatItineraryInterestSummary,
@@ -51,10 +54,17 @@ export function buildItineraryEnquiryBody(args: {
   days: ItineraryDay[]
 } {
   const { plan } = args
-  const days = buildItineraryDays(plan)
-  const interest = formatItineraryInterestSummary(plan, days)
-  const nights = resolvePlanNights(plan)
-  const totalPax = plan.golfers + plan.nonGolfers
+  const golfers = clampSquadGolfers(plan.golfers)
+  const nonGolfers = clampSquadNonGolfers(plan.nonGolfers, golfers)
+  const planClamped = { ...plan, golfers, nonGolfers }
+  const days = buildItineraryDays(planClamped)
+  const interest = formatItineraryInterestSummary(planClamped, days)
+  const nights = resolvePlanNights(planClamped)
+  const totalPax = golfers + nonGolfers
+  const groupLabel =
+    plan.groupKind && plan.groupKind in GROUP_KIND_LABELS
+      ? GROUP_KIND_LABELS[plan.groupKind as GroupKind]
+      : ''
 
   const fields: Record<string, string> = {
     Page: '/plan-your-trip',
@@ -72,9 +82,9 @@ export function buildItineraryEnquiryBody(args: {
         ? 'yes'
         : 'no',
     [ENQUIRY_STRUCTURED_FIELD_KEYS.pax]: String(totalPax),
-    Group: labelOf(GROUP_KIND_OPTIONS, plan.groupKind),
-    Golfers: String(plan.golfers),
-    'Non-golfers': String(plan.nonGolfers),
+    Group: groupLabel,
+    Golfers: String(golfers),
+    'Non-golfers': String(nonGolfers),
     When: plan.whenMonth === 'flexible' ? 'Flexible' : plan.whenMonth,
     Nights: String(nights),
     'Departure airport': labelOf(IRISH_AIRPORTS, plan.departureAirport),
@@ -100,7 +110,7 @@ export function buildItineraryEnquiryBody(args: {
     'Return to airport': plan.returnAirport ? 'yes' : 'no',
     'Club transport': plan.clubTransport ? 'yes' : 'no',
     'Nights-out transfers': plan.nightsOutTransfers ? 'yes' : 'no',
-    Vehicle: needsMinibus(plan)
+    Vehicle: needsMinibus(planClamped)
       ? `Likely 8-seater / minibus (${totalPax} travelling)`
       : `Standard vehicle OK (${totalPax} travelling)`,
     'Club hire': plan.clubHire ? 'yes' : 'no',

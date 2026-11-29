@@ -365,7 +365,7 @@ export const seoLandingPages: Record<string, GeContentPageData> = {
       },
       {
         title: 'Society notes',
-        body: 'Larger groups often like Fuengirola for room availability and evening options. We still plan course order carefully so mornings stay calm.',
+        body: 'Squads of up to 8 often like Fuengirola for room availability and evening options. We still plan course order carefully so mornings stay calm.',
         bullets: ['Society packages — /golf-packages/golf-society-packages', 'Enquire — /contact']
       }
     ]
@@ -1002,7 +1002,7 @@ export const seoLandingPages: Record<string, GeContentPageData> = {
     sections: [
       {
         title: 'Hotel ↔ course runs',
-        body: 'Airport day is only half the logistics. Daily course transfers keep larger groups on schedule when people and bags need to move together.'
+        body: 'Airport day is only half the logistics. Daily course transfers keep squads of up to 8 on schedule when people and bags need to move together.'
       },
       {
         title: 'When groups need this',

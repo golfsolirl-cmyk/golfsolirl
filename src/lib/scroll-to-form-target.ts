@@ -11,6 +11,7 @@ const formTargetSelectors = [
   '#enquire',
   '#plan-trip',
   '#plan-your-trip',
+  '#itinerary-step-the-trip',
   '#malaga-transfers',
   '#malaga-transfer-form'
 ] as const

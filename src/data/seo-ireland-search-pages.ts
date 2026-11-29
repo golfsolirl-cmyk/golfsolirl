@@ -1130,7 +1130,7 @@ const stylePages = [
     lead: 'Send dates, headcount, and a rough budget per person if you have one. We will not invent a cheap famous club.',
     first: 'Cheap, on this coast, means a shorter airport run, a hotel that is comfortable rather than famous, and courses such as El Chaparral, Doña Julia, Campo Europa, or Lauro. It does not mean Valderrama at a made-up price, and it does not mean a shared shuttle with a pile of travel covers.',
     second: 'Torremolinos, Benalmádena, and Fuengirola keep the transfer shorter, so more of the money stays in the golf and the hotel. A three-night break with two or three rounds is a different bill from a seven-night week of marquee names. Estepona can still be good value when Doña Julia and Valle Romano are the card and the hotel is sensible.',
-    third: 'Say what you refuse to cut. Some groups will drop a course. Some will not drop a buggy. A larger group can share one private vehicle. That is the saving. It is not an automatic half-price society rate.',
+    third: 'Say what you refuse to cut. Some groups will drop a course. Some will not drop a buggy. A squad of up to 8 can share one private vehicle. That is the saving. It is not an automatic half-price society rate.',
     links: [
       '3-night breaks — /golf-packages/3-night-golf-breaks',
       'Group holidays — /golf-packages/group-golf-holidays',
@@ -1140,7 +1140,7 @@ const stylePages = [
     q1: 'What is a realistic way to spend less?',
     a1: 'Fewer marquee names, a base closer to the airport, and three or four rounds instead of five. The private transfer is rarely the line to delete if you have a pile of covers.',
     q2: 'Do you discount societies?',
-    a2: 'The price follows dates and availability. A larger group can be easier to move, not automatically half price. We show the number before you commit.'
+    a2: 'The price follows dates and availability. A fuller squad (up to 8) can be easier to move, not automatically half price. We show the number before you commit.'
   }),
   style({
     path: '/golf-holidays/winter-sun',

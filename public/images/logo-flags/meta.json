@@ -1,0 +1,26 @@
+{
+  "irish": {
+    "bbox": {
+      "x": 263,
+      "y": 77,
+      "w": 298,
+      "h": 216
+    },
+    "src": "/images/logo-flags/irish-flag.png",
+    "hoist": "right"
+  },
+  "spanish": {
+    "bbox": {
+      "x": 691,
+      "y": 74,
+      "w": 286,
+      "h": 219
+    },
+    "src": "/images/logo-flags/spanish-flag.png",
+    "hoist": "left"
+  },
+  "sourceSize": {
+    "w": 1254,
+    "h": 1254
+  }
+}

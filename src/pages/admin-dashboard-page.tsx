@@ -5526,6 +5526,7 @@ export function AdminDashboardPage() {
                         className={manualProposalInputClass}
                         id="manual-compact-group"
                         min={1}
+                        max={8}
                         onChange={handleManualProposalFieldChange('groupSize')}
                         type="number"
                         value={manualProposalForm.groupSize}
@@ -5879,6 +5880,7 @@ export function AdminDashboardPage() {
                     className={manualProposalInputClass}
                     id="manual-group-size"
                     min={1}
+                    max={8}
                     onChange={handleManualProposalFieldChange('groupSize')}
                     type="number"
                     value={manualProposalForm.groupSize}

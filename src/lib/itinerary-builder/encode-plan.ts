@@ -1,6 +1,32 @@
-import { SHARE_HASH_PREFIX } from './constants'
-import { createEmptyItineraryPlan, ITINERARY_PLAN_VERSION, type ItineraryPlan } from './types'
+import {
+  SHARE_HASH_PREFIX,
+  clampSquadGolfers,
+  clampSquadNonGolfers
+} from './constants'
+import {
+  createEmptyItineraryPlan,
+  ITINERARY_PLAN_VERSION,
+  type GroupKind,
+  type ItineraryPlan
+} from './types'
 import { isKnownCourseName, isKnownHotelName } from './catalog'
+
+const KNOWN_GROUP_KINDS: readonly GroupKind[] = [
+  'society',
+  'mates',
+  'couple',
+  'stag',
+  'birthday',
+  'corporate'
+]
+
+function normalizeGroupKind(raw: unknown): GroupKind | null {
+  if (typeof raw !== 'string') return null
+  if (!(KNOWN_GROUP_KINDS as readonly string[]).includes(raw)) return null
+  // Legacy share payloads: keep id for admin compatibility, surface as friends week in UI.
+  if (raw === 'stag') return 'mates'
+  return raw as GroupKind
+}
 
 function toBase64Url(bytes: Uint8Array): string {
   let bin = ''
@@ -75,9 +101,15 @@ function expand(raw: CompactPlan): ItineraryPlan | null {
 
   return {
     ...base,
-    groupKind: (raw.gk as ItineraryPlan['groupKind']) ?? base.groupKind,
-    golfers: typeof raw.g === 'number' ? Math.max(2, Math.min(40, raw.g)) : base.golfers,
-    nonGolfers: typeof raw.ng === 'number' ? Math.max(0, Math.min(20, raw.ng)) : base.nonGolfers,
+    groupKind: normalizeGroupKind(raw.gk) ?? base.groupKind,
+    golfers: typeof raw.g === 'number' ? clampSquadGolfers(raw.g, base.golfers) : base.golfers,
+    nonGolfers:
+      typeof raw.ng === 'number'
+        ? clampSquadNonGolfers(
+            raw.ng,
+            typeof raw.g === 'number' ? clampSquadGolfers(raw.g, base.golfers) : base.golfers
+          )
+        : base.nonGolfers,
     whenMonth: typeof raw.wm === 'string' ? raw.wm : base.whenMonth,
     duration: (raw.du as ItineraryPlan['duration']) ?? base.duration,
     customNights: typeof raw.cn === 'number' ? Math.max(2, Math.min(14, raw.cn)) : base.customNights,

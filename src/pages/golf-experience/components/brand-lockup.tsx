@@ -1,7 +1,10 @@
-import { m  } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 import { BrandLogoPicture } from '../../../components/brand-logo-picture'
-import { WavingLogoFlags } from '../../../components/waving-logo-flags'
-import { GOLFSOL_BRAND_LOGO_HEADER_SIZES, GOLFSOL_BRAND_LOGO_INTRINSIC } from '../../../lib/brand-logo-assets'
+import { CREST_FLAGS_CLEARED, WavingLogoFlags } from '../../../components/waving-logo-flags'
+import {
+  GOLFSOL_BRAND_LOGO_HEADER_SIZES,
+  GOLFSOL_BRAND_LOGO_INTRINSIC
+} from '../../../lib/brand-logo-assets'
 import { useHomepageTestLogo } from '../../../providers/homepagetest-variant'
 import { cx } from '../../../lib/utils'
 
@@ -21,12 +24,13 @@ interface BrandLockupProps {
 
 /**
  * The brand lockup for the GolfSol Ireland home page (`/`).
- * The crest artwork contains the full wordmark and flags; every mode renders it with
- * mode-specific sizing + entrance animations.
+ * Sticky + motion: flags-cleared crest base + pixel-cropped flag layers that wave.
+ * Overlay/footer / reduced-motion: original crest (flags baked in).
  */
 export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
   const testLogo = useHomepageTestLogo()
   const intrinsic = testLogo ?? GOLFSOL_BRAND_LOGO_INTRINSIC
+  const reduceMotion = useReducedMotion()
 
   if (mode === 'overlay') {
     void tone
@@ -50,9 +54,6 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
   }
 
   if (mode === 'footer') {
-    // Footer brand lockup — crest only. The artwork already contains
-    // 'GOLFSOL IRELAND' so the separate wordmark + tagline have been
-    // removed per design feedback.
     void tone
     return (
       <div className={cx('flex flex-col items-start', className)}>
@@ -73,44 +74,59 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
     )
   }
 
-  // Sticky lockup for the white navbar.
-  // Crest is bottom-aligned (`lg:self-end` on nav link) and translated/scaled so it reads
-  // as escaping slightly below the header bar into the hero.
   void tone
+  const waveEnabled = !testLogo && !reduceMotion
+  // Translate lives on the shared wrapper so flag overlays stay pixel-locked to the crest.
+  const crestShift = testLogo
+    ? 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
+    : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
+  const crestSize = testLogo
+    ? 'h-[100px] sm:h-[104px] md:h-[108px] lg:h-[104px] xl:h-[110px]'
+    : 'h-[112px] sm:h-[118px] md:h-[124px] lg:h-[118px] xl:h-[124px]'
+  const crestImgClass = cx(
+    'relative z-10 block h-full w-auto origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]'
+  )
+
   return (
     <div className={cx('flex items-center', className)}>
       <m.div
-        // Outer wrapper handles the spring entrance animation. Note we
-        // animate ONLY opacity on mount (not scale) — the CSS transform on
-        // the img owns the resting transform, otherwise Framer Motion
-        // would overwrite the Tailwind scale-* utility.
-        // overflow-visible so the CSS-scaled crest (mobile only) can render
-        // past the navbar bottom edge into the white hero spacer below
-        // without being clipped.
         className="relative shrink-0 overflow-visible"
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 18, mass: 0.7, delay: 0.05 }}
       >
-        <div className="relative inline-block">
-          <BrandLogoPicture
-            alt="GolfSol Ireland"
-            width={intrinsic.width}
-            height={intrinsic.height}
-            sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
-            decoding="async"
-            fetchPriority="high"
-            // Native height (no CSS scale) keeps the crest sharp on retina; translate overlaps hero below navbar.
-            className={cx(
-              'relative z-10 block w-auto origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]',
-              testLogo
-                ? 'h-[100px] translate-y-0.5 sm:h-[104px] sm:translate-y-1 md:h-[108px] md:translate-y-1.5 lg:h-[104px] lg:translate-y-2 xl:h-[110px] xl:translate-y-2.5'
-                : 'h-[112px] translate-y-0.5 sm:h-[118px] sm:translate-y-1 md:h-[124px] md:translate-y-1.5 lg:h-[118px] lg:translate-y-2 xl:h-[124px] xl:translate-y-2.5'
-            )}
-          />
-          <WavingLogoFlags />
+        <div
+          className={cx('relative inline-block', crestSize, crestShift)}
+          data-crest-lockup={waveEnabled ? 'waving' : 'static'}
+        >
+          {waveEnabled ? (
+            <picture className="inline-flex h-full max-w-full leading-none">
+              <source srcSet={CREST_FLAGS_CLEARED.webp} type="image/webp" />
+              <img
+                src={CREST_FLAGS_CLEARED.png}
+                alt="GolfSol Ireland"
+                width={intrinsic.width}
+                height={intrinsic.height}
+                sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
+                decoding="async"
+                fetchPriority="high"
+                className={crestImgClass}
+                data-crest-base="flags-cleared"
+              />
+            </picture>
+          ) : (
+            <BrandLogoPicture
+              alt="GolfSol Ireland"
+              width={intrinsic.width}
+              height={intrinsic.height}
+              sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
+              decoding="async"
+              fetchPriority="high"
+              className={crestImgClass}
+            />
+          )}
+          {waveEnabled ? <WavingLogoFlags /> : null}
         </div>
-        {/* One-shot gold shimmer sweep on mount */}
         <m.div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"

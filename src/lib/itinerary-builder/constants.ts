@@ -70,13 +70,24 @@ export const PROGRESS_STEP_IDS: readonly ItineraryStepId[] = [
   'glance'
 ]
 
+/** UI tiles — `stag` intentionally omitted (legacy id still valid on GroupKind). */
 export const GROUP_KIND_OPTIONS: readonly { id: GroupKind; label: string; hint: string }[] = [
-  { id: 'society', label: 'Society', hint: 'Club outing or society week' },
-  { id: 'mates', label: 'Mates', hint: 'A group of friends' },
+  { id: 'society', label: 'Club & society trips', hint: 'Club outing or society week' },
+  { id: 'mates', label: "Friends' golf week", hint: 'A group of friends on the Costa' },
   { id: 'couple', label: 'Couple', hint: 'Two of you — golf optional for one' },
-  { id: 'stag', label: 'Stag', hint: 'Stag trip with golf at the centre' },
-  { id: 'birthday', label: 'Birthday', hint: 'Marking a big one on the Costa' }
+  { id: 'birthday', label: 'Milestone birthday golf trip', hint: 'Marking a big one on the Costa' },
+  { id: 'corporate', label: 'Corporate golf break', hint: 'Work trip with rounds at the centre' }
 ]
+
+/** Labels for enquiry/admin display, including legacy `stag`. */
+export const GROUP_KIND_LABELS: Record<GroupKind, string> = {
+  society: 'Club & society trips',
+  mates: "Friends' golf week",
+  couple: 'Couple',
+  stag: "Friends' golf week",
+  birthday: 'Milestone birthday golf trip',
+  corporate: 'Corporate golf break'
+}
 
 export const DURATION_OPTIONS: readonly { id: TripDuration; label: string; hint: string; nights: number }[] = [
   { id: 'long_weekend', label: 'Long weekend', hint: '3–4 nights', nights: 3 },
@@ -129,12 +140,24 @@ export const HOTEL_STARS_OPTIONS: readonly { id: HotelStarsPref; label: string }
   { id: '5', label: '5★' }
 ]
 
-export const GOLFER_COUNT_OPTIONS = [
-  ...Array.from({ length: 39 }, (_, i) => i + 2),
-  40
-] as const
+/** Squad size hard cap — every public form / planner step. */
+export const MAX_SQUAD_SIZE = 8
 
-export const NON_GOLFER_COUNT_OPTIONS = Array.from({ length: 21 }, (_, i) => i)
+export const GOLFER_COUNT_OPTIONS = Array.from({ length: MAX_SQUAD_SIZE }, (_, i) => i + 1)
+
+export const NON_GOLFER_COUNT_OPTIONS = Array.from({ length: MAX_SQUAD_SIZE + 1 }, (_, i) => i)
+
+export function clampSquadGolfers(n: number, fallback = 4): number {
+  if (!Number.isFinite(n)) return Math.min(MAX_SQUAD_SIZE, Math.max(1, fallback))
+  return Math.min(MAX_SQUAD_SIZE, Math.max(1, Math.round(n)))
+}
+
+export function clampSquadNonGolfers(n: number, golfers: number): number {
+  const g = clampSquadGolfers(golfers)
+  const maxNon = Math.max(0, MAX_SQUAD_SIZE - g)
+  if (!Number.isFinite(n)) return 0
+  return Math.min(maxNon, Math.max(0, Math.round(n)))
+}
 
 export const ROUND_COUNT_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1)
 
