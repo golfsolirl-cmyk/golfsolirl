@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { List, Map as MapIcon, MapPin } from 'lucide-react'
+import { Building2, List, Map as MapIcon, MapPin } from 'lucide-react'
 import { DismissCloseButton } from '../../../components/ui/dismiss-close-button'
 import L from 'leaflet'
 import type { DivIcon, Map as LeafletMap, Marker } from 'leaflet'
@@ -8,13 +8,19 @@ import 'leaflet/dist/leaflet.css'
 import { COURSES, type CoastalCourse } from '../../../data/coastal-golf-data'
 import { MapTapToActivate } from '../../../components/map-tap-to-activate'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../../lib/leaflet-scroll-guard'
+import {
+  COURSE_TIER_LABEL,
+  formatHotelDistanceKm,
+  matchHotelsForCourse,
+  type MatchedHotelRecommendation
+} from '../../../lib/course-hotel-tier-match'
 import { buildTripQuoteHref } from '../../../lib/trip-quote-services'
 import { cx } from '../../../lib/utils'
 import { GOLF_COURSES_MAP_SECTION_ID } from './ge-courses-map-visibility'
 import { GeButton } from './ge-button'
 
 type MobilePane = 'list' | 'map'
-
+type DetailTab = 'course' | 'accommodation'
 type AreaFilter = 'all' | 'east' | 'marbella' | 'west'
 
 const AREA_CHIPS: { id: AreaFilter; label: string }[] = [
@@ -36,7 +42,7 @@ function shortLine(c: CoastalCourse): string {
   return 'Solid value round on the Costa corridor.'
 }
 
-function makePin(selected: boolean): DivIcon {
+function makeCoursePin(selected: boolean): DivIcon {
   const size = selected ? 28 : 18
   return L.divIcon({
     className: 'gsol-leaflet-dot',
@@ -48,13 +54,30 @@ function makePin(selected: boolean): DivIcon {
   })
 }
 
+function makeHotelPin(selected: boolean, matched: boolean): DivIcon {
+  const size = selected ? 24 : matched ? 16 : 12
+  const fill = selected ? '#BA7517' : matched ? '#EF9F27' : '#c4b59a'
+  const ring = selected
+    ? '0 0 0 3px rgba(247,217,120,0.95),0 4px 12px rgba(0,0,0,0.3)'
+    : matched
+      ? '0 0 0 2px rgba(255,255,255,0.95),0 2px 8px rgba(0,0,0,0.25)'
+      : '0 1px 4px rgba(0,0,0,0.2)'
+  return L.divIcon({
+    className: 'gsol-leaflet-dot',
+    html: `<div style="width:${size}px;height:${size}px;border-radius:4px;background:${fill};border:2px solid #fff;box-shadow:${ring}"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2]
+  })
+}
+
 /** Handoff into SmartTripQuoteForm on /quote with this course preselected. */
-function planTripHref(course: CoastalCourse): string {
+function planTripHref(course: CoastalCourse, hotelName?: string): string {
   return buildTripQuoteHref({
     from: 'golf-map',
     courses: [course.name],
+    hotels: hotelName ? [hotelName] : undefined,
+    hotel: hotelName ?? undefined,
     golf: true,
-    // Full trip builder: transfers + accommodation (hotel level) + golf course
     transfers: true,
     accommodation: true
   })
@@ -70,6 +93,9 @@ function viewCourseHref(course: CoastalCourse): string {
 /**
  * Lean Costa golf map: list/map toggle on mobile, split on desktop, bottom sheet for selection.
  *
+ * When a course is selected, Course | Accommodation tabs recommend stay-tier
+ * hotels nearest-first (haversine). Hotel markers highlight on the map.
+ *
  * Important: mount ONE Leaflet host. The previous mobile/desktop split reused the same
  * MapPane element in two parents and initialized Leaflet inside a `display:none`
  * desktop pane on phones (zero-height map — production “golf map not working”).
@@ -79,13 +105,15 @@ export function GeGolfMapSimple() {
   const mapHostRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const markersRef = useRef<Record<string, Marker>>({})
+  const hotelMarkersRef = useRef<Marker[]>([])
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
 
   const [area, setArea] = useState<AreaFilter>('all')
-  const [hotelMatch, setHotelMatch] = useState(false)
   /** Default to map so phones see Leaflet on first paint (list is opt-in). */
   const [mobilePane, setMobilePane] = useState<MobilePane>('map')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailTab, setDetailTab] = useState<DetailTab>('course')
+  const [selectedHotelId, setSelectedHotelId] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [mapInteractive, setMapInteractive] = useState(false)
 
@@ -99,18 +127,40 @@ export function GeGolfMapSimple() {
     [selectedId]
   )
 
-  const selectCourse = useCallback((id: string | null) => {
+  const hotelMatch = useMemo(
+    () => (selected ? matchHotelsForCourse(selected) : null),
+    [selected]
+  )
+
+  const selectedHotel = useMemo(() => {
+    if (!hotelMatch || !selectedHotelId) return null
+    return hotelMatch.matches.find((m) => m.hotel.id === selectedHotelId) ?? null
+  }, [hotelMatch, selectedHotelId])
+
+  const selectCourse = useCallback((id: string | null, opts?: { tab?: DetailTab }) => {
     setSelectedId(id)
+    setDetailTab(opts?.tab ?? 'course')
+    setSelectedHotelId(null)
+  }, [])
+
+  const selectHotel = useCallback((match: MatchedHotelRecommendation | null) => {
+    setSelectedHotelId(match?.hotel.id ?? null)
   }, [])
 
   useEffect(() => {
     if (!selectedId) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') selectCourse(null)
+      if (event.key === 'Escape') {
+        if (selectedHotelId) {
+          setSelectedHotelId(null)
+          return
+        }
+        selectCourse(null)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selectedId, selectCourse])
+  }, [selectedId, selectedHotelId, selectCourse])
 
   // Init Leaflet only once the host has a real size (never inside display:none).
   useEffect(() => {
@@ -129,6 +179,7 @@ export function GeGolfMapSimple() {
         mapInstanceRef.current = null
       }
       markersRef.current = {}
+      hotelMarkersRef.current = []
       setMapReady(false)
     }
 
@@ -188,7 +239,7 @@ export function GeGolfMapSimple() {
       mapInstanceRef.current?.invalidateSize()
     }, 120)
     return () => window.clearTimeout(t)
-  }, [mapReady, mobilePane, mapInteractive])
+  }, [mapReady, mobilePane, mapInteractive, detailTab])
 
   // Markers for filtered courses
   useEffect(() => {
@@ -206,32 +257,66 @@ export function GeGolfMapSimple() {
     for (const course of filtered) {
       const existing = markersRef.current[course.id]
       if (existing) {
-        existing.setIcon(makePin(course.id === selectedId))
+        existing.setIcon(makeCoursePin(course.id === selectedId))
         continue
       }
       const marker = L.marker([course.lat, course.lng], {
-        icon: makePin(course.id === selectedId),
-        title: course.name
+        icon: makeCoursePin(course.id === selectedId),
+        title: course.name,
+        zIndexOffset: 200
       }).addTo(map)
       marker.on('click', () => selectCourse(course.id))
       markersRef.current[course.id] = marker
     }
 
-    if (filtered.length > 0) {
+    if (filtered.length > 0 && !selectedId) {
       const bounds = L.latLngBounds(filtered.map((c) => [c.lat, c.lng] as [number, number]))
       map.fitBounds(bounds.pad(0.18), { animate: false, maxZoom: 11 })
     }
   }, [filtered, mapReady, selectCourse, selectedId])
 
-  // Highlight + fly when selected
+  // Highlight + fly when selected course changes
   useEffect(() => {
     const map = mapInstanceRef.current
     if (!map || !selected) return
     for (const [id, marker] of Object.entries(markersRef.current)) {
-      marker.setIcon(makePin(id === selected.id))
+      marker.setIcon(makeCoursePin(id === selected.id))
     }
-    map.panTo([selected.lat, selected.lng], { animate: true })
-  }, [selected])
+    if (detailTab !== 'accommodation') {
+      map.panTo([selected.lat, selected.lng], { animate: true })
+    }
+  }, [selected, detailTab])
+
+  // Hotel markers when Accommodation tab is active
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    if (!map || !mapReady) return
+
+    hotelMarkersRef.current.forEach((m) => map.removeLayer(m))
+    hotelMarkersRef.current = []
+
+    if (!selected || detailTab !== 'accommodation' || !hotelMatch) return
+
+    const points: [number, number][] = [[selected.lat, selected.lng]]
+
+    for (const match of hotelMatch.matches) {
+      const isSel = match.hotel.id === selectedHotelId
+      const marker = L.marker([match.hotel.lat, match.hotel.lng], {
+        icon: makeHotelPin(isSel, true),
+        title: match.hotel.name,
+        zIndexOffset: isSel ? 500 : 120
+      }).addTo(map)
+      marker.on('click', () => {
+        setSelectedHotelId((prev) => (prev === match.hotel.id ? null : match.hotel.id))
+      })
+      hotelMarkersRef.current.push(marker)
+      points.push([match.hotel.lat, match.hotel.lng])
+    }
+
+    if (points.length > 1) {
+      map.fitBounds(L.latLngBounds(points).pad(0.22), { animate: true, maxZoom: 12 })
+    }
+  }, [selected, detailTab, hotelMatch, selectedHotelId, mapReady])
 
   // When mobile switches to the map tab, force a Leaflet reflow.
   useEffect(() => {
@@ -262,37 +347,26 @@ export function GeGolfMapSimple() {
           <div>
             <h2 className="font-ge text-2xl font-extrabold text-gs-dark sm:text-3xl">Find a course</h2>
             <p className="mt-1 max-w-xl text-sm text-slate-600 sm:text-base">
-              Pick from the list or the map. One tap opens details — no cluttered panels.
+              Pick a course, then open Accommodation for stay-tier hotels nearest first — no public prices.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {AREA_CHIPS.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setArea(chip.id)}
-                  className={cx(
-                    'shrink-0 rounded-full px-3.5 py-2 font-ge text-sm font-semibold transition',
-                    area === chip.id
-                      ? 'bg-gs-dark text-white'
-                      : 'bg-white text-gs-dark ring-1 ring-slate-200 hover:bg-slate-50'
-                  )}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-            <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-white px-3.5 py-2 font-ge text-sm font-semibold text-gs-dark ring-1 ring-slate-200">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[#136047]"
-                checked={hotelMatch}
-                onChange={(e) => setHotelMatch(e.target.checked)}
-              />
-              Near hotel / transfer
-            </label>
+          <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {AREA_CHIPS.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setArea(chip.id)}
+                className={cx(
+                  'shrink-0 rounded-full px-3.5 py-2 font-ge text-sm font-semibold transition',
+                  area === chip.id
+                    ? 'bg-gs-dark text-white'
+                    : 'bg-white text-gs-dark ring-1 ring-slate-200 hover:bg-slate-50'
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex rounded-xl bg-slate-100 p-1 lg:hidden" role="tablist" aria-label="List or map">
@@ -323,58 +397,87 @@ export function GeGolfMapSimple() {
           <div className="lg:grid lg:grid-cols-[minmax(280px,380px)_1fr] lg:items-stretch lg:gap-5">
             <div className={cx(mobilePane === 'list' ? 'block' : 'hidden', 'lg:block')}>
               <div className="max-h-[min(62vh,520px)] space-y-3 overflow-y-auto overscroll-contain lg:max-h-[min(70vh,640px)] lg:pr-1">
-                <p className="font-ge text-sm font-semibold text-slate-500">
-                  {filtered.length} course{filtered.length === 1 ? '' : 's'}
-                </p>
-                {filtered.map((course) => {
-                  const active = course.id === selectedId
-                  return (
-                    <article
-                      key={course.id}
-                      id={`golf-map-course-${course.id}`}
-                      className={cx(
-                        'rounded-2xl bg-white p-4 shadow-sm ring-1 transition',
-                        active ? 'ring-2 ring-gs-green' : 'ring-slate-200 hover:ring-slate-300'
-                      )}
-                    >
+                {selected && detailTab === 'accommodation' && hotelMatch ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-ge text-sm font-semibold text-slate-500">
+                        Near {selected.name}
+                      </p>
                       <button
                         type="button"
-                        className="w-full min-h-[44px] text-left"
-                        onClick={() => selectCourse(course.id)}
-                        aria-expanded={active}
+                        className="font-ge text-xs font-bold text-gs-green underline-offset-2 hover:underline"
+                        onClick={() => setDetailTab('course')}
                       >
-                        <p className="font-ge text-lg font-extrabold text-gs-dark">{course.name}</p>
-                        <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                          {course.region}
-                          {hotelMatch ? ' · hotel & transfer friendly' : null}
-                        </p>
-                        <p className="mt-2 text-sm leading-snug text-slate-600">{shortLine(course)}</p>
-                        <p className="mt-2 font-ge text-xs font-bold uppercase tracking-wider text-gs-green">
-                          Tap to plan a trip →
-                        </p>
+                        Back to course
                       </button>
-                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                        <GeButton
-                          href={planTripHref(course)}
-                          variant="gs-green"
-                          size="md"
-                          className="min-h-12 w-full flex-1 !normal-case !tracking-normal"
+                    </div>
+                    <AccommodationHotelList
+                      course={selected}
+                      result={hotelMatch}
+                      selectedHotelId={selectedHotelId}
+                      onSelectHotel={selectHotel}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <p className="font-ge text-sm font-semibold text-slate-500">
+                      {filtered.length} course{filtered.length === 1 ? '' : 's'}
+                    </p>
+                    {filtered.map((course) => {
+                      const active = course.id === selectedId
+                      return (
+                        <article
+                          key={course.id}
+                          id={`golf-map-course-${course.id}`}
+                          className={cx(
+                            'rounded-2xl bg-white p-4 shadow-sm ring-1 transition',
+                            active ? 'ring-2 ring-gs-green' : 'ring-slate-200 hover:ring-slate-300'
+                          )}
                         >
-                          Plan a trip here
-                        </GeButton>
-                        <GeButton
-                          href={viewCourseHref(course)}
-                          variant="outline-gs-green"
-                          size="md"
-                          className="min-h-12 w-full flex-1 !normal-case !tracking-normal"
-                        >
-                          View course
-                        </GeButton>
-                      </div>
-                    </article>
-                  )
-                })}
+                          <button
+                            type="button"
+                            className="w-full min-h-[44px] text-left"
+                            onClick={() => selectCourse(course.id)}
+                            aria-expanded={active}
+                          >
+                            <p className="font-ge text-lg font-extrabold text-gs-dark">{course.name}</p>
+                            <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500">
+                              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                              {course.region}
+                              <span className="text-slate-400">·</span>
+                              {COURSE_TIER_LABEL[course.tier]}
+                            </p>
+                            <p className="mt-2 text-sm leading-snug text-slate-600">{shortLine(course)}</p>
+                            <p className="mt-2 font-ge text-xs font-bold uppercase tracking-wider text-gs-green">
+                              Tap to plan a trip →
+                            </p>
+                          </button>
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                            <GeButton
+                              href={planTripHref(course)}
+                              variant="gs-green"
+                              size="md"
+                              className="min-h-12 w-full flex-1 !normal-case !tracking-normal"
+                            >
+                              Plan a trip here
+                            </GeButton>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                selectCourse(course.id, { tab: 'accommodation' })
+                                setMobilePane('map')
+                              }}
+                              className="inline-flex min-h-12 w-full flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-4 font-ge text-sm font-bold text-gs-dark ring-1 ring-slate-200 transition hover:bg-slate-50"
+                            >
+                              <Building2 className="h-4 w-4" aria-hidden />
+                              Accommodation
+                            </button>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </>
+                )}
               </div>
             </div>
 
@@ -405,6 +508,16 @@ export function GeGolfMapSimple() {
                   aria-label="Costa del Sol golf courses map"
                 />
               </MapTapToActivate>
+              {selected && detailTab === 'accommodation' ? (
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-ge text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#0b3b2c]" aria-hidden /> Selected course
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded bg-[#EF9F27]" aria-hidden /> Matched hotels
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
         </m.div>
@@ -422,45 +535,175 @@ export function GeGolfMapSimple() {
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             className="fixed inset-x-0 bottom-0 z-[90] mx-auto max-w-lg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:left-auto lg:right-6 lg:max-w-md"
           >
-            <div className="rounded-t-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:rounded-2xl">
+            <div className="max-h-[min(70vh,560px)] overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:rounded-2xl">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 lg:hidden" aria-hidden />
               <div className="mb-3 flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="font-ge text-xl font-extrabold text-gs-dark">{selected.name}</p>
                   <p className="mt-0.5 text-sm text-slate-500">
-                    {selected.region}
-                    {hotelMatch ? ' · hotel & transfer friendly' : null}
+                    {selected.region} · {COURSE_TIER_LABEL[selected.tier]}
                   </p>
                 </div>
                 <DismissCloseButton onClick={() => selectCourse(null)} tone="light" />
               </div>
-              <p className="text-sm text-slate-600">{shortLine(selected)}</p>
-              <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900 ring-1 ring-emerald-100">
-                Next: open the trip builder with this course filled in — add transfers, hotel level (Value / Classic /
-                Premium), nights, rounds, dates, group size and arrival time.
-              </p>
-              <div className="mt-4 flex flex-col gap-2">
-                <GeButton
-                  href={planTripHref(selected)}
-                  variant="gs-green"
-                  size="lg"
-                  className="min-h-14 w-full !normal-case !tracking-normal"
-                >
-                  Plan a trip here
-                </GeButton>
-                <GeButton
-                  href={viewCourseHref(selected)}
-                  variant="outline-gs-green"
-                  size="md"
-                  className="min-h-12 w-full !normal-case !tracking-normal"
-                >
-                  View course
-                </GeButton>
+
+              <div className="mb-4 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Course or accommodation">
+                {(
+                  [
+                    { id: 'course' as const, label: 'Course' },
+                    { id: 'accommodation' as const, label: 'Accommodation' }
+                  ] as const
+                ).map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={detailTab === id}
+                    onClick={() => {
+                      setDetailTab(id)
+                      if (id === 'accommodation') setMobilePane('map')
+                      if (id === 'course') setSelectedHotelId(null)
+                    }}
+                    className={cx(
+                      'flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 font-ge text-sm font-bold transition',
+                      detailTab === id ? 'bg-white text-gs-dark shadow-sm' : 'text-slate-500'
+                    )}
+                  >
+                    {id === 'accommodation' ? <Building2 className="h-3.5 w-3.5" aria-hidden /> : null}
+                    {label}
+                  </button>
+                ))}
               </div>
+
+              {detailTab === 'course' ? (
+                <>
+                  <p className="text-sm text-slate-600">{shortLine(selected)}</p>
+                  <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900 ring-1 ring-emerald-100">
+                    Next: open the trip builder with this course filled in — or check Accommodation for stay-tier
+                    hotels nearest this tee.
+                  </p>
+                  <div className="mt-4 flex flex-col gap-2">
+                    <GeButton
+                      href={planTripHref(selected)}
+                      variant="gs-green"
+                      size="lg"
+                      className="min-h-14 w-full !normal-case !tracking-normal"
+                    >
+                      Plan a trip here
+                    </GeButton>
+                    <GeButton
+                      href={viewCourseHref(selected)}
+                      variant="outline-gs-green"
+                      size="md"
+                      className="min-h-12 w-full !normal-case !tracking-normal"
+                    >
+                      View course
+                    </GeButton>
+                  </div>
+                </>
+              ) : hotelMatch ? (
+                <div className="space-y-3">
+                  <AccommodationHotelList
+                    course={selected}
+                    result={hotelMatch}
+                    selectedHotelId={selectedHotelId}
+                    onSelectHotel={selectHotel}
+                    compact
+                  />
+                  {selectedHotel ? (
+                    <div className="rounded-xl bg-amber-50 px-3 py-3 ring-1 ring-amber-100">
+                      <p className="font-ge text-sm font-extrabold text-gs-dark">{selectedHotel.hotel.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        {selectedHotel.stars}★ · {selectedHotel.tierLabel}
+                        {selectedHotel.matchKind === 'adjacent' ? ' · adjacent tier' : ''} ·{' '}
+                        {formatHotelDistanceKm(selectedHotel.distanceKm)} from course
+                      </p>
+                      <GeButton
+                        href={planTripHref(selected, selectedHotel.hotel.name)}
+                        variant="gs-green"
+                        size="md"
+                        className="mt-3 min-h-12 w-full !normal-case !tracking-normal"
+                      >
+                        Add to my trip
+                      </GeButton>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </m.div>
         ) : null}
       </AnimatePresence>
     </section>
+  )
+}
+
+function AccommodationHotelList({
+  course,
+  result,
+  selectedHotelId,
+  onSelectHotel,
+  compact = false
+}: {
+  readonly course: CoastalCourse
+  readonly result: NonNullable<ReturnType<typeof matchHotelsForCourse>>
+  readonly selectedHotelId: string | null
+  readonly onSelectHotel: (match: MatchedHotelRecommendation | null) => void
+  readonly compact?: boolean
+}) {
+  return (
+    <div className="space-y-2">
+      <p className={cx('font-ge text-slate-600', compact ? 'text-xs' : 'text-sm')}>
+        Matching <span className="font-semibold text-gs-dark">{COURSE_TIER_LABEL[course.tier]}</span> stay
+        ({result.targetStars}★)
+        {result.usedFallback ? (
+          <span className="text-amber-800"> — no exact match; showing adjacent tiers</span>
+        ) : null}
+        . Nearest first · straight-line km.
+      </p>
+      {result.matches.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-sm text-slate-600">
+          No mapped hotels in this or an adjacent stay tier yet.
+        </p>
+      ) : (
+        <ul className="m-0 list-none space-y-2 p-0">
+          {result.matches.map((match) => {
+            const active = match.hotel.id === selectedHotelId
+            return (
+              <li key={match.hotel.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectHotel(active ? null : match)}
+                  aria-pressed={active}
+                  className={cx(
+                    'flex w-full min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-3 text-left ring-1 transition',
+                    active
+                      ? 'bg-amber-50 ring-2 ring-amber-400'
+                      : 'bg-white ring-slate-200 hover:ring-slate-300'
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-ge text-sm font-extrabold text-gs-dark">
+                      {match.hotel.name}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {match.stars}★ · {match.tierLabel}
+                      {match.matchKind === 'adjacent' ? (
+                        <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                          Adjacent tier
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-ge text-xs font-bold text-gs-green">
+                    {formatHotelDistanceKm(match.distanceKm)}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
