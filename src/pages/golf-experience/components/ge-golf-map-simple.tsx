@@ -83,7 +83,8 @@ export function GeGolfMapSimple() {
 
   const [area, setArea] = useState<AreaFilter>('all')
   const [hotelMatch, setHotelMatch] = useState(false)
-  const [mobilePane, setMobilePane] = useState<MobilePane>('list')
+  /** Default to map so phones see Leaflet on first paint (list is opt-in). */
+  const [mobilePane, setMobilePane] = useState<MobilePane>('map')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [mapInteractive, setMapInteractive] = useState(false)
@@ -246,10 +247,15 @@ export function GeGolfMapSimple() {
       aria-label="Costa del Sol golf map"
     >
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {/*
+          Animate on mount — do NOT use whileInView with amount:0.2.
+          On mobile the list pane made this section ~6–7k px tall, so 20% of the
+          element could never fit the viewport and opacity stayed 0 forever
+          (blank white page on production /golf-map).
+        */}
         <m.div
           initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
           className="space-y-4"
         >
@@ -316,7 +322,7 @@ export function GeGolfMapSimple() {
           {/* Single list + single map host (CSS show/hide). Never duplicate MapPane. */}
           <div className="lg:grid lg:grid-cols-[minmax(280px,380px)_1fr] lg:items-stretch lg:gap-5">
             <div className={cx(mobilePane === 'list' ? 'block' : 'hidden', 'lg:block')}>
-              <div className="space-y-3 overflow-y-auto overscroll-contain lg:max-h-[min(70vh,640px)] lg:pr-1">
+              <div className="max-h-[min(62vh,520px)] space-y-3 overflow-y-auto overscroll-contain lg:max-h-[min(70vh,640px)] lg:pr-1">
                 <p className="font-ge text-sm font-semibold text-slate-500">
                   {filtered.length} course{filtered.length === 1 ? '' : 's'}
                 </p>
@@ -375,10 +381,13 @@ export function GeGolfMapSimple() {
             <div
               ref={mapHostRef}
               className={cx(
+                // Keep a real box size whenever the map is the active mobile pane (default)
+                // or on desktop — never init Leaflet inside display:none.
                 'h-[min(62vh,520px)] min-h-[min(62vh,520px)] lg:h-auto lg:min-h-[520px]',
                 mobilePane === 'map' ? 'block' : 'hidden',
                 'lg:block'
               )}
+              data-golf-map-host="true"
             >
               <MapTapToActivate
                 className="h-full w-full rounded-2xl ring-1 ring-slate-200"
