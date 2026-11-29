@@ -217,7 +217,8 @@ export function TripMapView() {
       maxZoom: 16
     }).addTo(map)
 
-    L.control.zoom({ position: 'topright' }).addTo(map)
+    // Bottom-left keeps zoom clear of Hide list (top-right) and the toolbar Full screen control.
+    L.control.zoom({ position: 'bottomleft' }).addTo(map)
     map.fitBounds(
       [
         [TRIP_MAP_BOUNDS[0][0], TRIP_MAP_BOUNDS[0][1]],
