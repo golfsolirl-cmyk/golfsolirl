@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { IrelandPaymentsTrust } from '../ireland-payments-trust'
 import { IrishFlagEmblem } from '../irish-flag-emblem'
+import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
+import { homepageHeroTitle } from '../../lib/preferred-first-name-copy'
 import { NAMED_HERO_IMAGE_SETS, type HeroImageSet } from '../../lib/page-hero-images'
 import { cx } from '../../lib/utils'
 
@@ -155,6 +157,7 @@ export function IrishDriversTrustPill({ href = '#meet-and-greet' }: { readonly h
 
 /** Homepage default — same lean composition clients liked. */
 export function PremiumGolfHero({ className }: PremiumGolfHeroProps) {
+  const { firstName } = usePreferredFirstName()
   return (
     <LeanPublicHero
       ariaLabel="GolfSol Ireland golf holiday bundles"
@@ -164,7 +167,7 @@ export function PremiumGolfHero({ className }: PremiumGolfHeroProps) {
       lead="Short breaks, most popular weeks, and full golf weeks — with Value, Classic and Premium hotels."
       primaryCta={{ label: 'View bundles', href: '/bundles' }}
       secondaryCta={{ label: 'Plan your trip', href: '/#plan-your-trip' }}
-      title="Our golf holiday bundles"
+      title={homepageHeroTitle(firstName)}
       trustPill={<IrishDriversTrustPill href="#meet-and-greet" />}
     />
   )

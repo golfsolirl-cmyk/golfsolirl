@@ -33,6 +33,7 @@ import {
   useEnquirySpamGuardState
 } from '../../../components/enquiry-spam-guard-fields'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
+import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import { MAX_ENQUIRY_PEOPLE } from '../data/form-people-options'
 
@@ -55,7 +56,7 @@ function buildMailtoFallback(body: Record<string, string>) {
  * as the homepage form.
  */
 export function TransportHeroEnquiryForm() {
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const [passengers, setPassengers] = useState(4)

@@ -7,12 +7,15 @@ import {
   loadBundlePrices,
   type BundlePriceMap
 } from '../../../data/golf-holiday-bundles'
+import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
+import { homepageBundlesEyebrow } from '../../../lib/preferred-first-name-copy'
 import { BundleDurationTable } from '../components/bundle-duration-table'
 import { GeButton } from '../components/ge-button'
 import { GeSection } from '../components/ge-section'
 
 /** Homepage centrepiece — Our golf holiday bundles as Package | Golf rounds tables. */
 export function GeHomeBundlesTeaser() {
+  const { firstName } = usePreferredFirstName()
   const [prices, setPrices] = useState<BundlePriceMap>({})
   const classic = BUNDLE_TIERS.find((t) => t.id === 'classic') ?? BUNDLE_TIERS[1]
 
@@ -32,7 +35,7 @@ export function GeHomeBundlesTeaser() {
       <div className="mx-auto max-w-[920px]">
         <div className="max-w-2xl">
           <p className="font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.2em] text-gs-green">
-            Our golf holiday bundles
+            {homepageBundlesEyebrow(firstName)}
           </p>
           <h2 className="mt-3 font-ge text-[1.85rem] font-extrabold leading-tight tracking-[-0.02em] text-gs-dark sm:text-[2.35rem]">
             Short breaks, popular weeks, and full golf weeks.

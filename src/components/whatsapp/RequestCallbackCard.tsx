@@ -7,6 +7,7 @@ import { GeFormPrivacyNotice } from '../ge-form-privacy-notice'
 import { RECAPTCHA_ACTIONS } from '../../lib/enquiry-spam-guard'
 import { ENQUIRY_STRUCTURED_FIELD_KEYS, WEBSITE_ENQUIRY_FORM } from '../../lib/enquiry-form-registry'
 import { postWebsiteEnquiry } from '../../lib/post-enquiry-client'
+import { preferredFirstNamePrefill } from '../../lib/preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { gdprNoticeAcknowledgementFields } from '../../lib/terms-acceptance'
 import { Phone } from 'lucide-react'
@@ -35,7 +36,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   const { spamGuard, fieldsProps: spamFieldsProps } = useEnquirySpamGuardState(
     RECAPTCHA_ACTIONS.callbackRequest
   )
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [bestTime, setBestTime] = useState<(typeof BEST_TIMES)[number]['id']>('Morning')

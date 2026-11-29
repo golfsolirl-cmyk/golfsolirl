@@ -9,6 +9,7 @@ import { primaryNav, type GeNavLink } from '../data/nav'
 import { GeDualPhoneNavMobileButtons } from '../components/ge-dual-phone-contact'
 import { GeMobileGlintIconButton, GeMobileMenuToggleIcon } from '../components/ge-mobile-glint-icon'
 import { HeaderSignInButtons } from '../../../components/header-sign-in-buttons'
+import { PreferredFirstNameControl } from '../../../components/preferred-first-name-control'
 
 /** Logged-in client/admin area: extra nav actions alongside primary marketing links. */
 export interface GeNavbarPortalSlot {
@@ -121,12 +122,15 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
               ))}
               {portalSlot ? <PortalNavActions portalSlot={portalSlot} layout="desktop" /> : null}
               {!portalSlot ? (
-                <a
-                  href="/quote"
-                  className="header-quote-btn inline-flex min-h-9 items-center justify-center rounded-full bg-[#d4a843] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#062016] shadow-[0_6px_16px_rgba(8,46,35,0.16)]"
-                >
-                  Get a quote
-                </a>
+                <>
+                  <PreferredFirstNameControl layout="desktop" />
+                  <a
+                    href="/quote"
+                    className="header-quote-btn inline-flex min-h-9 items-center justify-center rounded-full bg-[#d4a843] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#062016] shadow-[0_6px_16px_rgba(8,46,35,0.16)]"
+                  >
+                    Get a quote
+                  </a>
+                </>
               ) : null}
             </nav>
 
@@ -227,6 +231,10 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
               ) : null}
               {!portalSlot ? (
                 <div className="mt-4 space-y-3 border-t border-ge-gray100 pt-4">
+                  <PreferredFirstNameControl
+                    layout="mobile"
+                    onNavigate={() => setIsMenuOpen(false)}
+                  />
                   <HeaderSignInButtons layout="menu" onNavigate={() => setIsMenuOpen(false)} />
                   <GeButton
                     href="/quote"

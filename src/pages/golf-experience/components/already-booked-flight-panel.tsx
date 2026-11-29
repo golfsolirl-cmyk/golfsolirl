@@ -6,6 +6,7 @@ import { normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { cx } from '../../../lib/utils'
 import { WEBSITE_ENQUIRY_FORM } from '../../../lib/enquiry-form-registry'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
+import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { alreadyBookedHotelCopy } from '../data/copy'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -16,7 +17,7 @@ const STORAGE_KEY = 'golfSolTripFlightPrefill'
 
 export function GeAlreadyBookedFlightPanel() {
   const [open, setOpen] = useState(false)
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
   const [email, setEmail] = useState('')
   const [mobile, setMobile] = useState('')
   const [travelMode, setTravelMode] = useState<TravelMode | null>(null)

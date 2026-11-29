@@ -8,6 +8,8 @@ import {
   type BundleTierId
 } from '../../data/golf-holiday-bundles'
 import { LeanPublicHero } from '../../components/home/premium-golf-hero'
+import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
+import { bundlesPageHeroTitle } from '../../lib/preferred-first-name-copy'
 import { NAMED_HERO_IMAGE_SETS } from '../../lib/page-hero-images'
 import { usePageMeta } from '../../lib/use-page-meta'
 import { BundleDurationTable } from './components/bundle-duration-table'
@@ -17,6 +19,7 @@ import { GeFooter } from './sections/ge-footer'
 import { GeNavbar } from './sections/ge-navbar'
 
 export function BundlesPage() {
+  const { firstName } = usePreferredFirstName()
   usePageMeta({
     title: 'Our Golf Holiday Bundles | GolfSol Ireland',
     description:
@@ -52,7 +55,7 @@ export function BundlesPage() {
           lead="Three stay lengths. Three golf options. Pick Value, Classic or Premium — pricing is tailored on enquiry, never a public list."
           primaryCta={{ label: 'See packages', href: '#bundle-list' }}
           secondaryCta={{ label: 'Get a quote', href: '/quote' }}
-          title="Our golf holiday bundles"
+          title={bundlesPageHeroTitle(firstName)}
         />
 
         <section id="bundle-list" className="mx-auto max-w-[920px] scroll-mt-28 px-5 pb-8 pt-12 sm:px-8">

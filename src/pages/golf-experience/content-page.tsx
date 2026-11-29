@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
+import { contentPageHeroTitle, enquiryFormTitle } from '../../lib/preferred-first-name-copy'
 import { useJsonLd, usePageMeta } from '../../lib/use-page-meta'
 import { buildBreadcrumbListSchema, buildFaqSchema, buildWebPageSchema } from '../../lib/seo/organization-schema'
 import { absoluteOgImageUrl } from '../../lib/site-seo'
@@ -135,6 +137,7 @@ function ContentBullet({ bullet }: { readonly bullet: string }) {
 }
 
 export function GeContentPage() {
+  const { firstName } = usePreferredFirstName()
   const path = useMemo(() => normalisePath(), [])
   const page = useMemo(() => getGeContentPage(path), [path])
   const formConfig = useMemo(() => (page ? getContentPageFormConfig(path, page) : null), [page, path])
@@ -288,7 +291,7 @@ export function GeContentPage() {
                 ? { label: 'Get a quote', href: '/quote' }
                 : { label: 'View bundles', href: '/bundles' }
           }
-          title={page.title}
+          title={contentPageHeroTitle(path, page.title, firstName)}
           trustPill={isAirportTransfersPage ? <IrishDriversTrustPill href="#meet-and-greet" /> : undefined}
         />
 
@@ -406,9 +409,9 @@ export function GeContentPage() {
                       ? 'The terms'
                       : 'Get a quote'
                 }
-                title={page.formTitle}
+                title={enquiryFormTitle(page.formTitle, firstName)}
                 body={page.formLead}
-                formTitle={page.formTitle}
+                formTitle={enquiryFormTitle(page.formTitle, firstName)}
                 formLead={page.formLead}
                 interestPreset={page.interestPreset}
                 routeLabel={routeLabel}
