@@ -1,8 +1,9 @@
-import { useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { DismissCloseButton } from '../../../components/ui/dismiss-close-button'
 import { usePersistedDismiss } from '../../../hooks/use-persisted-dismiss'
 import { useEscapeDismiss } from '../../../hooks/use-escape-dismiss'
+import { writeTripPins } from '../../../lib/itinerary-builder/trip-pins'
 import { DISMISS_STORAGE_KEYS } from '../../../lib/persisted-dismiss'
 import { buildTripQuoteHref } from '../../../lib/trip-quote-services'
 import { coursesSpain, type GeCourse } from '../data/courses'
@@ -102,6 +103,13 @@ export function FindYourHotel() {
     setSelectedCourses((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
   }
 
+  useEffect(() => {
+    writeTripPins({
+      courses: selectedCourses,
+      hotels: selectedHotels
+    })
+  }, [selectedCourses, selectedHotels])
+
   const quoteHref = useMemo(
     () =>
       buildTripQuoteHref({
@@ -115,6 +123,15 @@ export function FindYourHotel() {
       }),
     [selectedHotels, selectedCourses, addTransfers]
   )
+
+  const planHref = useMemo(() => {
+    const params = new URLSearchParams()
+    if (selectedCourses.length) params.set('courses', selectedCourses.join('|'))
+    if (selectedHotels.length) params.set('hotels', selectedHotels.join('|'))
+    if (selectedHotels[0]) params.set('hotel', selectedHotels[0])
+    const qs = params.toString()
+    return qs ? `/plan-your-trip?${qs}` : '/plan-your-trip'
+  }, [selectedCourses, selectedHotels])
 
   return (
     <section id="hotel-list" className="mx-auto max-w-[920px] px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-12">
@@ -304,9 +321,9 @@ export function FindYourHotel() {
                     : ''
                 }${addTransfers ? ' · transfers' : ''}`}
           </p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <GeButton
-              href={selectedHotels.length ? quoteHref : undefined}
+              href={selectedHotels.length ? planHref : undefined}
               variant="gs-green"
               size="lg"
               className="w-full sm:w-auto"
@@ -319,14 +336,30 @@ export function FindYourHotel() {
                     }
               }
             >
-              Build my quote
+              Plan this trip
+            </GeButton>
+            <GeButton
+              href={selectedHotels.length ? quoteHref : undefined}
+              variant="outline-gs-green"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={selectedHotels.length === 0}
+              onClick={
+                selectedHotels.length
+                  ? undefined
+                  : (e: MouseEvent) => {
+                      e.preventDefault()
+                    }
+              }
+            >
+              Quick quote
             </GeButton>
           </div>
         </div>
       ) : (
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col gap-2 sm:flex-row">
           <GeButton
-            href={selectedHotels.length ? quoteHref : undefined}
+            href={selectedHotels.length ? planHref : undefined}
             variant="gs-green"
             size="lg"
             className="w-full sm:w-auto"
@@ -339,7 +372,23 @@ export function FindYourHotel() {
                   }
             }
           >
-            Build my quote
+            Plan this trip
+          </GeButton>
+          <GeButton
+            href={selectedHotels.length ? quoteHref : undefined}
+            variant="outline-gs-green"
+            size="lg"
+            className="w-full sm:w-auto"
+            disabled={selectedHotels.length === 0}
+            onClick={
+              selectedHotels.length
+                ? undefined
+                : (e: MouseEvent) => {
+                    e.preventDefault()
+                  }
+            }
+          >
+            Quick quote
           </GeButton>
         </div>
       )}

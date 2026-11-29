@@ -36,6 +36,9 @@ function loadChunk(path: string): Promise<unknown> | null {
   if (path === '/continue-trip') {
     return import('../pages/continue-trip-page')
   }
+  if (path === '/plan-your-trip') {
+    return import('../pages/plan-your-trip-page')
+  }
   if (isGeContentPagePath(path)) {
     return import('../pages/golf-experience/content-page')
   }
@@ -58,7 +61,7 @@ export function prefetchRouteChunk(href: string): void {
 export function prefetchLikelyMarketingRoutes(): void {
   if (typeof window === 'undefined') return
   const run = () => {
-    for (const href of ['/contact', '/services/transport', '/packages', '/golf-courses']) {
+    for (const href of ['/contact', '/services/transport', '/packages', '/golf-courses', '/plan-your-trip']) {
       prefetchRouteChunk(href)
     }
   }

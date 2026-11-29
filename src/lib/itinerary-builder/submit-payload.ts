@@ -1,0 +1,148 @@
+import {
+  ENQUIRY_STRUCTURED_FIELD_KEYS,
+  WEBSITE_ENQUIRY_FORM
+} from '../enquiry-form-registry'
+import { termsAcceptanceFormFields } from '../terms-acceptance'
+import {
+  CART_PREF_OPTIONS,
+  COURSE_STYLE_OPTIONS,
+  GROUP_KIND_OPTIONS,
+  HANDICAP_OPTIONS,
+  IRISH_AIRPORTS,
+  STAY_VIBE_OPTIONS,
+  TEE_WINDOW_OPTIONS
+} from './constants'
+import {
+  buildItineraryDays,
+  formatItineraryInterestSummary,
+  needsMinibus,
+  resolvePlanNights
+} from './build-days'
+import type { ItineraryDay, ItineraryPlan } from './types'
+
+function labelOf<T extends string>(
+  options: readonly { id: T; label: string }[],
+  id: T | null | undefined
+): string {
+  if (!id) return ''
+  return options.find((o) => o.id === id)?.label ?? id
+}
+
+/**
+ * Build enquiry POST body for the itinerary builder.
+ * Human-readable Day N fields for admin/email; compact JSON under 4k for restore.
+ */
+export function buildItineraryEnquiryBody(args: {
+  plan: ItineraryPlan
+  fullName: string
+  email: string
+  phoneWhatsApp: string
+  bestTimeToCall: string
+  spamGuard: Record<string, unknown>
+}): {
+  fullName: string
+  email: string
+  phoneWhatsApp: string
+  bestTimeToCall: string
+  interest: string
+  requestedServices: { transfers: boolean; accommodation: boolean; golf_courses: boolean }
+  spamGuard: Record<string, unknown>
+  formPayload: { form: string; fields: Record<string, string> }
+  days: ItineraryDay[]
+} {
+  const { plan } = args
+  const days = buildItineraryDays(plan)
+  const interest = formatItineraryInterestSummary(plan, days)
+  const nights = resolvePlanNights(plan)
+  const totalPax = plan.golfers + plan.nonGolfers
+
+  const fields: Record<string, string> = {
+    Page: '/plan-your-trip',
+    Topic: 'Itinerary Builder',
+    'Form type label': 'Itinerary Builder',
+    [ENQUIRY_STRUCTURED_FIELD_KEYS.sourcePage]: '/plan-your-trip',
+    [ENQUIRY_STRUCTURED_FIELD_KEYS.serviceStages]: JSON.stringify({
+      transfers: true,
+      accommodation: true,
+      golf_courses: true
+    }),
+    [ENQUIRY_STRUCTURED_FIELD_KEYS.servicePrimary]: 'golf',
+    [ENQUIRY_STRUCTURED_FIELD_KEYS.addTransfers]:
+      plan.meetAndGreet || plan.airportHotelTransfer || plan.courseTransfers || plan.returnAirport
+        ? 'yes'
+        : 'no',
+    [ENQUIRY_STRUCTURED_FIELD_KEYS.pax]: String(totalPax),
+    Group: labelOf(GROUP_KIND_OPTIONS, plan.groupKind),
+    Golfers: String(plan.golfers),
+    'Non-golfers': String(plan.nonGolfers),
+    When: plan.whenMonth === 'flexible' ? 'Flexible' : plan.whenMonth,
+    Nights: String(nights),
+    'Departure airport': labelOf(IRISH_AIRPORTS, plan.departureAirport),
+    'Arrival airport': 'Málaga (AGP)',
+    Handicaps: labelOf(HANDICAP_OPTIONS, plan.handicapMix),
+    Rounds: String(plan.rounds),
+    'Rest days': plan.includeRestDays ? 'yes' : 'no',
+    'Course style': labelOf(COURSE_STYLE_OPTIONS, plan.courseStyle),
+    Courses:
+      plan.courseMode === 'suggest' || plan.courses.length === 0
+        ? 'You pick for us'
+        : plan.courses.join(', '),
+    'Tee window': labelOf(TEE_WINDOW_OPTIONS, plan.teeWindow),
+    'Buggy / trolley': labelOf(CART_PREF_OPTIONS, plan.cartPref),
+    'Group competition / prizegiving': plan.groupCompetition || plan.prizegiving ? 'yes' : 'no',
+    'Stay vibe': labelOf(STAY_VIBE_OPTIONS, plan.stayVibe),
+    'Hotel preference':
+      plan.hotelMode === 'recommend' || !plan.hotel ? 'Recommend one' : plan.hotel,
+    'Hotel stars': plan.hotelStars === 'any' ? 'Any' : `${plan.hotelStars}★`,
+    'Meet & Greet': plan.meetAndGreet ? 'yes — Irish drivers at Arrivals' : 'no',
+    'Airport–hotel transfer': plan.airportHotelTransfer ? 'yes' : 'no',
+    'Course transfers': plan.courseTransfers ? 'yes' : 'no',
+    'Return to airport': plan.returnAirport ? 'yes' : 'no',
+    'Club transport': plan.clubTransport ? 'yes' : 'no',
+    'Nights-out transfers': plan.nightsOutTransfers ? 'yes' : 'no',
+    Vehicle: needsMinibus(plan)
+      ? `Likely 8-seater / minibus (${totalPax} travelling)`
+      : `Standard vehicle OK (${totalPax} travelling)`,
+    'Club hire': plan.clubHire ? 'yes' : 'no',
+    'Group dinner': plan.groupDinner ? 'yes' : 'no',
+    Prizegiving: plan.prizegiving ? 'yes' : 'no'
+  }
+
+  if (plan.extraNights > 0) fields['Extra nights'] = String(plan.extraNights)
+  if (plan.notes.trim()) fields.Notes = plan.notes.trim()
+
+  days.forEach((d) => {
+    fields[`${d.label} (${d.weekdayHint})`] = d.summary
+  })
+
+  const daysJson = JSON.stringify(
+    days.map((d) => ({ i: d.dayIndex, w: d.weekdayHint, k: d.kind, c: d.courseName, s: d.summary }))
+  )
+  if (daysJson.length <= 3900) {
+    fields._itineraryDaysJson = daysJson
+  }
+  fields._itineraryBuilder = 'yes'
+
+  Object.assign(fields, termsAcceptanceFormFields())
+
+  return {
+    fullName: args.fullName.trim(),
+    email: args.email.trim(),
+    phoneWhatsApp: args.phoneWhatsApp.trim(),
+    bestTimeToCall: args.bestTimeToCall.trim(),
+    interest,
+    requestedServices: {
+      transfers: Boolean(
+        plan.meetAndGreet || plan.airportHotelTransfer || plan.courseTransfers || plan.returnAirport
+      ),
+      accommodation: true,
+      golf_courses: true
+    },
+    spamGuard: args.spamGuard,
+    formPayload: {
+      form: WEBSITE_ENQUIRY_FORM.itineraryBuilder,
+      fields
+    },
+    days
+  }
+}

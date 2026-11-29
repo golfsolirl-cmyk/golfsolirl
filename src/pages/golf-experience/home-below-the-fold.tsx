@@ -10,7 +10,7 @@ import { GeHomeWhatWeDo } from './sections/home-what-we-do'
 
 /**
  * Homepage fold — European welcome, Meet & Greet by Irish Drivers,
- * bundles, past-customer trip gallery, thin services strip, then enquiry + Malaga transfers.
+ * bundles, past-customer trip gallery, thin services strip, then quote form + trip itinerary planner.
  * WhatsApp lives in the TOW-style banner above the footer (no floating popup).
  */
 export default function HomeBelowTheFold() {

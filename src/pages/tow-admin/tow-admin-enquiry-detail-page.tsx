@@ -17,6 +17,10 @@ import {
   roundMoney2,
   type PaymentRequestMode
 } from '../../lib/payment-request-mode'
+import {
+  extractItineraryDayRows,
+  isItineraryBuilderPayload
+} from '../../lib/itinerary-builder/extract-day-rows'
 
 type Enquiry = {
   id: string
@@ -40,6 +44,7 @@ type Enquiry = {
   emailTripOnStepChange: boolean
   tripStepEmailLog: { at: string; stepId: string; status: string; to?: string; subject?: string }[]
   fields: Record<string, unknown>
+  formPayload?: { form?: string; fields?: Record<string, unknown> } | null
   requestedServices: unknown
 }
 
@@ -332,7 +337,19 @@ export function TowAdminEnquiryDetailPage() {
               </div>
             ))}
           </dl>
-          {enq.message ? (
+          {isItineraryBuilderPayload(enq.formPayload) || extractItineraryDayRows(enq.fields).length > 0 ? (
+            <div className="mt-4 rounded-xl border border-gs-green/20 bg-[#faf8f4] p-4">
+              <p className="font-ge text-sm font-extrabold text-gs-dark">Itinerary · day by day</p>
+              <ol className="mt-3 space-y-2">
+                {extractItineraryDayRows(enq.fields).map(([day, summary]) => (
+                  <li key={day} className="rounded-lg bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-100">
+                    <p className="font-ge text-xs font-extrabold uppercase tracking-[0.1em] text-gs-green">{day}</p>
+                    <p className="mt-1 font-ge text-sm leading-snug text-gs-dark">{summary}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : enq.message ? (
             <div className="mt-4 rounded-xl bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-500">Message</p>
               <p className="mt-1 whitespace-pre-wrap">{enq.message}</p>

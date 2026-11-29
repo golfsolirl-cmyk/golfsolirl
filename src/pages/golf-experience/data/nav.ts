@@ -12,10 +12,10 @@ export interface GeNavLink {
  */
 export const primaryNav: readonly GeNavLink[] = [
   { label: 'Golf Bundles', href: '/bundles' },
+  { label: 'Plan your trip', href: '/plan-your-trip' },
   { label: 'Hotels', href: '/accommodation' },
   { label: 'Golf Courses', href: '/golf-courses' },
-  { label: 'Transfers', href: '/services/transport' },
-  { label: 'Contact', href: '/contact' }
+  { label: 'Transfers', href: '/services/transport' }
 ] as const
 
 export const footerColumns = [
@@ -23,6 +23,7 @@ export const footerColumns = [
     title: 'Plan your trip',
     links: [
       { label: 'Golf holiday bundles', href: '/bundles' },
+      { label: 'Plan your trip', href: '/plan-your-trip' },
       { label: 'Hotels', href: '/accommodation' },
       { label: 'Golf courses', href: '/golf-courses' },
       { label: 'Málaga airport transfers', href: '/services/transport' },

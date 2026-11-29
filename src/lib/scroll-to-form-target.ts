@@ -9,7 +9,10 @@ const formTargetSelectors = [
   '#ge-enquiry-form',
   '#calculator',
   '#enquire',
-  '#plan-trip'
+  '#plan-trip',
+  '#plan-your-trip',
+  '#malaga-transfers',
+  '#malaga-transfer-form'
 ] as const
 
 /** Sticky header offset so the form title + first field sit above the fold. */

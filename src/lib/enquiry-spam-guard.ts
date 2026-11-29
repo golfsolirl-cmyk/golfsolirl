@@ -17,7 +17,8 @@ export const RECAPTCHA_ACTIONS = {
   bundleQuote: 'bundle_quote',
   malagaTransfer: 'malaga_transfer',
   transportEnquiry: 'transport_enquiry',
-  callbackRequest: 'callback_request'
+  callbackRequest: 'callback_request',
+  itineraryBuilder: 'itinerary_builder'
 } as const
 
 export type RecaptchaAction = (typeof RECAPTCHA_ACTIONS)[keyof typeof RECAPTCHA_ACTIONS]

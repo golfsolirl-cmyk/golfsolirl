@@ -1,8 +1,9 @@
-import { useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { DismissCloseButton } from '../../../components/ui/dismiss-close-button'
 import { usePersistedDismiss } from '../../../hooks/use-persisted-dismiss'
 import { useEscapeDismiss } from '../../../hooks/use-escape-dismiss'
+import { writeTripPins } from '../../../lib/itinerary-builder/trip-pins'
 import { DISMISS_STORAGE_KEYS } from '../../../lib/persisted-dismiss'
 import { buildTripQuoteHref } from '../../../lib/trip-quote-services'
 import { coursesSpain, type GeCourse } from '../data/courses'
@@ -110,6 +111,13 @@ export function FindYourCourse() {
     setSelectedCourses((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
   }
 
+  useEffect(() => {
+    writeTripPins({
+      courses: selectedCourses,
+      hotels: selectedHotel ? [selectedHotel] : []
+    })
+  }, [selectedCourses, selectedHotel])
+
   const quoteHref = useMemo(
     () =>
       buildTripQuoteHref({
@@ -122,6 +130,14 @@ export function FindYourCourse() {
       }),
     [selectedCourses, selectedHotel, addTransfers]
   )
+
+  const planHref = useMemo(() => {
+    const params = new URLSearchParams()
+    if (selectedCourses.length) params.set('courses', selectedCourses.join('|'))
+    if (selectedHotel) params.set('hotel', selectedHotel)
+    const qs = params.toString()
+    return qs ? `/plan-your-trip?${qs}` : '/plan-your-trip'
+  }, [selectedCourses, selectedHotel])
 
   return (
     <section id="course-list" className="mx-auto max-w-[920px] px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-12">
@@ -309,9 +325,9 @@ export function FindYourCourse() {
                   selectedHotel ? ` · ${selectedHotel}` : ''
                 }${addTransfers ? ' · transfers' : ''}`}
           </p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <GeButton
-              href={selectedCourses.length ? quoteHref : undefined}
+              href={selectedCourses.length ? planHref : undefined}
               variant="gs-green"
               size="lg"
               className="w-full sm:w-auto"
@@ -324,14 +340,30 @@ export function FindYourCourse() {
                     }
               }
             >
-              Build my quote
+              Plan this trip
+            </GeButton>
+            <GeButton
+              href={selectedCourses.length ? quoteHref : undefined}
+              variant="outline-gs-green"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={selectedCourses.length === 0}
+              onClick={
+                selectedCourses.length
+                  ? undefined
+                  : (e: MouseEvent) => {
+                      e.preventDefault()
+                    }
+              }
+            >
+              Quick quote
             </GeButton>
           </div>
         </div>
       ) : (
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col gap-2 sm:flex-row">
           <GeButton
-            href={selectedCourses.length ? quoteHref : undefined}
+            href={selectedCourses.length ? planHref : undefined}
             variant="gs-green"
             size="lg"
             className="w-full sm:w-auto"
@@ -344,7 +376,23 @@ export function FindYourCourse() {
                   }
             }
           >
-            Build my quote
+            Plan this trip
+          </GeButton>
+          <GeButton
+            href={selectedCourses.length ? quoteHref : undefined}
+            variant="outline-gs-green"
+            size="lg"
+            className="w-full sm:w-auto"
+            disabled={selectedCourses.length === 0}
+            onClick={
+              selectedCourses.length
+                ? undefined
+                : (e: MouseEvent) => {
+                    e.preventDefault()
+                  }
+            }
+          >
+            Quick quote
           </GeButton>
         </div>
       )}
