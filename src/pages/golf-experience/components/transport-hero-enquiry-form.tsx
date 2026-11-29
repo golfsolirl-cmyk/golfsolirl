@@ -34,10 +34,16 @@ import {
 } from '../../../components/enquiry-spam-guard-fields'
 import { RECAPTCHA_ACTIONS } from '../../../lib/enquiry-spam-guard'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
+import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
 import {
   joinPersonFullName,
-  preferredFirstNamePrefill
+  preferredFirstNamePrefill,
+  withPreferredFirstName
 } from '../../../lib/preferred-first-name'
+import {
+  briefReceivedSuccessTitle,
+  transferDeskEyebrow
+} from '../../../lib/preferred-first-name-copy'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 import { MAX_ENQUIRY_PEOPLE } from '../data/form-people-options'
@@ -61,6 +67,7 @@ function buildMailtoFallback(body: Record<string, string>) {
  * as the homepage form.
  */
 export function TransportHeroEnquiryForm() {
+  const { firstName: preferredFirstName } = usePreferredFirstName()
   const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
   const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
@@ -389,6 +396,8 @@ export function TransportHeroEnquiryForm() {
       }
       setStatus('success')
       setErrorCode(null)
+      setFirstName(preferredFirstNamePrefill())
+      setSurname('')
       setTermsAccepted(false)
     } catch (e) {
       setStatus('error')
@@ -455,9 +464,15 @@ export function TransportHeroEnquiryForm() {
         {status === 'success' ? (
           <div ref={confirmationRef} className="px-5 py-8 text-center sm:px-7 sm:py-9">
             <p className="font-ge text-sm font-bold uppercase tracking-[0.18em] text-gs-green sm:text-[0.85rem]">
-              {transportEnquiryFormCopy.successTitle}
+              {briefReceivedSuccessTitle(preferredFirstName)}
             </p>
-            <p className="mt-3 font-ge text-base leading-7 text-ge-gray500 sm:text-[1rem]">{transportEnquiryFormCopy.successBody}</p>
+            <p className="mt-3 font-ge text-base leading-7 text-ge-gray500 sm:text-[1rem]">
+              {withPreferredFirstName(
+                preferredFirstName,
+                (name) => `Thanks, ${name} — ${transportEnquiryFormCopy.successBody}`,
+                transportEnquiryFormCopy.successBody
+              )}
+            </p>
             <GeButton href={`mailto:${contactInfo.email}`} variant="outline-gs-green" size="sm" className="mt-6">
               Email us directly
             </GeButton>
@@ -468,7 +483,7 @@ export function TransportHeroEnquiryForm() {
             <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4 px-5 pb-6 pt-2 sm:px-6 sm:pb-7 sm:pt-3" noValidate>
             <header className="border-b border-ge-gray100 pb-4">
               <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
-                {transportEnquiryFormCopy.sheetEyebrow}
+                {transferDeskEyebrow(preferredFirstName, transportEnquiryFormCopy.sheetEyebrow)}
               </p>
               <h2 className="mt-2.5 font-ge text-[1.7rem] font-extrabold leading-tight tracking-[0.02em] text-gs-green sm:text-[1.9rem]">
                 {transportEnquiryFormCopy.title}
