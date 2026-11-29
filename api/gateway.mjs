@@ -38,6 +38,7 @@ import { guardHomepageClientPdfRequest, guardProposalPdfRequest } from '../serve
 import { handleTripReviewSubmit } from '../server/trip-review-submit-service.mjs'
 import { handleWebsiteTestimonialSubmit } from '../server/website-testimonial-service.mjs'
 import { handleNewsletterSubscribe } from '../server/newsletter-subscribe-service.mjs'
+import { handleWeatherRequest } from '../server/weather-service.mjs'
 import { handlePortalInvoiceSend } from '../server/portal-invoice-send-service.mjs'
 import { handlePortalLinkIssue, handlePortalLinkVerify } from '../server/portal-link-context-service.mjs'
 import { handleStripeWebhook } from '../server/stripe-webhook-service.mjs'
@@ -784,6 +785,43 @@ export default async function handler(req, res) {
           clientIp: getClientIp(req)
         })
         jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'weather': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const urlObj = new URL(req.url || '/', 'http://localhost')
+        const pick = (key) => {
+          const q = req.query?.[key]
+          if (typeof q === 'string' && q.trim()) return q.trim()
+          if (Array.isArray(q) && typeof q[0] === 'string') return q[0].trim()
+          return urlObj.searchParams.get(key)?.trim() || ''
+        }
+        try {
+          const result = await handleWeatherRequest(
+            {
+              start: pick('start'),
+              end: pick('end'),
+              nights: pick('nights'),
+              area: pick('area')
+            },
+            process.env,
+            { clientIp: getClientIp(req) }
+          )
+          applyApiSecurityHeaders(res)
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+          res.end(JSON.stringify(result))
+        } catch (e) {
+          const statusCode =
+            e && typeof e === 'object' && 'statusCode' in e ? Number(e.statusCode) || 400 : 400
+          // Quiet failure for the card — avoid noisy 5xx spam in client consoles when possible.
+          jsonEnd(res, statusCode, { message: e instanceof Error ? e.message : 'Weather unavailable.' })
+        }
         return
       }
 

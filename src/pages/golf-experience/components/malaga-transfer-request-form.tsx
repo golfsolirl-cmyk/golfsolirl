@@ -20,6 +20,7 @@ import {
 } from '../../../lib/travel-date-bounds'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { passengerCountSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
@@ -328,6 +329,8 @@ export function MalagaTransferRequestForm() {
           <EnquirySpamGuardFields {...spamFieldsProps} />
 
           <GeTermsAcceptanceField checked={termsAccepted} onChange={setTermsAccepted} id="malaga-transfer-terms" />
+
+          <TripWeatherCard start={arrivalDate} end={arrivalDate} area={destination || 'Málaga'} />
 
           {errorMessage ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-ge text-sm text-red-800">
