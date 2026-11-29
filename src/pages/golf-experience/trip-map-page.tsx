@@ -1,8 +1,11 @@
 import { TripMapView } from '../../components/creative/trip-map-view'
+import { WhatsAppBanner } from '../../components/whatsapp/WhatsAppBanner'
 import { NAMED_HERO_IMAGE_SETS } from '../../lib/page-hero-images'
 import { usePageMeta } from '../../lib/use-page-meta'
-import { CreativePageShell } from './creative-page-shell'
+import { GeFooter } from './sections/ge-footer'
+import { GeNavbar } from './sections/ge-navbar'
 
+/** Map-first page — no tall hero so the map can fill the viewport. */
 export function TripMapPage() {
   usePageMeta({
     title: 'Costa del Sol Trip Map | Courses, Hotels & Málaga Airport | GolfSol Ireland',
@@ -14,17 +17,19 @@ export function TripMapPage() {
   })
 
   return (
-    <CreativePageShell
-      ariaLabel="Trip map"
-      images={NAMED_HERO_IMAGE_SETS.fairwayCoastal}
-      kicker="Plan smarter"
-      title="Your Costa corridor on one map"
-      lead="Courses, hotels and Málaga Airport — tap a pin or card to plan."
-      primaryCta={{ label: 'Open the map', href: '#trip-map' }}
-      secondaryCta={{ label: 'Compare options', href: '/compare' }}
-      sourcePage="/trip-map"
-    >
-      <TripMapView />
-    </CreativePageShell>
+    <div className="ge-page min-h-screen overflow-x-hidden bg-[#f4f7f5]">
+      <a
+        href="#trip-map"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-brand-700 focus:px-4 focus:py-2 focus:font-ge focus:text-sm focus:font-bold focus:uppercase focus:tracking-[0.14em] focus:text-white"
+      >
+        Skip to map
+      </a>
+      <GeNavbar />
+      <main id="main">
+        <TripMapView />
+      </main>
+      <WhatsAppBanner sourcePage="/trip-map" />
+      <GeFooter />
+    </div>
   )
 }

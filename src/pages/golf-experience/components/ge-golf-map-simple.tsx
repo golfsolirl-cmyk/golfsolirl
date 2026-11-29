@@ -118,10 +118,14 @@ export function GeGolfMapSimple() {
       keyboard: false
     }).setView([36.48, -4.95], 9)
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 18
-    }).addTo(map)
+    // Esri Light Gray — muted + allowlisted in vercel.json img-src (CARTO was CSP-blocked).
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+        maxZoom: 16
+      }
+    ).addTo(map)
 
     L.control.zoom({ position: 'topright' }).addTo(map)
 
@@ -131,9 +135,21 @@ export function GeGolfMapSimple() {
 
     const onResize = () => map.invalidateSize()
     window.addEventListener('resize', onResize)
+    // If the map mounts below the fold / in a zero-size pane, reflow when visible.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          map.invalidateSize()
+          map.setView([36.48, -4.95], 9, { animate: false })
+        }
+      },
+      { threshold: 0.15 }
+    )
+    observer.observe(mapRef.current)
 
     return () => {
       window.removeEventListener('resize', onResize)
+      observer.disconnect()
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
       map.remove()
@@ -141,6 +157,14 @@ export function GeGolfMapSimple() {
       markersRef.current = {}
     }
   }, [])
+
+  useEffect(() => {
+    if (!mapReady) return
+    const t = window.setTimeout(() => {
+      mapInstanceRef.current?.invalidateSize()
+    }, 120)
+    return () => window.clearTimeout(t)
+  }, [mapReady, mobilePane, mapInteractive])
 
   // Markers for filtered courses
   useEffect(() => {
