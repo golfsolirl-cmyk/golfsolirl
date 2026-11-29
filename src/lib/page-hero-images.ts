@@ -120,22 +120,22 @@ export const NAMED_HERO_IMAGE_SETS = {
     alt: 'Málaga airport meet-and-greet and executive transfer to your Costa del Sol golf base.'
   },
   resortHotel: {
-    desktop: '/images/ge-premium-resort-hotel-hero-desktop.webp',
-    tablet: '/images/ge-premium-resort-hotel-hero-tablet.webp',
-    mobile: '/images/ge-premium-resort-hotel-hero-mobile.webp',
-    alt: 'Boutique resort terrace on the Costa del Sol — accommodation for Irish golf groups.'
+    desktop: '/images/customer-trips/hotel-terrace.jpg',
+    tablet: '/images/customer-trips/hotel-terrace.jpg',
+    mobile: '/images/customer-trips/hotel-terrace.jpg',
+    alt: 'Sunny hotel terrace on the Costa del Sol — accommodation for Irish golf groups.'
   },
   fairwayCoastal: {
-    desktop: '/images/ge-premium-golf-fairway-coastal.webp',
-    tablet: '/images/ge-premium-golf-fairway-coastal.webp',
-    mobile: '/images/ge-premium-golf-fairway-coastal.webp',
-    alt: 'Championship Costa del Sol fairway toward the Mediterranean.'
+    desktop: '/images/customer-trips/evening-range.jpg',
+    tablet: '/images/customer-trips/evening-range.jpg',
+    mobile: '/images/customer-trips/evening-range.jpg',
+    alt: 'Costa del Sol driving range and course light in the evening.'
   },
   twilightGolf: {
-    desktop: '/images/twilight-golf-hero-desktop.webp',
-    tablet: '/images/twilight-golf-hero-tablet.webp',
-    mobile: '/images/twilight-golf-hero-mobile.webp',
-    alt: 'Twilight golf on the Costa del Sol — softer light and great value tee times.'
+    desktop: '/images/customer-trips/sunset-bag-drop.jpg',
+    tablet: '/images/customer-trips/sunset-bag-drop.jpg',
+    mobile: '/images/customer-trips/sunset-bag-drop.jpg',
+    alt: 'Twilight golf drop-off on the Costa del Sol — softer light and great value tee times.'
   },
   packages: {
     desktop: '/images/packages-hero-v3-desktop.webp',
@@ -144,10 +144,10 @@ export const NAMED_HERO_IMAGE_SETS = {
     alt: 'Twilight golf and premium Costa del Sol stays — build your stay-and-play package with live pricing.'
   },
   testimonial: {
-    desktop: '/images/ge-premium-golf-group-testimonial.webp',
-    tablet: '/images/ge-premium-golf-group-testimonial.webp',
-    mobile: '/images/ge-premium-golf-group-testimonial.webp',
-    alt: 'Irish golf group celebrating a round on the Costa del Sol.'
+    desktop: '/images/customer-trips/la-reserva-group.jpg',
+    tablet: '/images/customer-trips/la-reserva-group.jpg',
+    mobile: '/images/customer-trips/la-reserva-group.jpg',
+    alt: 'Irish golf group beside the transfer van at La Reserva Club.'
   },
   legal: {
     desktop: '/images/ge-premium-trust-legal-hero-desktop.webp',
@@ -168,10 +168,10 @@ export const NAMED_HERO_IMAGE_SETS = {
     alt: 'Editorial travel planning for Costa del Sol golf trips.'
   },
   fleetCover: {
-    desktop: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-desktop.webp',
-    tablet: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-tablet.webp',
-    mobile: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-mobile.webp',
-    alt: 'Golf Sol Ireland executive fleet on the Costa del Sol.'
+    desktop: '/images/customer-trips/van-at-la-reserva.jpg',
+    tablet: '/images/customer-trips/van-at-la-reserva.jpg',
+    mobile: '/images/customer-trips/van-at-la-reserva.jpg',
+    alt: 'Golf Sol Ireland group van at La Reserva Club on the Costa del Sol.'
   },
   quoteCostaGolf: {
     desktop: '/images/quote-hero-costa-golf-golden-hour.webp',

@@ -2,7 +2,7 @@
 import { businessCardContact, businessCardPerson, businessCardPersonGreg, businessCardTommy } from '../../../lib/business-cards-config'
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`
-const CARD_HERO_IMG = `${base}images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp`
+const CARD_HERO_IMG = `${base}images/customer-trips/van-doors-open.jpg`
 
 export function BusinessCardsHero() {
   return (

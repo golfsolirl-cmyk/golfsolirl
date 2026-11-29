@@ -120,8 +120,8 @@ export function TransportFleet() {
           <div className="relative overflow-hidden rounded-[1.85rem] border border-gs-dark/10 bg-gs-dark shadow-[0_28px_70px_rgba(6,59,42,0.2)] ring-1 ring-chrome-300/70">
           <GeGoldDividerLineAbsoluteTop className="z-[2]" />
           <img
-            src="/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp"
-            alt="GolfSol Ireland transfer vehicles parked on a Costa del Sol forecourt beside a manicured fairway with the Sierra Blanca mountains behind."
+            src="/images/customer-trips/van-to-buggy.jpg"
+            alt="Golf bags moving from the transfer van onto a buggy at a Costa del Sol clubhouse."
             className="block aspect-[16/10] h-full w-full object-cover object-[center_54%] sm:aspect-[16/9]"
             loading="lazy"
             decoding="async"

@@ -150,38 +150,38 @@ export function getContentPageHeroMedia(path: string, page: GeContentPageData): 
   switch (kind) {
     case 'twilight':
       return {
-        image: '/images/twilight-golf-hero.webp',
-        alt: 'Costa del Sol golf fairway at twilight — golden-hour light over manicured fairways toward the Mediterranean.',
+        image: '/images/customer-trips/evening-range.jpg',
+        alt: 'Costa del Sol driving range in the evening — golden-hour light before a twilight round.',
         stripeLabel
       }
     case 'courses':
       return {
-        image: '/images/ge-premium-golf-fairway-coastal.webp',
-        alt: 'Championship Costa del Sol fairway toward the Mediterranean — emerald grass, bunkers, and coastal haze at sunrise.',
+        image: '/images/customer-trips/la-reserva-gates.jpg',
+        alt: 'La Reserva Club entrance — championship Costa del Sol golf for Irish groups.',
         stripeLabel
       }
     case 'accommodation':
       return {
-        image: '/images/ge-premium-resort-hotel-hero.webp',
-        alt: 'Boutique resort pool terrace at dusk on the Costa del Sol — luxury stay for Irish golf groups.',
+        image: '/images/customer-trips/hotel-terrace.jpg',
+        alt: 'Sunny hotel terrace on the Costa del Sol — stay options for Irish golf groups.',
         stripeLabel
       }
     case 'transport':
       return {
-        image: '/images/transport-hero-coastal-drive.webp',
-        alt: 'Golf Sol Ireland transfer vehicle on a Costa del Sol route.',
+        image: '/images/customer-trips/van-at-la-reserva.jpg',
+        alt: 'Golf Sol Ireland transfer van on a Costa del Sol club driveway.',
         stripeLabel
       }
     case 'booking':
       return {
-        image: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
-        alt: 'GolfSol Ireland private transfers on the Costa del Sol — booking service.',
+        image: '/images/customer-trips/van-at-la-reserva.jpg',
+        alt: 'Golf Sol Ireland group van at La Reserva Club — booking service.',
         stripeLabel
       }
     case 'testimonial':
       return {
-        image: '/images/ge-premium-golf-group-testimonial.webp',
-        alt: 'Irish golf society toasting a successful round on a sunny Costa del Sol terrace overlooking fairways.',
+        image: '/images/customer-trips/la-reserva-group.jpg',
+        alt: 'Irish golf group beside the transfer van at La Reserva Club.',
         stripeLabel
       }
     case 'news':
@@ -227,16 +227,16 @@ export function getContentStorySectionMedia(
       alt: 'Málaga airport arrivals hall with golf travel bags coordinated by a chauffeur.'
     },
     {
-      image: '/images/transport-moment-resort.webp',
-      alt: 'Luxury Costa del Sol resort entrance with golf luggage and transfer vehicle.'
+      image: '/images/customer-trips/sol-don-pablo.jpg',
+      alt: 'Golfers with bags outside Sol Don Pablo hotel on the Costa del Sol.'
     },
     {
-      image: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
-      alt: 'GolfSol Ireland private transfers on the Costa del Sol.'
+      image: '/images/customer-trips/van-to-buggy.jpg',
+      alt: 'Golf bags moving from the transfer van onto a buggy at the clubhouse.'
     },
     {
-      image: '/images/transport-hero-coastal-drive.webp',
-      alt: 'Coastal motorway drive at golden hour — route between golf courses and your base.'
+      image: '/images/customer-trips/resort-gardens.jpg',
+      alt: 'Resort gardens and reflecting pool on the Costa del Sol.'
     }
   ] as const
   const slot = (index + path.replace(/\//g, '').length) % pool.length

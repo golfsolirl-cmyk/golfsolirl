@@ -6,13 +6,13 @@ import { getUniqueMapHotels, MALAGA_AIRPORT_PIN, type MapHotelPin } from './uniq
 import { haversineKm } from './approx-drive-minutes'
 import { buildTripQuoteHref } from './trip-quote-services'
 
-const fairway = '/images/ge-premium-golf-fairway-coastal.webp'
+const fairway = '/images/customer-trips/evening-range.jpg'
 const valley = '/images/courses/marbella-golf-valley-corridor.webp'
 const sotogrande = '/images/courses/sotogrande-golf-corridor.webp'
 const mijas = '/images/courses/mijas-fuengirola-golf-corridor.webp'
 const estepona = '/images/destinations/estepona-golf-holiday-costa-del-sol.webp'
-const resort = '/images/ge-premium-resort-hotel-hero.webp'
-const agpPhoto = '/images/transfers/malaga-airport-golf-transfers.webp'
+const resort = '/images/customer-trips/resort-gardens.jpg'
+const agpPhoto = '/images/transport-moment-arrivals.webp'
 
 export type TripMapFilter = 'both' | 'courses' | 'hotels'
 

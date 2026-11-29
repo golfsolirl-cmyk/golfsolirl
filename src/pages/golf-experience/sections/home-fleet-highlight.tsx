@@ -28,8 +28,8 @@ export function GeHomeFleetHighlight() {
             {...fadeUp}
           >
             <img
-              src="/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp"
-              alt="GolfSol Ireland transfer vehicles lined up on a Costa del Sol fairway with La Concha mountain in the background."
+              src="/images/customer-trips/van-doors-open.jpg"
+              alt="White Golf Sol Ireland group van with doors open at La Reserva Club — ready for clubs and luggage."
               className="absolute inset-0 h-full w-full object-cover"
               loading="lazy"
               decoding="async"

@@ -1,6 +1,6 @@
 import { m, useReducedMotion } from 'framer-motion'
 import { BrandLogoPicture } from '../../../components/brand-logo-picture'
-import { CREST_FLAGS_CLEARED, WavingLogoFlags } from '../../../components/waving-logo-flags'
+import { WavingCrestLogo } from '../../../components/waving-logo-flags'
 import {
   GOLFSOL_BRAND_LOGO_HEADER_SIZES,
   GOLFSOL_BRAND_LOGO_INTRINSIC
@@ -24,7 +24,8 @@ interface BrandLockupProps {
 
 /**
  * The brand lockup for the GolfSol Ireland home page (`/`).
- * Sticky + motion: flags-cleared crest base + pixel-cropped flag layers that wave.
+ * Sticky + motion: single-canvas crest with pole-anchored flag warp on the
+ * ORIGINAL logo (no cleared base / overlay seam).
  * Overlay/footer / reduced-motion: original crest (flags baked in).
  */
 export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
@@ -76,7 +77,6 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
 
   void tone
   const waveEnabled = !testLogo && !reduceMotion
-  // Translate lives on the shared wrapper so flag overlays stay pixel-locked to the crest.
   const crestShift = testLogo
     ? 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
     : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
@@ -100,20 +100,13 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
           data-crest-lockup={waveEnabled ? 'waving' : 'static'}
         >
           {waveEnabled ? (
-            <picture className="inline-flex h-full max-w-full leading-none">
-              <source srcSet={CREST_FLAGS_CLEARED.webp} type="image/webp" />
-              <img
-                src={CREST_FLAGS_CLEARED.png}
-                alt="GolfSol Ireland"
-                width={intrinsic.width}
-                height={intrinsic.height}
-                sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
-                decoding="async"
-                fetchPriority="high"
-                className={crestImgClass}
-                data-crest-base="flags-cleared"
-              />
-            </picture>
+            <WavingCrestLogo
+              alt="GolfSol Ireland"
+              width={intrinsic.width}
+              height={intrinsic.height}
+              sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}
+              className={crestImgClass}
+            />
           ) : (
             <BrandLogoPicture
               alt="GolfSol Ireland"
@@ -125,7 +118,6 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
               className={crestImgClass}
             />
           )}
-          {waveEnabled ? <WavingLogoFlags /> : null}
         </div>
         <m.div
           aria-hidden="true"

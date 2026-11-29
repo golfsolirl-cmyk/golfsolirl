@@ -33,22 +33,18 @@ export interface PageHeroSource {
 export const PAGE_HERO_REGISTRY = {
   /** Sign-in (client / admin / driver share the same magic-link UI). */
   login: {
-    desktop: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-desktop.webp',
-    mobile: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-mobile.webp',
-    desktopWebp: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-desktop.webp',
-    mobileWebp: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f-mobile.webp',
-    alt: 'Golf Sol Ireland premium fleet — sign in for your trip desk, quotes, and account.',
+    desktop: '/images/customer-trips/van-at-la-reserva.jpg',
+    mobile: '/images/customer-trips/van-at-la-reserva.jpg',
+    alt: 'Golf Sol Ireland group van at La Reserva Club — sign in for your trip desk, quotes, and account.',
     badge: 'Account access',
     tintHue: 'warm'
   } satisfies PageHeroSource,
 
   /** Logged-out / session-end. */
   loggedOut: {
-    desktop: '/images/hero-fleet-golf-golden-hour-desktop.webp',
-    mobile: '/images/hero-fleet-golf-golden-hour-mobile.webp',
-    desktopWebp: '/images/hero-fleet-golf-golden-hour-desktop.webp',
-    mobileWebp: '/images/hero-fleet-golf-golden-hour-mobile.webp',
-    alt: 'Costa del Sol fairway at golden hour — see you on the next round.',
+    desktop: '/images/customer-trips/sunset-bag-drop.jpg',
+    mobile: '/images/customer-trips/sunset-bag-drop.jpg',
+    alt: 'Costa del Sol golden-hour bag drop — see you on the next round.',
     badge: 'Session closed',
     tintHue: 'gold'
   } satisfies PageHeroSource,

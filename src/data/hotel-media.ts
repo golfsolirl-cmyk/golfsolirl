@@ -1,7 +1,6 @@
 /**
  * Multi-image galleries for hotels — only assets already under public/images.
- * Most properties currently have a single card image; the structure accepts more
- * when the client adds photography.
+ * Prefer past-customer gallery plates over repeated destination stock.
  */
 
 import { hotelsSpain } from '../pages/golf-experience/data/hotels'
@@ -12,14 +11,14 @@ export interface HotelMedia {
 }
 
 const EXTRA_STAY_PLATES: Readonly<Record<string, readonly string[]>> = {
-  'Hotel Angela': ['/images/ge-premium-resort-hotel-hero.webp'],
-  'Hotel Yaramar': ['/images/destinations/marbella-golf-holiday-costa-del-sol.webp'],
-  'Ilunion Fuengirola': ['/images/ge-premium-resort-hotel-hero.webp'],
-  'Hotel Riu Costa del Sol': ['/images/destinations/malaga-golf-holiday-costa-del-sol.webp'],
-  'Hotel Don Pablo': ['/images/destinations/malaga-golf-holiday-costa-del-sol.webp'],
-  'Sol Timor Apartamentos': ['/images/ge-premium-resort-hotel-hero.webp'],
-  'Ocean House Costa del Sol': ['/images/destinations/malaga-golf-holiday-costa-del-sol.webp'],
-  'Sunset Beach Club': ['/images/destinations/marbella-golf-holiday-costa-del-sol.webp']
+  'Hotel Angela': ['/images/customer-trips/hotel-terrace.jpg'],
+  'Hotel Yaramar': ['/images/customer-trips/resort-gardens.jpg'],
+  'Ilunion Fuengirola': ['/images/customer-trips/sotogrande.jpg'],
+  'Hotel Riu Costa del Sol': ['/images/customer-trips/hotel-terrace.jpg'],
+  'Hotel Don Pablo': ['/images/customer-trips/sol-don-pablo.jpg'],
+  'Sol Timor Apartamentos': ['/images/customer-trips/resort-gardens.jpg'],
+  'Ocean House Costa del Sol': ['/images/customer-trips/sotogrande.jpg'],
+  'Sunset Beach Club': ['/images/customer-trips/hotel-terrace.jpg']
 }
 
 function buildHotelMedia(): Readonly<Record<string, HotelMedia>> {

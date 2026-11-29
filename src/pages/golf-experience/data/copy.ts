@@ -46,9 +46,9 @@ export const homeAirportTransfersCopy = {
   body:
     'Meet and greet at AGP, live flight tracking, golf-bag-ready vehicle, and a straight run to your hotel — no taxi queue, no guesswork.',
   fleetImageBadge: 'Golf-bag friendly vehicles',
-  fleetImageSrc: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
+  fleetImageSrc: '/images/customer-trips/van-at-la-reserva.jpg',
   fleetImageAlt:
-    'Private transfer vehicles on the Costa del Sol — room for clubs, for Irish groups.',
+    'White Golf Sol Ireland passenger van parked at La Reserva Club — room for clubs, for Irish groups.',
   fleetCardLabel: 'The vehicles',
   fleetCardBody:
     'Car, people carrier or minibus — matched to your group, clubs and trolley count.',
@@ -86,7 +86,7 @@ export const designYourPackage = {
     title: 'Pick your Costa del Sol base.',
     body:
       'Fuengirola, Torremolinos, Marbella or Sotogrande. Each one is a short drive from the courses, with room for the clubs.',
-    image: '/images/ge-premium-golf-fairway-coastal.webp',
+    image: '/images/customer-trips/sotogrande.jpg',
     link: '/accommodation',
     cta: 'See the hotels'
   },
@@ -95,7 +95,7 @@ export const designYourPackage = {
     title: 'Pick your Costa del Sol tee times.',
     body:
       'More than seventy courses sit between Málaga and Sotogrande. Tell us the ones you want and we request the tee times.',
-    image: '/images/twilight-golf-hero.webp',
+    image: '/images/customer-trips/evening-range.jpg',
     link: '/golf-courses',
     cta: 'See the courses'
   },
@@ -104,7 +104,7 @@ export const designYourPackage = {
     title: 'Pick the hotel Irish groups already love.',
     body:
       'Hotel Angela, Yaramar, Ilunion Fuengirola, Riu, Don Pablo, Sol Timor and Ocean House. Irish groups stay in these again and again. Already booked somewhere else? We work around that.',
-    image: '/images/ge-premium-resort-hotel-hero.webp',
+    image: '/images/customer-trips/hotel-terrace.jpg',
     link: '/accommodation',
     cta: 'See the hotels'
   },
@@ -234,9 +234,9 @@ export const accommodationIntroCopy = {
   body:
     'Beachfront Fuengirola, Torremolinos resorts, and apartments for squads of up to 8. If you already have a hotel, we plan the golf and the transfers around it.',
   bodyEmphasis: 'Pick the base. We line up the rounds, the routes and the rates.',
-  heroImage: '/images/ge-premium-resort-hotel-hero.webp',
+  heroImage: '/images/customer-trips/resort-gardens.jpg',
   heroImageAlt:
-    'Premium Costa del Sol resort stay — sunlit terrace and golf-trip hotel base for Irish groups',
+    'Costa del Sol resort gardens — reflecting pool and stay base for Irish golf groups',
   stats: [
     { value: '7+', label: 'Hand-picked bases' },
     { value: '4★', label: 'Beach & resort' },

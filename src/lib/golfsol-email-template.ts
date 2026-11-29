@@ -26,7 +26,7 @@ const emailNestedWashCard = `${emailAmbientOuterLayers}border:1px solid rgba(19,
 
 const assets = {
   logo: GOLFSOL_BRAND_LOGO_HOSTED,
-  fleetLineup: '/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.webp',
+  fleetLineup: '/images/customer-trips/van-at-la-reserva.jpg',
   arrivals: '/images/transport-moment-arrivals.webp',
   resort: '/images/transport-moment-resort.webp',
   coastalDrive: '/images/transport-hero-coastal-drive.webp'

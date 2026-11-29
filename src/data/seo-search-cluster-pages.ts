@@ -1,9 +1,9 @@
 import type { GeContentPageData } from '../pages/golf-experience/data/content-pages'
 import { SEO_CONTACT } from '../lib/seo/seo-contact'
 
-const fairway = '/images/ge-premium-golf-fairway-coastal.webp'
-const agp = '/images/transfers/malaga-airport-golf-transfers.webp'
-const marbella = '/images/destinations/marbella-golf-holiday-costa-del-sol.webp'
+const fairway = '/images/customer-trips/evening-range.jpg'
+const agp = '/images/transport-moment-arrivals.webp'
+const marbella = '/images/customer-trips/hotel-terrace.jpg'
 const trip = (file: string) => `/images/customer-trips/${file}.jpg`
 
 const contactLine = `Irish support ${SEO_CONTACT.irishPhoneDisplay} · Spanish line ${SEO_CONTACT.spanishPhoneDisplay} · ${SEO_CONTACT.email}`

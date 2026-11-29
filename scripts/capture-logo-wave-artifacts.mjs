@@ -33,7 +33,9 @@ async function dismissCookies(page) {
 }
 
 async function crestClip(page) {
-  const logo = page.locator('[data-crest-lockup] img, header img').first()
+  const logo = page
+    .locator('[data-crest-lockup] canvas, [data-waving-logo-flags] canvas, [data-crest-lockup] img, header img')
+    .first()
   await logo.waitFor({ state: 'visible', timeout: 20000 })
   const box = await logo.boundingBox()
   if (!box) throw new Error('crest bbox missing')
@@ -72,21 +74,23 @@ async function main() {
     await page.goto(`${base}/`, { waitUntil: 'networkidle', timeout: 60000 })
     await dismissCookies(page)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.waitForSelector('[data-crest-base="flags-cleared"]', { timeout: 20000 })
+    await page.waitForSelector('[data-crest-lockup="waving"], [data-crest-lockup-wave="canvas"]', {
+      timeout: 20000
+    })
     await page.waitForFunction(
-      () =>
-        document.querySelectorAll('[data-flag-ready="1"]').length >= 2 &&
-        [...document.querySelectorAll('[data-flag-layer] canvas')].every((c) => {
-          const el = /** @type {HTMLCanvasElement} */ (c)
-          return el.width > 8 && el.height > 8
-        }),
+      () => {
+        const canvas = document.querySelector('[data-waving-logo-flags] canvas')
+        if (!canvas) return false
+        const el = /** @type {HTMLCanvasElement} */ (canvas)
+        return el.getAttribute('data-flag-ready') === '1' && el.width > 8 && el.height > 8
+      },
       { timeout: 20000 }
     )
     await page.waitForTimeout(200)
 
     const clip = await crestClip(page)
-    const baseUsed = await page.locator('[data-crest-base="flags-cleared"]').count()
-    console.log('desktop cleared base count', baseUsed)
+    const baseUsed = await page.locator('[data-crest-base="original"], [data-crest-lockup-wave="canvas"]').count()
+    console.log('desktop waving crest count', baseUsed)
 
     for (const t of [0, 1, 2]) {
       await setWaveTime(page, t)
@@ -131,14 +135,16 @@ async function main() {
     await page.goto(`${base}/`, { waitUntil: 'networkidle', timeout: 60000 })
     await dismissCookies(page)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.waitForSelector('[data-crest-base="flags-cleared"]', { timeout: 20000 })
+    await page.waitForSelector('[data-crest-lockup="waving"], [data-crest-lockup-wave="canvas"]', {
+      timeout: 20000
+    })
     await page.waitForFunction(
-      () =>
-        document.querySelectorAll('[data-flag-ready="1"]').length >= 2 &&
-        [...document.querySelectorAll('[data-flag-layer] canvas')].every((c) => {
-          const el = /** @type {HTMLCanvasElement} */ (c)
-          return el.width > 8 && el.height > 8
-        }),
+      () => {
+        const canvas = document.querySelector('[data-waving-logo-flags] canvas')
+        if (!canvas) return false
+        const el = /** @type {HTMLCanvasElement} */ (canvas)
+        return el.getAttribute('data-flag-ready') === '1' && el.width > 8 && el.height > 8
+      },
       { timeout: 20000 }
     )
     await page.waitForTimeout(200)
