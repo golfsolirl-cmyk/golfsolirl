@@ -1385,19 +1385,42 @@ export function ClientDashboardPage() {
   }, [isLoading, session, session?.user?.id])
 
   const loadTransferPortalPdfBlob = useCallback(async (row: TransferPortalDocumentRow) => {
+    const path = String(row.storage_path || '').trim()
+    // Dev fixture / local sample PDFs — avoid Supabase signed URLs that 4xx without storage objects.
+    if (path.startsWith('fixture:/') || path.startsWith('/pdf-samples/')) {
+      const url = path.startsWith('fixture:/') ? path.slice('fixture:'.length) : path
+      const res = await fetch(url)
+      if (!res.ok) {
+        throw new Error(`Could not load sample PDF (${res.status}). Check ${url}.`)
+      }
+      const buf = await res.arrayBuffer()
+      if (buf.byteLength < 64) {
+        throw new Error('Document file was empty or incomplete.')
+      }
+      return new Blob([buf], { type: 'application/pdf' })
+    }
+
     const supabase = getSupabaseBrowserClient()
     if (!supabase) {
       throw new Error('Supabase is not configured.')
     }
-    const { data, error } = await supabase.storage.from('client-portal-pdfs').createSignedUrl(row.storage_path, 3600)
+    const { data, error } = await supabase.storage.from('client-portal-pdfs').createSignedUrl(path, 3600)
     if (error || !data?.signedUrl) {
-      throw new Error(error?.message ?? 'Could not open document.')
+      throw new Error(error?.message ?? 'Could not open document — signed URL missing.')
     }
     const res = await fetch(data.signedUrl)
     if (!res.ok) {
-      throw new Error('Could not download PDF.')
+      throw new Error(`Could not download PDF (${res.status}). The file may have been removed — ask Golf Sol Ireland to re-send it.`)
     }
     const buf = await res.arrayBuffer()
+    if (buf.byteLength < 64) {
+      throw new Error('Downloaded document was empty. Ask Golf Sol Ireland to re-publish this PDF.')
+    }
+    const head = new Uint8Array(buf.slice(0, 5))
+    const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46
+    if (!isPdf) {
+      throw new Error('File is not a valid PDF. Ask Golf Sol Ireland to re-publish this document.')
+    }
     return new Blob([buf], { type: 'application/pdf' })
   }, [])
 
@@ -2948,7 +2971,7 @@ export function ClientDashboardPage() {
         ) : null}
 
         <ClientPortalSection activeSection={activeClientSection} section="documents">
-        <div className="space-y-8">
+        <div className="min-w-0 max-w-full space-y-8 overflow-x-hidden">
           <section className="rounded-[1.75rem] border border-forest-100 bg-white px-5 py-6 shadow-soft sm:px-7 sm:py-7">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Documents</p>
             <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950 sm:text-3xl">

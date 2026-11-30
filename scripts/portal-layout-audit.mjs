@@ -27,7 +27,9 @@ const sections = ['home', 'trip', 'payments', 'messages', 'documents']
 const viewports = [
   { name: 'mobile-360', width: 360, height: 740 },
   { name: 'mobile-390', width: 390, height: 844 },
+  { name: 'mobile-412', width: 412, height: 915 },
   { name: 'mobile-414', width: 414, height: 896 },
+  { name: 'desktop-1280', width: 1280, height: 900 },
   { name: 'desktop', width: 1440, height: 900 }
 ]
 
@@ -78,8 +80,57 @@ const auditLayout = () => {
   if (docEl.scrollWidth > docEl.clientWidth + 2) {
     issues.push({
       kind: 'horizontal-scroll',
-      detail: `scrollWidth ${docEl.scrollWidth} > clientWidth ${docEl.clientWidth}`
+      detail: `documentElement scrollWidth ${docEl.scrollWidth} > clientWidth ${docEl.clientWidth}`
     })
+  }
+  if (document.body && document.body.scrollWidth > document.body.clientWidth + 2) {
+    issues.push({
+      kind: 'horizontal-scroll',
+      detail: `body scrollWidth ${document.body.scrollWidth} > clientWidth ${document.body.clientWidth}`
+    })
+  }
+
+  // Visible portal content past the viewport right edge, or wide blocks with real scroll overflow.
+  // Ignores tiny icon/badge wrappers (scrollWidth noise from rings) — those are not page cut-off.
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const root = document.querySelector('.portal-ui-root') || document.body
+  const offenders = []
+  const describe = (el) => {
+    const tag = el.tagName.toLowerCase()
+    const cls = el.className && typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 2).join('.') : ''
+    return `${tag}${cls ? '.' + cls : ''}`
+  }
+  for (const el of root.querySelectorAll('*')) {
+    if (!(el instanceof HTMLElement)) continue
+    if (/^(script|style|svg|path|circle|line|polyline|polygon|defs|clippath|mask)$/i.test(el.tagName)) continue
+    const st = getComputedStyle(el)
+    if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.05) continue
+    if (st.position === 'fixed') continue
+    const r = el.getBoundingClientRect()
+    if (r.width < 24 || r.height < 12) continue
+    if (r.bottom < 0 || r.top > vh) continue
+    // Past the right edge of the viewport (true mobile cut-off).
+    if (r.right > vw + 4) {
+      offenders.push(`${describe(el)} right=${Math.round(r.right)} vw=${vw}`)
+      if (offenders.length >= 8) break
+      continue
+    }
+    // Internal horizontal overflow on content-sized blocks (toolbars, titles, cards).
+    if (
+      el.clientWidth >= 120 &&
+      el.scrollWidth > el.clientWidth + 8 &&
+      st.overflowX !== 'hidden' &&
+      st.overflowX !== 'clip' &&
+      st.overflowX !== 'auto' &&
+      st.overflowX !== 'scroll'
+    ) {
+      offenders.push(`${describe(el)} scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`)
+      if (offenders.length >= 8) break
+    }
+  }
+  for (const detail of offenders) {
+    issues.push({ kind: 'element-horizontal-overflow', detail })
   }
 
   const header = document.querySelector('header[data-site-header], header.ge-navbar')
@@ -222,6 +273,20 @@ async function main() {
               await page.waitForTimeout(400)
               issues = issues.concat(await page.evaluate(auditLayout))
               await page.keyboard.press('Escape').catch(() => {})
+            }
+          }
+
+          if (section === 'documents') {
+            const snap = page.getByRole('button', { name: /original request|VAT summary|Terms & conditions/i }).first()
+            if (await snap.isVisible({ timeout: 2000 }).catch(() => false)) {
+              await snap.click()
+              await page.waitForTimeout(1200)
+              issues = issues.concat(await page.evaluate(auditLayout))
+            }
+            if (takeShots) {
+              const shot = path.join(outDir, `portal-docs-${label}-${vp.name}.png`)
+              await page.screenshot({ path: shot, fullPage: false })
+              console.log(`screenshot ${shot}`)
             }
           }
 
