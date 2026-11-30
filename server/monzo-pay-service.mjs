@@ -183,7 +183,8 @@ const publicPayload = async (env, row) => {
     customerEmail: row.customer_email || '',
     monzo: pay,
     secondary,
-    stripeCheckoutUrl: row.stripe_checkout_url || null,
+    // Never surface Stripe Checkout to customers — Monzo bank transfer only.
+    stripeCheckoutUrl: null,
     payUrl: `${origin}/pay/${row.decision_token}`,
     enquiryId: row.enquiry_id || null,
     contact: {

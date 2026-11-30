@@ -19,7 +19,7 @@ const SECTION_GUIDES: Record<ClientPortalSectionId, SectionGuide> = {
   },
   payments: {
     kicker: 'Payments & receipts',
-    summary: 'Accept a price, pay by card or bank transfer, then download receipts.',
+    summary: 'Accept a price, pay by Monzo bank transfer, then download receipts.',
     steps: ['Accept a price when you are happy.', 'Pay the deposit or balance.', 'Download your receipt PDF.']
   },
   messages: {

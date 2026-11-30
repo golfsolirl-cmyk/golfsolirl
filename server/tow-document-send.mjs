@@ -1,10 +1,9 @@
 /**
  * One-click Quote / Invoice / Receipt send for TOW admin (enquiry + customer).
- * Monzo bank transfer is primary; Stripe checkout remains optional secondary.
+ * Monzo bank transfer only for customers (Stripe checkout not created).
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import { Resend } from 'resend'
-import Stripe from 'stripe'
 import {
   buildLeanTransactionalEmailHtml,
   escapeHtml,
@@ -187,56 +186,8 @@ const ensurePortalInvoice = async (db, { profileId, enquiryId, reference, amount
   return inserted.data
 }
 
-const optionalStripeCheckout = async (env, db, row, portalInvoiceId) => {
-  const stripeKey = env.STRIPE_SECRET_KEY?.trim()
-  if (!stripeKey) return { checkoutUrl: null, sessionId: null }
-  try {
-    const origin = getGsolSiteUrl().replace(/\/+$/, '')
-    const stripe = new Stripe(stripeKey)
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      customer_email: row.customer_email,
-      client_reference_id: portalInvoiceId || row.id,
-      metadata: {
-        desk_quote_id: row.id,
-        ...(portalInvoiceId ? { portal_invoice_id: portalInvoiceId } : {})
-      },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'eur',
-            unit_amount: row.amount_cents,
-            product_data: {
-              name: row.title || `Golf Sol ${row.reference_code}`,
-              description: clip([row.reference_code, row.summary].filter(Boolean).join(' — '), 400)
-            }
-          }
-        }
-      ],
-      success_url: `${origin}/pay/${row.decision_token}?paid=1`,
-      cancel_url: `${origin}/pay/${row.decision_token}`
-    })
-    if (session?.url) {
-      await db
-        .from('desk_quotes')
-        .update({
-          stripe_checkout_session_id: session.id,
-          stripe_checkout_url: session.url,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', row.id)
-      if (portalInvoiceId) {
-        await db
-          .from('portal_invoices')
-          .update({ stripe_checkout_session_id: session.id, stripe_checkout_url: session.url })
-          .eq('id', portalInvoiceId)
-      }
-      return { checkoutUrl: session.url, sessionId: session.id }
-    }
-  } catch (err) {
-    console.warn('[tow-document-send] optional Stripe', err instanceof Error ? err.message : err)
-  }
+/** Dormant: customers pay by Monzo only — never create Stripe Checkout for emailed documents. */
+const optionalStripeCheckout = async (_env, _db, _row, _portalInvoiceId) => {
   return { checkoutUrl: null, sessionId: null }
 }
 
@@ -473,7 +424,7 @@ export const sendTowDocument = async (db, env, input) => {
         cta: { href: payUrl, label: 'Open Monzo pay page' },
         bodyHtml: `${
           stripe.checkoutUrl
-            ? `<div style="margin:12px 0;">${leanEmailButtonHtml({ href: stripe.checkoutUrl, label: 'Pay by card (optional)', bg: lean.ink || '#063B2A', color: '#fff' })}</div>`
+            ? ''
             : ''
         }<p style="margin:16px 0 0;font-size:15px;line-height:24px;color:${lean.body};font-family:${leanFont};">Already paid? Tap “I’ve paid” on the pay page so we can match your transfer.</p>
           <p style="margin:24px 0 0;font-size:16px;line-height:24px;color:${lean.body};font-family:${leanFont};">Talk soon,<br><b>Golf Sol Ireland</b></p>`,

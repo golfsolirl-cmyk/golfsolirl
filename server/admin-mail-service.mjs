@@ -489,6 +489,7 @@ const applyPortalToMerged = async (db, env, user, body, merged, templateId, subj
   const extra = brandedMailPortalCopy({
     accountReferenceId: assignment.accountReferenceId,
     checkoutUrl: assignment.checkoutUrl,
+    dashboardUrl: assignment.dashboardUrl,
     golfBlock
   })
   return {
@@ -496,8 +497,10 @@ const applyPortalToMerged = async (db, env, user, body, merged, templateId, subj
     merged: {
       ...merged,
       body: extra ? `${currentBody}\n\n${extra}`.trim() : currentBody,
-      ctaLabel: assignment.checkoutUrl ? merged.ctaLabel || 'Pay now' : merged.ctaLabel,
-      ctaUrl: assignment.checkoutUrl || merged.ctaUrl
+      ctaLabel: assignment.dashboardUrl || assignment.checkoutUrl ? 'Open trip desk — How to pay' : merged.ctaLabel,
+      ctaUrl: assignment.dashboardUrl || (assignment.checkoutUrl && !/checkout\.stripe\.com/i.test(String(assignment.checkoutUrl))
+        ? assignment.checkoutUrl
+        : merged.ctaUrl)
     }
   }
 }

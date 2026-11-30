@@ -1,10 +1,9 @@
 /**
  * After admin saves a website_form package quote (adminQuote on package_builds.config),
  * mirror the VAT-inclusive total into what the client dashboard uses to pay:
- * - transfer_bookings.admin_price_eur (deposit / balance Stripe checkout), or
- * - portal_invoices + Stripe Checkout when no unpaid transfer row exists.
+ * - transfer_bookings.admin_price_eur, or
+ * - portal_invoices (Monzo bank transfer from the trip desk — no Stripe Checkout).
  */
-import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
 import { publishTransferAdminPricePortalPdfs } from './transfer-portal-publish-admin-price-pdfs.mjs'
@@ -73,11 +72,6 @@ const vatTreatmentFromRate = (vatRate) =>
  * @param {{ profileId: string, enquiryId: string, referenceId: string, clientEmail: string, grossEur: number, sentBy: string }} ctx
  */
 const upsertPortalInvoiceCheckout = async (admin, env, ctx) => {
-  const stripeKey = env.STRIPE_SECRET_KEY?.trim()
-  if (!stripeKey) {
-    return { ok: false, reason: 'no_stripe' }
-  }
-
   const amountCents = Math.round(ctx.grossEur * 100)
   if (amountCents < 50) {
     return { ok: false, reason: 'amount_too_low' }
@@ -129,55 +123,14 @@ const upsertPortalInvoiceCheckout = async (admin, env, ctx) => {
     }
   }
 
-  const origin = getCheckoutReturnOrigin(env)
-  const stripe = new Stripe(stripeKey)
-  let session
-  try {
-    session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      customer_email: ctx.clientEmail,
-      client_reference_id: invoiceRowId,
-      metadata: { portal_invoice_id: invoiceRowId },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'eur',
-            unit_amount: amountCents,
-            product_data: {
-              name: `Golf Sol trip — ${ctx.referenceId || 'enquiry'}`,
-              description: `Invoice ${invoiceNumber}`
-            }
-          }
-        }
-      ],
-      success_url: `${origin}/dashboard?invoice_paid=1&checkout_session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/dashboard?invoice_cancel=1`
-    })
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Stripe Checkout failed.'
-    throwStatus(msg, 502)
-  }
-
-  const checkoutUrl = session.url
-  const sessionId = session.id
-  if (!checkoutUrl || !sessionId) {
-    throwStatus('Stripe did not return a checkout URL.', 502)
-  }
-
-  const { error: upErr } = await admin
+  // Clear any legacy Stripe checkout URL so the trip desk never offers card pay.
+  await admin
     .from('portal_invoices')
-    .update({
-      stripe_checkout_session_id: sessionId,
-      stripe_checkout_url: checkoutUrl
-    })
+    .update({ stripe_checkout_url: null })
     .eq('id', invoiceRowId)
 
-  if (upErr) {
-    throwStatus(upErr.message, 500)
-  }
-
-  return { ok: true, invoiceId: invoiceRowId, checkoutUrl }
+  const origin = getCheckoutReturnOrigin(env)
+  return { ok: true, invoiceId: invoiceRowId, checkoutUrl: `${origin}/dashboard` }
 }
 
 /**
@@ -346,7 +299,7 @@ export const handleSyncWebsiteQuotePortalPayment = async (body, env = process.en
       ok: true,
       mode: 'quote_only',
       reason: invoiceResult.reason ?? 'invoice_failed',
-      message: 'Quote saved on package; configure STRIPE_SECRET_KEY to enable Pay now.'
+      message: 'Quote saved on package; portal invoice could not be opened for Monzo how-to-pay.'
     }
   }
 

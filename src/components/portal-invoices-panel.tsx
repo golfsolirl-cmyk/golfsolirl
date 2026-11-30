@@ -4,6 +4,7 @@ import { buildEnquiryItinerarySection, type ClientEnquiryRowLite } from '../lib/
 import { formatDateTimeDdMmYy } from '../lib/date-format-ie'
 import { LuxuryButton } from './ui/button'
 import { cx } from '../lib/utils'
+import type { HowToPayTarget } from './how-to-pay-modal'
 
 export type PortalInvoiceEnquiryJoin = {
   id: string
@@ -52,6 +53,7 @@ export function PortalInvoicesPanel(props: {
   readonly refreshTrigger: number
   /** Scroll target + select this invoice after payment or “View invoice”. */
   readonly highlightInvoiceId?: string | null
+  readonly onHowToPay?: (target: HowToPayTarget) => void
 }) {
   const [rows, setRows] = useState<PortalInvoiceRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -173,8 +175,8 @@ export function PortalInvoicesPanel(props: {
       <section className="rounded-2xl border border-dashed border-forest-200 bg-offwhite px-6 py-8 text-center shadow-sm md:px-10">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Trip invoices</p>
         <p className="mt-2 text-base text-forest-700">
-          No priced trip invoice yet. When our team sends one, it will appear here with a <strong className="font-medium">Pay now</strong>{' '}
-          button. Transfer payments stay in the green <strong className="font-medium">Pay for your trip</strong> section above.
+          No priced trip invoice yet. When our team sends one, it will appear here with Monzo bank-transfer details.
+          Transfer payments stay in the <strong className="font-medium">What’s due</strong> section above.
         </p>
       </section>
     )
@@ -190,8 +192,8 @@ export function PortalInvoicesPanel(props: {
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-600 sm:text-base">Trip invoices</p>
           <h2 className="font-display mt-2 text-3xl font-semibold text-forest-950 sm:text-[2rem]">Your itinerary &amp; payment</h2>
           <p className="mt-2 max-w-2xl text-base text-forest-600 md:text-lg">
-            Each row below is a priced response from Golf Sol. Open one to see what you submitted and your invoice-style summary. Pay
-            securely with Stripe when status shows due.
+            Each row below is a priced response from Golf Sol. Open one to see what you submitted and your invoice-style summary.
+            Pay by Monzo bank transfer when status shows due.
           </p>
         </div>
       </div>
@@ -264,18 +266,24 @@ export function PortalInvoicesPanel(props: {
             <p className="mt-1 text-sm uppercase tracking-[0.14em] text-emerald-100/90">
               {selected.status.toLowerCase() === 'paid' ? 'Paid — thank you' : 'Payment due'}
             </p>
-            {selected.status.toLowerCase() !== 'paid' && selected.stripe_checkout_url ? (
+            {selected.status.toLowerCase() !== 'paid' ? (
               <LuxuryButton
                 className="!mt-6 !w-full sm:!w-auto"
-                href={selected.stripe_checkout_url}
-                rel="noopener noreferrer"
-                target="_blank"
+                onClick={() =>
+                  props.onHowToPay?.({
+                    kind: 'invoice',
+                    id: selected.id,
+                    title: `Trip invoice ${selected.invoice_number}`,
+                    amountEur: selected.amount_cents / 100,
+                    paymentReference: selected.enquiry_reference_id,
+                    amountLabel: 'Invoice total'
+                  })
+                }
+                type="button"
                 variant="primary"
               >
-                Pay now
+                How to pay
               </LuxuryButton>
-            ) : selected.status.toLowerCase() !== 'paid' ? (
-              <p className="mt-4 text-base text-white md:text-lg">Checkout link is not ready — refresh the page or contact Golf Sol.</p>
             ) : (
               <p className="mt-4 text-base text-emerald-200/90 md:text-lg">
                 Paid
@@ -283,7 +291,8 @@ export function PortalInvoicesPanel(props: {
               </p>
             )}
             <p className="mt-6 text-xs leading-relaxed text-white/80 sm:text-sm">
-              A matching PDF was attached to your email. Card totals are inclusive of the amount we quoted for this trip row.
+              A matching PDF was attached to your email. Totals are inclusive of the amount we quoted for this trip row.
+              Pay by Monzo bank transfer using your GSI reference.
             </p>
           </div>
         </div>

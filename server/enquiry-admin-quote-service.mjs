@@ -223,7 +223,7 @@ export const handleEnquiryAdminQuote = async (body, env = process.env, meta = {}
         bookingId: booking.id,
         price: priceResult,
         invoice: invoiceResult,
-        message: `Invoice emailed to ${enquiry.email}. They receive one Golf Sol email with the PDF and Pay now.`
+        message: `Invoice emailed to ${enquiry.email}. They receive one Golf Sol email with the PDF and Monzo how-to-pay.`
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Invoice email failed'

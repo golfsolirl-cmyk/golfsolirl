@@ -587,7 +587,7 @@ export function AdminCustomersDesk(props: {
               >
                 <p className="text-base leading-relaxed text-forest-800">
                   {tab === 'quote'
-                    ? 'They get a PDF quote with Accept and Decline. Add the golfers, dates, transfers, courses, and stay — those lines go on the PDF and in the email. Accept emails them a Pay now button. Decline emails a seven-day price hold and a WhatsApp reply.'
+                    ? 'They get a PDF quote with Accept and Decline. Add the golfers, dates, transfers, courses, and stay — those lines go on the PDF and in the email. Accept emails Monzo how-to-pay. Decline emails a seven-day price hold and a WhatsApp reply.'
                     : tab === 'invoice'
                       ? 'They get a PDF invoice and an email button that opens card payment. The booking details below are printed on the PDF and in the email.'
                       : 'A short Golf Sol email. A PDF copy of the note is attached.'}

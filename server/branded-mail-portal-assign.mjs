@@ -1,8 +1,7 @@
 /**
  * After a branded admin email: one account number per recipient, a portal inbox row,
- * and a Stripe payment on their dashboard when the quote includes a price.
+ * and a portal invoice for Monzo bank transfer when the quote includes a price.
  */
-import Stripe from 'stripe'
 import { ensureEmailAccountAnchor } from './email-address-registry.mjs'
 import { quotePayableEuros } from '../shared/admin-mail-quotation.mjs'
 
@@ -87,10 +86,6 @@ const logPortalUpdate = async (admin, profileId, { subject, summary, templateId 
 }
 
 const openPortalPayment = async (admin, env, { profileId, email, fullName, accountRef, enquiryId, amountEur, sentBy }) => {
-  const stripeKey = env.STRIPE_SECRET_KEY?.trim()
-  if (!stripeKey) {
-    return { checkoutUrl: null, note: 'Price noted. Set STRIPE_SECRET_KEY to open the portal payment link.' }
-  }
   const amountCents = Math.round(Number(amountEur) * 100)
   if (amountCents < 50) return { checkoutUrl: null, note: '' }
 
@@ -112,50 +107,16 @@ const openPortalPayment = async (admin, env, { profileId, email, fullName, accou
     .single()
   if (insErr || !inserted?.id) {
     console.error('[branded-mail-portal] invoice', insErr?.message)
-    return { checkoutUrl: null, note: 'Account assigned. The portal payment could not be opened.' }
+    return { checkoutUrl: null, note: 'Account assigned. The portal invoice could not be opened.' }
   }
 
+  // Customers pay by Monzo bank transfer from the trip desk — never email a Stripe Checkout URL.
   const origin = getCheckoutReturnOrigin(env)
-  const stripe = new Stripe(stripeKey)
-  try {
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      customer_email: email,
-      client_reference_id: inserted.id,
-      metadata: { portal_invoice_id: inserted.id },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'eur',
-            unit_amount: amountCents,
-            product_data: {
-              name: `Golf Sol Ireland — ${enquiryReferenceId}`,
-              description: `Invoice ${invoiceNumber}`
-            }
-          }
-        }
-      ],
-      success_url: `${origin}/dashboard?invoice_paid=1&checkout_session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/dashboard?invoice_cancel=1`
-    })
-    if (!session.url || !session.id) {
-      await admin.from('portal_invoices').delete().eq('id', inserted.id)
-      return { checkoutUrl: null, note: 'Account assigned. Stripe did not return a payment link.' }
-    }
-    const { error: upErr } = await admin
-      .from('portal_invoices')
-      .update({ stripe_checkout_session_id: session.id, stripe_checkout_url: session.url })
-      .eq('id', inserted.id)
-    if (upErr) {
-      await admin.from('portal_invoices').delete().eq('id', inserted.id)
-      return { checkoutUrl: null, note: 'Account assigned. The payment link could not be saved.' }
-    }
-    return { checkoutUrl: session.url, invoiceNumber, note: '' }
-  } catch (error) {
-    await admin.from('portal_invoices').delete().eq('id', inserted.id)
-    console.error('[branded-mail-portal] stripe', error instanceof Error ? error.message : error)
-    return { checkoutUrl: null, note: 'Account assigned. The payment link could not be created.' }
+  return {
+    checkoutUrl: null,
+    dashboardUrl: `${origin}/dashboard`,
+    invoiceNumber,
+    note: 'Invoice is on their trip desk for Monzo bank transfer.'
   }
 }
 
@@ -176,7 +137,7 @@ const openPortalPayment = async (admin, env, { profileId, email, fullName, accou
  */
 export const assignBrandedMailPortal = async (admin, env, input) => {
   const email = normalizeEmail(input.email)
-  const empty = { accountReferenceId: null, checkoutUrl: null, portalNote: '', profileId: null }
+  const empty = { accountReferenceId: null, checkoutUrl: null, dashboardUrl: null, portalNote: '', profileId: null }
   if (!email.includes('@')) return empty
 
   try {
@@ -203,6 +164,7 @@ export const assignBrandedMailPortal = async (admin, env, input) => {
     }
 
     let checkoutUrl = null
+    let dashboardUrl = null
     const amount = quotePayableEuros(input.quotation)
     const wantPayment = input.openPayment !== false && amount >= 0.5
     if (wantPayment && profile.profileId) {
@@ -216,6 +178,7 @@ export const assignBrandedMailPortal = async (admin, env, input) => {
         sentBy: input.sentBy
       })
       checkoutUrl = payment.checkoutUrl
+      dashboardUrl = payment.dashboardUrl || null
       if (payment.note) notes.push(payment.note)
     } else if (wantPayment && !profile.profileId) {
       notes.push('Price was not opened on the portal because their account could not be created.')
@@ -224,6 +187,7 @@ export const assignBrandedMailPortal = async (admin, env, input) => {
     return {
       accountReferenceId: profile.accountReferenceId || accountRef,
       checkoutUrl,
+      dashboardUrl,
       portalNote: notes.filter(Boolean).join(' '),
       profileId: profile.profileId
     }
@@ -233,7 +197,7 @@ export const assignBrandedMailPortal = async (admin, env, input) => {
   }
 }
 
-export const brandedMailPortalCopy = ({ accountReferenceId, checkoutUrl, golfBlock }) => {
+export const brandedMailPortalCopy = ({ accountReferenceId, checkoutUrl, golfBlock, dashboardUrl }) => {
   const parts = []
   if (golfBlock) parts.push(golfBlock)
   if (accountReferenceId) {
@@ -241,8 +205,13 @@ export const brandedMailPortalCopy = ({ accountReferenceId, checkoutUrl, golfBlo
       `Your Golf Sol Ireland account number is ${accountReferenceId}. Sign in with this email address to see this message on your portal.`
     )
   }
-  if (checkoutUrl) {
-    parts.push(`Pay from your portal with Pay now, or use this payment link: ${checkoutUrl}`)
+  const desk = typeof dashboardUrl === 'string' && dashboardUrl.trim() ? dashboardUrl.trim() : null
+  if (desk) {
+    parts.push(
+      `Pay by Monzo bank transfer from your trip desk (How to pay). Use your GSI reference as the payment reference: ${desk}`
+    )
+  } else if (checkoutUrl && !/checkout\.stripe\.com/i.test(String(checkoutUrl))) {
+    parts.push(`Open your trip desk to pay by Monzo bank transfer: ${checkoutUrl}`)
   }
   return parts.filter(Boolean).join('\n\n')
 }

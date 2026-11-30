@@ -3,7 +3,6 @@
  * Every send attaches a PDF. Decisions are POST-only so inbox scanners cannot accept or decline.
  */
 import { randomBytes } from 'node:crypto'
-import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml } from './email-layout.mjs'
@@ -548,7 +547,7 @@ const customerDetail = async (db, email) => {
 }
 
 const openCheckout = async (env, db, row) => {
-  // Monzo pay page is primary. Stripe remains optional secondary when configured.
+  // Monzo pay page is the only customer payment path.
   const origin = getSiteOrigin(env)
   const monzoPayUrl = `${origin}/pay/${row.decision_token}`
   const profile = row.profile_id ? { id: row.profile_id } : await loadProfile(db, row.customer_email)
@@ -576,66 +575,18 @@ const openCheckout = async (env, db, row) => {
     portalInvoiceId = inserted.data.id
   }
 
-  let stripeUrl = null
-  let sessionId = null
-  const stripeKey = env.STRIPE_SECRET_KEY?.trim()
-  if (stripeKey) {
-    try {
-      const stripe = new Stripe(stripeKey)
-      const session = await stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: row.customer_email,
-        client_reference_id: portalInvoiceId || row.id,
-        metadata: {
-          desk_quote_id: row.id,
-          ...(portalInvoiceId ? { portal_invoice_id: portalInvoiceId } : {})
-        },
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: 'eur',
-              unit_amount: row.amount_cents,
-              product_data: {
-                name: row.title || `Golf Sol ${row.reference_code}`,
-                description: clip([row.reference_code, tripPlain(row.trip_details)].filter(Boolean).join(' — '), 400)
-              }
-            }
-          }
-        ],
-        success_url: `${origin}/pay/${row.decision_token}?paid=1`,
-        cancel_url: monzoPayUrl
-      })
-      stripeUrl = session?.url || null
-      sessionId = session?.id || null
-    } catch (error) {
-      console.warn('[desk-quote] optional Stripe checkout failed', error instanceof Error ? error.message : error)
-    }
-  }
-
+  // Customers pay by Monzo bank transfer only — never create or email Stripe Checkout links.
   await db
     .from('desk_quotes')
     .update({
       portal_invoice_id: portalInvoiceId,
       profile_id: profile?.id || row.profile_id,
-      ...(sessionId ? { stripe_checkout_session_id: sessionId } : {}),
-      ...(stripeUrl ? { stripe_checkout_url: stripeUrl } : {}),
       status: 'invoiced',
       updated_at: new Date().toISOString()
     })
     .eq('id', row.id)
 
-  if (portalInvoiceId && (sessionId || stripeUrl)) {
-    await db
-      .from('portal_invoices')
-      .update({
-        ...(sessionId ? { stripe_checkout_session_id: sessionId } : {}),
-        ...(stripeUrl ? { stripe_checkout_url: stripeUrl } : {})
-      })
-      .eq('id', portalInvoiceId)
-  }
-
-  return { checkoutUrl: monzoPayUrl, stripeCheckoutUrl: stripeUrl, portalInvoiceId }
+  return { checkoutUrl: monzoPayUrl, stripeCheckoutUrl: null, portalInvoiceId }
 }
 
 const emailPayLink = async (env, row, checkoutUrl, pdf) => {
@@ -1047,7 +998,11 @@ export const handleDeskCustomers = async (body, env = process.env, meta = {}) =>
     if (kind === 'invoice') {
       const pay = await openCheckout(env, db, row)
       await emailPayLink(env, row, pay.checkoutUrl, pdf)
-      return { ok: true, message: `Invoice emailed to ${row.customer_email} with a Pay now button and the PDF attached.`, reference: row.reference_code }
+      return {
+        ok: true,
+        message: `Invoice emailed to ${row.customer_email} with Monzo how-to-pay and the PDF attached.`,
+        reference: row.reference_code
+      }
     }
     const first = row.customer_name.split(/\s+/)[0] || 'there'
     const subject = clip(body?.subject || `A note from Golf Sol — ${row.reference_code}`, 180)
@@ -1145,9 +1100,15 @@ export const handleDeskQuoteDecision = async (body, env = process.env) => {
     }
   }
 
-  if (row.stripe_checkout_url && (row.status === 'accepted' || row.status === 'invoiced')) {
-    await emailPayLink(env, row, row.stripe_checkout_url, pdf)
-    return { ok: true, status: 'invoiced', message: 'You already accepted this quote. We have sent the pay email again.' }
+  if (row.status === 'accepted' || row.status === 'invoiced') {
+    const origin = getSiteOrigin(env)
+    const monzoPayUrl = `${origin}/pay/${row.decision_token}`
+    await emailPayLink(env, row, monzoPayUrl, pdf)
+    return {
+      ok: true,
+      status: 'invoiced',
+      message: 'You already accepted this quote. We have sent the Monzo how-to-pay email again.'
+    }
   }
 
   // Quotes store trip total on amount_cents; switch pay page to amount-now when deposit mode is set.
@@ -1201,6 +1162,6 @@ export const handleDeskQuoteDecision = async (body, env = process.env) => {
   return {
     ok: true,
     status: 'invoiced',
-    message: 'Accepted. We emailed a Pay now button and the invoice PDF. You can pay from that email.'
+    message: 'Accepted. We emailed Monzo how-to-pay and the invoice PDF. You can pay from that email or your trip desk.'
   }
 }

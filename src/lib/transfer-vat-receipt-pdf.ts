@@ -233,9 +233,9 @@ async function renderTransferPdf(opts: {
     page.drawRectangle({ x: MARGIN, y: y - payCardH, width: CONTENT_W, height: payCardH, color: THEME.stripe, borderColor: THEME.rule, borderWidth: 0.5 })
     const py = y
     y -= 18
-    page.drawText('PAY ONLINE (SECURE CARD PAYMENT)', { x: MARGIN + 14, y, font: fontBold, size: 8, color: THEME.greenLight })
+    page.drawText('HOW TO PAY (MONZO BANK TRANSFER)', { x: MARGIN + 14, y, font: fontBold, size: 8, color: THEME.greenLight })
     y -= 16
-    page.drawText(sanitize('Sign in to your client dashboard and use Pay now next to this transfer.'), { x: MARGIN + 14, y, font, size: 9.5, color: THEME.ink })
+    page.drawText(sanitize('Sign in to your trip desk and open How to pay for Monzo bank details.'), { x: MARGIN + 14, y, font, size: 9.5, color: THEME.ink })
     y -= 14
     page.drawText(sanitize('Most PDF viewers turn the URL below into a clickable link.'), { x: MARGIN + 14, y, font, size: 9, color: THEME.muted })
     y -= 16
@@ -295,7 +295,7 @@ function downloadBlob(bytes: Uint8Array, filename: string) {
 }
 
 /**
- * Pre-payment quote + VAT breakdown. Includes dashboard URL so guests can open Pay now (Stripe) from the PDF.
+ * Pre-payment quote + VAT breakdown. Includes dashboard URL so guests can open How to pay (Monzo) from the PDF.
  */
 export async function downloadTransferQuotePdf(opts: {
   readonly transfer: TransferReceiptPdfTransfer

@@ -301,7 +301,7 @@ export const createTransferVatQuotePdf = async (ctx) => {
   if (pay === 'unpaid') {
     const dash = `${ctx.siteOrigin.replace(/\/+$/, '')}/dashboard`
     const hint = wrapLines(
-      'Sign in to your client dashboard and use Pay now next to this transfer.',
+      'Sign in to your trip desk and open How to pay for Monzo bank details.',
       font,
       10,
       innerW
@@ -318,7 +318,7 @@ export const createTransferVatQuotePdf = async (ctx) => {
       borderWidth: 0.6
     })
     let py = y - 18
-    page.drawText('Pay online (secure card payment)', { x: m + 14, y: py, size: 11, font: fontBold, color: t.ink })
+    page.drawText('How to pay (Monzo bank transfer)', { x: m + 14, y: py, size: 11, font: fontBold, color: t.ink })
     py -= 16
     for (const ln of hint) {
       page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: py, size: 10, font, color: t.ink })
