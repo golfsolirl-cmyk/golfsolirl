@@ -7,7 +7,14 @@ import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { MapTapToActivate } from '../map-tap-to-activate'
 import { COURSES } from '../../data/coastal-golf-data'
+import { useMapFullscreen } from '../../hooks/use-map-fullscreen'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../lib/leaflet-scroll-guard'
+import {
+  ensureMalagaAirportMarker,
+  makeMalagaAirportPlaneIcon,
+  MALAGA_AIRPORT_PIN,
+  removeMalagaAirportMarker
+} from '../../lib/malaga-airport-map-marker'
 import {
   COURSE_TIER_LABEL,
   formatHotelDistanceKm,
@@ -52,10 +59,14 @@ function pinHtml(kind: TripMapPlace['kind'], selected: boolean): string {
   if (kind === 'hotel') {
     return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#0b3b2c;border:2px solid #fff;display:flex;align-items:center;justify-content:center;${ring}" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 18V10.5A2.5 2.5 0 0 1 5.5 8H14v10" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M14 11h4.5A2.5 2.5 0 0 1 21 13.5V18" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M2 18h20" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M7 12h2M7 15h2" stroke="#f7f3ea" stroke-width="1.8" stroke-linecap="round"/></svg></div>`
   }
-  return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:#136047;border:2px solid #d4a843;display:flex;align-items:center;justify-content:center;${ring}" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2.5 15.5 21 9.5l-2.2 6.2" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 12.8 7.5 19.2" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/><path d="M14.8 11.2 17.2 17.5" stroke="#f7f3ea" stroke-width="2" stroke-linecap="round"/></svg></div>`
+  // Airport pins use makeMalagaAirportPlaneIcon (permanent, non-clustered).
+  return ''
 }
 
 function makePin(kind: TripMapPlace['kind'], selected: boolean): L.DivIcon {
+  if (kind === 'airport') {
+    return makeMalagaAirportPlaneIcon(selected)
+  }
   const size = selected ? 42 : 34
   return L.divIcon({
     className: 'gsol-trip-map-pin',
@@ -262,9 +273,11 @@ export function TripMapView() {
   const allPlaces = useMemo(() => buildTripMapPlaces(), [])
   const mapRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
+  const sectionRef = useRef<HTMLElement | null>(null)
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
   const markersRef = useRef<Record<string, Marker>>({})
+  const airportMarkerRef = useRef<Marker | null>(null)
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
 
@@ -277,8 +290,8 @@ export function TripMapView() {
   const [mapInteractive, setMapInteractive] = useState(false)
   const [shouldMountMap, setShouldMountMap] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [fullscreen, setFullscreen] = useState(false)
   const [listCollapsed, setListCollapsed] = useState(false)
+  const { fullscreen, toggle: toggleFullscreen } = useMapFullscreen(sectionRef)
 
   const selected = useMemo(
     () => (selectedId ? allPlaces.find((p) => p.id === selectedId) ?? null : null),
@@ -336,10 +349,6 @@ export function TripMapView() {
     setSelectedHotelId(null)
     if (id) setSheetOpen(false)
   }, [detailTab, selectedCourse, matchedHotelIds])
-
-  const toggleFullscreen = useCallback(() => {
-    setFullscreen((v) => !v)
-  }, [])
 
   useEffect(() => {
     const node = mapRef.current
@@ -415,6 +424,7 @@ export function TripMapView() {
       window.removeEventListener('resize', onResize)
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
+      removeMalagaAirportMarker(map, airportMarkerRef)
       cluster.clearLayers()
       map.remove()
       mapInstanceRef.current = null
@@ -436,20 +446,6 @@ export function TripMapView() {
   }, [sheetOpen, selectedId, fullscreen, listCollapsed])
 
   useEffect(() => {
-    if (!fullscreen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFullscreen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [fullscreen])
-
-  useEffect(() => {
     const map = mapInstanceRef.current
     const cluster = clusterRef.current
     if (!map || !cluster || !mapReady) return
@@ -457,7 +453,23 @@ export function TripMapView() {
     cluster.clearLayers()
     markersRef.current = {}
 
+    // AGP is always on the map, never clustered, regardless of filter / accommodation tab.
+    const airportWasMissing = !airportMarkerRef.current
+    ensureMalagaAirportMarker(map, airportMarkerRef, {
+      onClick: () => selectPlace(MALAGA_AIRPORT_PIN.id)
+    })
+    if (airportWasMissing && airportMarkerRef.current) {
+      airportMarkerRef.current.on('mouseover', () => setHoveredId(MALAGA_AIRPORT_PIN.id))
+      airportMarkerRef.current.on('mouseout', () =>
+        setHoveredId((id) => (id === MALAGA_AIRPORT_PIN.id ? null : id))
+      )
+    }
+    if (airportMarkerRef.current) {
+      markersRef.current[MALAGA_AIRPORT_PIN.id] = airportMarkerRef.current
+    }
+
     for (const place of visible) {
+      if (place.kind === 'airport') continue
       const marker = L.marker([place.lat, place.lng], {
         icon: makePin(place.kind, false),
         title: place.name,
@@ -476,6 +488,14 @@ export function TripMapView() {
   useEffect(() => {
     if (!mapReady) return
     for (const place of visible) {
+      if (place.kind === 'airport') {
+        airportMarkerRef.current?.setIcon(
+          makeMalagaAirportPlaneIcon(
+            place.id === selectedId || place.id === hoveredId
+          )
+        )
+        continue
+      }
       const marker = markersRef.current[place.id]
       if (!marker) continue
       const matchedHotel =
@@ -486,6 +506,14 @@ export function TripMapView() {
         place.id === selectedHotelId ||
         (matchedHotel && detailTab === 'accommodation')
       marker.setIcon(makePin(place.kind, active))
+    }
+    // Keep AGP highlighted even when filtered out of `visible` side effects.
+    if (!visible.some((p) => p.kind === 'airport') && airportMarkerRef.current) {
+      airportMarkerRef.current.setIcon(
+        makeMalagaAirportPlaneIcon(
+          selectedId === MALAGA_AIRPORT_PIN.id || hoveredId === MALAGA_AIRPORT_PIN.id
+        )
+      )
     }
   }, [visible, mapReady, selectedId, hoveredId, selectedHotelId, matchedHotelIds, detailTab])
 
@@ -512,11 +540,13 @@ export function TripMapView() {
   return (
     <section
       id="trip-map"
+      ref={sectionRef}
       className={cx(
         'scroll-mt-header bg-[#f4f7f5]',
         fullscreen && 'fixed inset-0 z-[200] flex flex-col bg-[#f4f7f5]'
       )}
       aria-label="Trip map"
+      data-map-fullscreen={fullscreen ? 'true' : undefined}
     >
       <div
         className={cx(
@@ -571,8 +601,18 @@ export function TripMapView() {
             <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#0b3b2c]" aria-hidden /> Hotel
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#d4a843] bg-[#136047]" aria-hidden />{' '}
-            Airport
+            <span
+              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#d4a843] bg-[#136047]"
+              aria-hidden
+            >
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16Z"
+                  fill="#f7f3ea"
+                />
+              </svg>
+            </span>
+            Airport (AGP)
           </span>
         </div>
 

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { Map as LeafletMap, Marker } from 'leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import {
+  ensureMalagaAirportMarker,
+  removeMalagaAirportMarker
+} from '../lib/malaga-airport-map-marker'
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 
 const makeDot = (color: string) =>
@@ -17,6 +21,7 @@ export function ClientTransferTrackMap({ bookingId }: { readonly bookingId: stri
   const mapRef = useRef<HTMLDivElement | null>(null)
   const mapInst = useRef<LeafletMap | null>(null)
   const driverMarker = useRef<Marker | null>(null)
+  const airportMarkerRef = useRef<Marker | null>(null)
   const [lastPos, setLastPos] = useState<{ lat: number; lng: number } | null>(null)
 
   useEffect(() => {
@@ -33,9 +38,11 @@ export function ClientTransferTrackMap({ bookingId }: { readonly bookingId: stri
       maxZoom: 18
     }).addTo(map)
     mapInst.current = map
+    ensureMalagaAirportMarker(map, airportMarkerRef, { interactive: false })
     const t = window.setTimeout(() => map.invalidateSize(), 120)
     return () => {
       window.clearTimeout(t)
+      removeMalagaAirportMarker(map, airportMarkerRef)
       map.remove()
       mapInst.current = null
       driverMarker.current = null

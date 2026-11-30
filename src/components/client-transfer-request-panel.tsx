@@ -5,6 +5,11 @@ import 'leaflet/dist/leaflet.css'
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
 import { ClientTransferTrackMap } from './client-transfer-track-map'
+import {
+  ensureMalagaAirportMarker,
+  MALAGA_AIRPORT_PIN,
+  removeMalagaAirportMarker
+} from '../lib/malaga-airport-map-marker'
 import { isMalagaAirportCollectionPoint } from '../lib/malaga-airport-pickup'
 import type { TransferPlaceOption } from '../lib/transfer-location-suggestions'
 import { TransferPlaceTypeahead } from './transfer-place-typeahead'
@@ -32,7 +37,7 @@ type ViaStop = {
 const MAX_VIAS = 7
 
 /** Málaga–Costa del Sol (AGP) main terminal / typical arrivals meet — map default & quick pickup. */
-const MALAGA_AGP_CENTER: [number, number] = [36.6752, -4.4988]
+const MALAGA_AGP_CENTER: [number, number] = [MALAGA_AIRPORT_PIN.lat, MALAGA_AIRPORT_PIN.lng]
 const MALAGA_AGP_ZOOM = 16
 
 const LOGO_PRIMARY_SRC = GOLFSOL_BRAND_LOGO.svg
@@ -79,6 +84,7 @@ export function ClientTransferRequestPanel() {
   const mapInst = useRef<LeafletMap | null>(null)
   const pickupMarker = useRef<Marker | null>(null)
   const dropMarker = useRef<Marker | null>(null)
+  const airportMarkerRef = useRef<Marker | null>(null)
   const viaMarkers = useRef<Marker[]>([])
   const routeLine = useRef<Polyline | null>(null)
   const activeMapTargetRef = useRef<'pickup' | 'dropoff'>('pickup')
@@ -243,6 +249,7 @@ export function ClientTransferRequestPanel() {
       maxZoom: 19
     }).addTo(map)
     mapInst.current = map
+    ensureMalagaAirportMarker(map, airportMarkerRef, { interactive: false })
 
     map.on('click', (e) => {
       const { lat, lng } = e.latlng
@@ -281,6 +288,7 @@ export function ClientTransferRequestPanel() {
         map.removeLayer(m)
       }
       viaMarkers.current = []
+      removeMalagaAirportMarker(map, airportMarkerRef)
       map.remove()
       mapInst.current = null
       pickupMarker.current = null
