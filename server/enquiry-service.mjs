@@ -446,7 +446,9 @@ const rowHeightForValue = (value, font, maxW) => {
   return Math.max(48, bodyH + 34)
 }
 
-export const createEnquiryPdf = async ({
+export const createEnquiryPdf = async (payload) => createBrandedEnquiryPdf(payload)
+
+const _createEnquiryPdfLegacy = async ({
   fullName,
   email,
   interest,

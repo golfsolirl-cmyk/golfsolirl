@@ -1,19 +1,8 @@
 /**
- * Simple branded letter PDF for admin → client sends (quote note, booking confirmation, custom message).
+ * Simple branded letter PDF for admin → client sends (email-style HTML).
  */
-import { PDFDocument } from 'pdf-lib'
-import { sanitizeStandardFontText } from '../shared/pdf-winansi-sanitize.mjs'
-import {
-  UNIFIED_PDF_LAYOUT,
-  appendUnifiedHowToPay,
-  drawUnifiedDocumentFooter,
-  drawUnifiedDocumentHeader,
-  drawUnifiedKeyValueTable,
-  drawUnifiedParagraphBlock,
-  drawUnifiedSectionHeading,
-  embedUnifiedLogo,
-  loadUnifiedPdfFonts
-} from './gsol-unified-pdf-template.mjs'
+import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
+import { buildGsolPortalDocumentPdf } from './gsol-portal-document-pdf.mjs'
 
 /**
  * @param {{
@@ -29,7 +18,7 @@ import {
  */
 export const buildAdminClientLetterPdfBytes = async (input) => {
   const docTitle = String(input.docTitle ?? 'Client document').trim() || 'Client document'
-  const kicker = String(input.kicker ?? 'CLIENT DOCUMENT').trim() || 'CLIENT DOCUMENT'
+  const kicker = String(input.kicker ?? 'Client document').trim() || 'Client document'
   const subtitle = String(input.subtitle ?? '').trim()
   const message = String(input.message ?? '').trim()
   const clientName = String(input.clientName ?? '').trim() || '—'
@@ -37,56 +26,34 @@ export const buildAdminClientLetterPdfBytes = async (input) => {
   const clientPhone = String(input.clientPhone ?? '').trim() || '—'
   const clientRef = String(input.clientRef ?? '').trim() || '—'
 
-  const pdf = await PDFDocument.create()
-  const fonts = await loadUnifiedPdfFonts(pdf)
-  const logo = await embedUnifiedLogo(pdf)
-  const ctx = { ...fonts, ...logo }
-  const { pageWidth, pageHeight } = UNIFIED_PDF_LAYOUT
+  const bank = await loadSitePaymentForEmail(process.env)
+  const payment = paymentBlockFromSettings(bank, { paymentReference: clientRef !== '—' ? clientRef : null })
 
-  const page = pdf.addPage([pageWidth, pageHeight])
-  let y = drawUnifiedDocumentHeader(page, ctx, {
+  const { bytes } = await buildGsolPortalDocumentPdf({
+    docType: 'customer_letter',
+    ownerId: '',
+    pdfKind: 'customer_letter',
     kicker,
     title: docTitle,
-    subtitle: subtitle || 'Prepared for your Costa del Sol trip desk.'
+    lead: subtitle || 'Prepared for your Costa del Sol trip desk.',
+    reference: clientRef !== '—' ? clientRef : docTitle,
+    rows: [
+      { label: 'Name', value: clientName },
+      { label: 'Email', value: clientEmail },
+      { label: 'Phone', value: clientPhone },
+      { label: 'Client / booking ID', value: clientRef }
+    ],
+    notes: message || 'Please see the attached documents for full details.',
+    showPayment: true,
+    payment,
+    filename: `golfsol-letter-${clientRef.replace(/[^\w.-]+/g, '-').slice(0, 40)}.pdf`
   })
-
-  y -= 4
-  y = drawUnifiedSectionHeading(page, y, ctx, 'CLIENT')
-  y = drawUnifiedKeyValueTable(page, y, ctx, [
-    { label: 'Name', value: clientName },
-    { label: 'Email', value: clientEmail },
-    { label: 'Phone', value: clientPhone },
-    { label: 'Client / booking ID', value: clientRef }
-  ])
-
-  y -= 10
-  y = drawUnifiedSectionHeading(page, y, ctx, 'MESSAGE FROM GOLF SOL IRELAND')
-  if (message) {
-    y = drawUnifiedParagraphBlock(page, y, ctx, sanitizeStandardFontText(message))
-  } else {
-    y = drawUnifiedParagraphBlock(page, y, ctx, 'Please see the attached documents for full details.')
-  }
-
-  const pay = appendUnifiedHowToPay(page, y, ctx, () => {
-    const next = pdf.addPage([UNIFIED_PDF_LAYOUT.pageWidth, UNIFIED_PDF_LAYOUT.pageHeight])
-    const nextY = drawUnifiedDocumentHeader(next, ctx, { compact: true, title: 'How to pay' })
-    return { page: next, y: nextY }
-  })
-  const letterPages = pdf.getPages()
-  letterPages.forEach((letterPage, index) => {
-    drawUnifiedDocumentFooter(letterPage, 52, ctx, ['Admin desk send — Golf Sol Ireland'], {
-      current: index + 1,
-      total: letterPages.length
-    })
-  })
-  void pay
-
-  return Buffer.from(await pdf.save())
+  return bytes
 }
 
-export const slugifyDocFilename = (title) =>
-  String(title || 'document')
+export const slugifyDocFilename = (value) =>
+  String(value ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 48) || 'document'
+    .slice(0, 48) || 'client-document'

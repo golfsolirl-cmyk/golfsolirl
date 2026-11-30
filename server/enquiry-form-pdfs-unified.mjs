@@ -9,6 +9,7 @@ import { PDFDocument } from 'pdf-lib'
 import sharp from 'sharp'
 import { sanitizeStandardFontText } from '../shared/pdf-winansi-sanitize.mjs'
 import { brandedPdfAssetPaths as sharedBrandedPaths, pdfEmailTheme } from './pdf-email-brand.mjs'
+import { loadSitePaymentForEmail } from './load-site-payment-for-email.mjs'
 import {
   UNIFIED_PDF_LAYOUT,
   appendUnifiedHowToPay,
@@ -293,6 +294,48 @@ export const createBrandedEnquiryPdf = async ({
   enquiryId,
   enquiryDate
 }) => {
+  const { buildGsolPortalDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { getGsolSiteUrl } = await import('./site-url.mjs')
+  const site = getGsolSiteUrl().replace(/\/+$/, '')
+  const { bytes } = await buildGsolPortalDocumentPdf(
+    {
+      docType: 'enquiry',
+      ownerId: '',
+      pdfKind: 'enquiry_acknowledgement',
+      kicker: 'Website enquiry',
+      title: 'Your Costa del Sol golf trip brief',
+      lead: 'Thanks for sending your trip details. We will review dates, group shape, transfers and tee-time needs before replying.',
+      reference: enquiryId || 'enquiry',
+      rows: [
+        { label: 'Full name', value: fullName },
+        { label: 'Email', value: email },
+        { label: 'Phone / WhatsApp', value: phoneWhatsApp },
+        { label: 'Best time to call', value: bestTimeToCall },
+        { label: 'Trip interest', value: interest },
+        { label: 'Enquiry ID', value: enquiryId },
+        { label: 'Enquiry date', value: enquiryDate }
+      ],
+      notes:
+        'Your golf escape is taking shape. This document confirms what you submitted — not a quote, invoice, or booking confirmation.',
+      showPayment: false,
+      heroImageUrl: `${site}/images/fpf-cover-ba19c50a-8f84-4a1c-89ce-60aa6278573f.png`,
+      filename: `golfsol-enquiry-${String(enquiryId || 'brief').replace(/[^\w.-]+/g, '-')}.pdf`
+    },
+    { localAssets: true }
+  )
+  return bytes
+}
+
+/** @deprecated pdf-lib enquiry pack — superseded by email-style PDF above */
+const _createBrandedEnquiryPdfLegacy = async ({
+  fullName,
+  email,
+  interest,
+  phoneWhatsApp,
+  bestTimeToCall,
+  enquiryId,
+  enquiryDate
+}) => {
   const doc = await PDFDocument.create()
   const ctx = { ...(await loadUnifiedPdfFonts(doc)), ...(await embedUnifiedLogo(doc)) }
   const { pageWidth, pageHeight, margin } = UNIFIED_PDF_LAYOUT
@@ -559,43 +602,25 @@ export const createBrandedEnquiryPdf = async ({
   return doc.save()
 }
 
-const renderBulletSectionsPdf = async ({ title, kicker, subtitle, sections, footerTag }) => {
-  const doc = await PDFDocument.create()
-  const ctx = { ...(await loadUnifiedPdfFonts(doc)), ...(await embedUnifiedLogo(doc)) }
-  const { pageWidth, pageHeight, margin } = UNIFIED_PDF_LAYOUT
-  const contentW = pageWidth - margin * 2
-  const MIN_Y = 88
-
-  let page = doc.addPage([pageWidth, pageHeight])
-  let y = drawUnifiedDocumentHeader(page, ctx, {
-    kicker,
+const renderBulletSectionsPdf = async ({ title, kicker, subtitle, sections, footerTag, filename }) => {
+  const { buildGsolSectionsDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { paymentBlockFromSettings } = await import('./load-site-payment-for-email.mjs')
+  const bank = await loadSitePaymentForEmail(process.env)
+  return buildGsolSectionsDocumentPdf({
     title,
-    subtitle
+    kicker,
+    lead: subtitle,
+    sections: (sections || []).map((s) => ({
+      title: s.title,
+      body: s.body,
+      points: s.points || s.bullets
+    })),
+    payment: paymentBlockFromSettings(bank, {}),
+    showPayment: true,
+    footerNote: footerTag,
+    filename: filename || 'golfsol-document.pdf',
+    localAssets: true
   })
-  y -= 18
-
-  for (const section of sections) {
-    const need = estimateUnifiedBulletCardHeight(ctx, section, contentW)
-    if (y - need < MIN_Y) {
-      page = doc.addPage([pageWidth, pageHeight])
-      y = drawUnifiedDocumentHeader(page, ctx, {
-        kicker: `${kicker} · continued`,
-        title,
-        subtitle: ''
-      })
-      y -= 18
-    }
-    y = drawUnifiedBulletCard(page, y, ctx, section)
-  }
-
-  ;({ page, y } = appendUnifiedHowToPay(page, y, ctx, () => {
-    page = doc.addPage([pageWidth, pageHeight])
-    y = drawUnifiedDocumentHeader(page, ctx, { compact: true, title: 'How to pay' })
-    return { page, y }
-  }))
-
-  applyFooters(doc, ctx, [footerTag])
-  return doc.save()
 }
 
 export const createTermsAndConditionsPdf = () =>
@@ -722,51 +747,17 @@ const drawPackingSectionCard = (page, startY, ctx, section) => {
   return bottom - 14
 }
 
-export const createPackingChecklistPdf = async () => {
-  const doc = await PDFDocument.create()
-  const ctx = { ...(await loadUnifiedPdfFonts(doc)), ...(await embedUnifiedLogo(doc)) }
-  const { pageWidth, pageHeight, margin } = UNIFIED_PDF_LAYOUT
-  const contentW = pageWidth - margin * 2
-  const MIN_Y = 96
-
-  let page = doc.addPage([pageWidth, pageHeight])
-  let y = drawUnifiedDocumentHeader(page, ctx, {
-    kicker: 'PACKING CHECKLIST',
+export const createPackingChecklistPdf = async () =>
+  renderBulletSectionsPdf({
     title: 'Costa del Sol golf trip packing checklist',
-    subtitle: 'Tick each box before you leave Ireland — designed for golf groups with clubs and transfers.'
+    kicker: 'Packing checklist',
+    subtitle:
+      'Tick each box before you leave Ireland — designed for golf groups with clubs, transfer pickups and warm-weather rounds.',
+    sections: packingChecklistSections.map((s) => ({
+      title: s.title,
+      body: s.body,
+      points: s.points
+    })),
+    footerTag: `© ${new Date().getFullYear()} Golf Sol Ireland · Packing checklist · Tick boxes before departure.`,
+    filename: 'packing-checklist.pdf'
   })
-  y -= 14
-  y = drawUnifiedParagraphBlock(
-    page,
-    y,
-    ctx,
-    'Tick each box before you leave Ireland. This guide is designed for golf groups travelling with clubs, hand luggage, transfer pickups and warm-weather rounds.',
-    { size: 10.5, lineHeight: 14, color: pdfEmailTheme.muted }
-  )
-  y -= 18
-
-  for (const section of packingChecklistSections) {
-    const need = estimatePackingSectionHeight(ctx, section, contentW)
-    if (y - need < MIN_Y) {
-      page = doc.addPage([pageWidth, pageHeight])
-      y = drawUnifiedDocumentHeader(page, ctx, {
-        kicker: 'PACKING CHECKLIST · continued',
-        title: 'Packing checklist',
-        subtitle: ''
-      })
-      y -= 18
-    }
-    y = drawPackingSectionCard(page, y, ctx, section)
-  }
-
-  ;({ page, y } = appendUnifiedHowToPay(page, y, ctx, () => {
-    page = doc.addPage([pageWidth, pageHeight])
-    y = drawUnifiedDocumentHeader(page, ctx, { compact: true, title: 'How to pay' })
-    return { page, y }
-  }))
-
-  applyFooters(doc, ctx, [
-    `© ${new Date().getFullYear()} Golf Sol Ireland · Packing checklist · Tick boxes before departure.`
-  ])
-  return doc.save()
-}

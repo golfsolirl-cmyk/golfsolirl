@@ -6,10 +6,123 @@ import {
   buildLeanTransactionalEmailHtml,
   escapeHtml,
   lean,
+  leanEmailButtonHtml,
   leanFont,
   leanMonzoPaymentBlockHtml
 } from './lean-email-shell.mjs'
 import { GOLFSOL_BRAND_LOGO_HOSTED } from './brand-logo-assets.mjs'
+import { getGsolSiteUrl } from './site-url.mjs'
+
+/** Customer PDF kinds aligned with transactional emails (no Stripe copy in templates). */
+export const GSOL_PORTAL_DOCUMENT_KINDS = [
+  'invoice',
+  'deposit_receipt',
+  'payment_receipt',
+  'paid_in_full',
+  'quotation',
+  'proposal',
+  'booking_confirmation',
+  'refund_receipt',
+  'enquiry_acknowledgement',
+  'terms_summary',
+  'packing_checklist',
+  'traveller_contacts',
+  'itinerary',
+  'website_quote',
+  'transfer_vat_quote',
+  'transfer_form_snapshot',
+  'customer_letter'
+]
+
+/**
+ * @param {{ description: string, qty?: string, unit?: string, total?: string }[]} lineItems
+ */
+export const leanLineItemsTableHtml = (lineItems) => {
+  const items = Array.isArray(lineItems) ? lineItems.filter((r) => r && String(r.description ?? '').trim()) : []
+  if (!items.length) return ''
+  const head = `<tr style="background:${lean.forest};color:#fff;">
+    <th align="left" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Item</th>
+    <th align="right" style="padding:12px 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Qty</th>
+    <th align="right" style="padding:12px 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Unit</th>
+    <th align="right" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Total</th>
+  </tr>`
+  const body = items
+    .map(
+      (row, i) => `<tr style="background:${i % 2 ? lean.rowAlt : lean.card};">
+      <td style="padding:12px 14px;font-size:15px;line-height:22px;color:${lean.ink};font-family:${leanFont};white-space:pre-wrap;word-break:break-word;vertical-align:top;">${escapeHtml(row.description)}</td>
+      <td style="padding:12px 10px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.qty || '—')}</td>
+      <td style="padding:12px 10px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.unit || '—')}</td>
+      <td style="padding:12px 14px;font-size:14px;font-weight:700;color:${lean.forest};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.total || '—')}</td>
+    </tr>`
+    )
+    .join('')
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:collapse;border:1px solid ${lean.border};border-radius:14px;">${head}${body}</table>`
+}
+
+/**
+ * @param {{ title: string, body?: string, points?: string[] }[]} sections
+ */
+export const leanDocumentSectionsHtml = (sections) => {
+  const list = Array.isArray(sections) ? sections.filter((s) => s && String(s.title ?? '').trim()) : []
+  if (!list.length) return ''
+  return list
+    .map((section) => {
+      const pts = Array.isArray(section.points) ? section.points.filter((p) => String(p ?? '').trim()) : []
+      const pointsHtml = pts.length
+        ? `<ul style="margin:12px 0 0;padding:0 0 0 20px;color:${lean.body};font-size:15px;line-height:22px;font-family:${leanFont};">
+        ${pts.map((p) => `<li style="margin:0 0 8px;">${escapeHtml(p)}</li>`).join('')}
+      </ul>`
+        : ''
+      const body = String(section.body || '').trim()
+      const bodyHtml = body
+        ? `<p style="margin:8px 0 0;font-size:15px;line-height:22px;color:${lean.body};font-family:${leanFont};white-space:pre-wrap;word-break:break-word;">${escapeHtml(body)}</p>`
+        : ''
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:14px 0 0;border:1px solid ${lean.border};border-radius:14px;overflow:hidden;">
+      <tr><td style="padding:18px 20px;background:${lean.rowAlt};">
+        <p style="margin:0;font-size:14px;font-weight:800;color:${lean.forest};font-family:${leanFont};">${escapeHtml(section.title)}</p>
+        ${bodyHtml}${pointsHtml}
+      </td></tr>
+    </table>`
+    })
+    .join('')
+}
+
+/**
+ * Bullet / section PDFs (terms, contacts, packing) — same lean email shell as portal docs.
+ * @param {{
+ *   title: string
+ *   kicker?: string
+ *   lead?: string
+ *   sections?: { title: string, body?: string, points?: string[] }[]
+ *   payment?: Parameters<typeof leanMonzoPaymentBlockHtml>[0] | null
+ *   showPayment?: boolean
+ *   footerNote?: string
+ *   includePastCustomersGallery?: boolean
+ *   heroImageUrl?: string
+ * }} opts
+ */
+export const buildGsolSectionsDocumentHtml = (opts) => {
+  const site = getGsolSiteUrl().replace(/\/+$/, '')
+  const sectionsHtml = leanDocumentSectionsHtml(opts.sections)
+  const paymentHtml = opts.showPayment !== false && opts.payment ? leanMonzoPaymentBlockHtml(opts.payment) : ''
+  const footerExtra = String(opts.footerNote || '').trim()
+  return buildLeanTransactionalEmailHtml({
+    documentTitle: `${opts.title} · Golf Sol Ireland`,
+    preheader: String(opts.lead || opts.title).slice(0, 120),
+    kicker: opts.kicker || 'Document',
+    title: opts.title,
+    lead: opts.lead,
+    bodyHtml: `${sectionsHtml}${paymentHtml ? `<div style="margin-top:20px;">${paymentHtml}</div>` : ''}`,
+    includePastCustomersGallery: opts.includePastCustomersGallery === true,
+    logoUrl: GOLFSOL_BRAND_LOGO_HOSTED,
+    heroImageUrl: opts.heroImageUrl || '',
+    footerHtml: `${companyFooterHtml()}${
+      footerExtra
+        ? `<br/><span style="font-size:12px;color:${lean.muted};">${escapeHtml(footerExtra)}</span>`
+        : ''
+    }<br/><a href="${escapeHtml(site)}" style="color:${lean.muted};font-size:12px;">${escapeHtml(site.replace(/^https?:\/\//, ''))}</a>`
+  })
+}
 
 export const GSOL_PORTAL_DOCUMENT_PRINT_CSS = `
 @media print {
@@ -112,21 +225,36 @@ export const buildGsolPortalDocumentBodyHtml = (model, opts = {}) => {
 </table>`
   }
 
-  const bodyHtml = `${amountHtml}${notesHtml ? `<div style="margin-top:20px;">${notesHtml}</div>` : ''}${qrHtml}`
+  const lineItemsHtml = leanLineItemsTableHtml(model.lineItems)
+  const sectionsHtml = leanDocumentSectionsHtml(model.sections)
+  const cta = model.cta && model.cta.href ? model.cta : null
+  const ctaHtml = cta ? leanEmailButtonHtml({ href: cta.href, label: cta.label || 'Open your trip desk' }) : ''
+
+  const bodyHtml = `${amountHtml}${lineItemsHtml}${sectionsHtml}${
+    notesHtml ? `<div style="margin-top:20px;">${notesHtml}</div>` : ''
+  }${qrHtml}${ctaHtml ? `<div style="margin-top:20px;">${ctaHtml}</div>` : ''}`
   const paymentHtml =
     model.showPayment && model.payment ? leanMonzoPaymentBlockHtml(model.payment) : ''
 
+  const refLine = String(model.reference || '').trim()
+  const footerRef = refLine
+    ? `<br/><span style="font-size:12px;color:${lean.muted};">Document reference ${escapeHtml(refLine)}</span>`
+    : ''
+
   return buildLeanTransactionalEmailHtml({
     documentTitle: `${model.title} · Golf Sol Ireland`,
-    preheader: `${model.kicker} ${model.reference}`.trim(),
+    preheader: `${model.kicker} ${refLine}`.trim(),
     kicker: model.kicker,
     title: model.title,
     lead: model.lead || model.subtitle,
     rows,
     bodyHtml: `${bodyHtml}${paymentHtml ? `<div style="margin-top:20px;">${paymentHtml}</div>` : ''}`,
+    cta: !ctaHtml && model.cta?.href ? model.cta : null,
     includePastCustomersGallery: false,
     logoUrl: GOLFSOL_BRAND_LOGO_HOSTED,
-    footerHtml: `${companyFooterHtml()}<br/><span style="font-size:12px;color:${lean.muted};">Document reference ${escapeHtml(model.reference)}</span>`
+    heroImageUrl: String(model.heroImageUrl || '').trim(),
+    heroImageAlt: String(model.heroImageAlt || 'Golf Sol Ireland').trim(),
+    footerHtml: `${companyFooterHtml()}${footerRef}`
   })
 }
 

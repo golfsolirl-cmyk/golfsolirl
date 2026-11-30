@@ -6,8 +6,9 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildGsolPortalDocumentPdf } from '../server/gsol-portal-document-pdf.mjs'
+import { closeGsolPdfBrowser } from '../server/gsol-email-html-to-pdf.mjs'
 
-const outDir = '/opt/cursor/artifacts/portal-document-pdf-fixtures'
+const outDir = '/opt/cursor/artifacts/pdf-fixtures'
 
 const longParagraph = (label) =>
   `${label}: ${'Private Málaga Airport transfer with golf bags, hotel-to-course legs, and flexible pickup windows. '.repeat(
@@ -73,4 +74,5 @@ for (const fx of fixtures) {
   console.log('Wrote', dest)
 }
 
-console.log('Done — open PDFs in', outDir)
+await closeGsolPdfBrowser()
+console.log('Done — open PDFs in', outDir, '(also run generate-email-style-pdf-fixtures.mjs for full set + PNGs)')
