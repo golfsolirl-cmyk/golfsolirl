@@ -58,7 +58,10 @@ const RESPONSIVE_HERO_BASES = new Set<string>([
   '/images/courses/sotogrande-golf-corridor',
   '/images/transfers/malaga-airport-golf-transfers',
   '/images/transfers/golf-group-transfers',
-  '/images/transfers/golf-group-transfers-costa-del-sol'
+  '/images/transfers/golf-group-transfers-costa-del-sol',
+  '/images/customer-trips/van-to-buggy',
+  '/images/customer-trips/sunset-bag-drop',
+  '/images/customer-trips/van-at-la-reserva'
 ])
 
 /** Prefer `-desktop` / `-tablet` / `-mobile` siblings when they exist; else reuse the base asset. */
@@ -114,10 +117,10 @@ export const NAMED_HERO_IMAGE_SETS = {
     alt: 'Private transfer along the Costa del Sol — golf bags, resort runs, and Málaga airport legs.'
   },
   malagaTransfer: {
-    desktop: '/images/hero-malaga-transfer-desktop.webp',
-    tablet: '/images/hero-malaga-transfer-desktop.webp',
-    mobile: '/images/hero-malaga-transfer-mobile.webp',
-    alt: 'Málaga airport meet-and-greet and executive transfer to your Costa del Sol golf base.'
+    desktop: '/images/customer-trips/van-to-buggy-desktop.webp',
+    tablet: '/images/customer-trips/van-to-buggy-tablet.webp',
+    mobile: '/images/customer-trips/van-to-buggy-mobile.webp',
+    alt: 'Irish golf group unloading bags from the Golf Sol Ireland transfer van onto a clubhouse buggy on the Costa del Sol.'
   },
   resortHotel: {
     desktop: '/images/customer-trips/hotel-terrace.jpg',

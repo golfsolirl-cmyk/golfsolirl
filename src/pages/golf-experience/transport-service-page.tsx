@@ -49,7 +49,7 @@ export function TransportServicePage() {
         <LeanPublicHero
           ariaLabel={transportHeroCopy.title}
           images={NAMED_HERO_IMAGE_SETS.malagaTransfer}
-          imageObjectPosition="center 55%"
+          imageObjectPosition="48% 42%"
           kicker="Airport transfers · Málaga AGP"
           lead={transportHeroLead(firstName, transportHeroCopy.subtitle)}
           primaryCta={{ label: 'Request a transfer', href: '#transport-enquire' }}
