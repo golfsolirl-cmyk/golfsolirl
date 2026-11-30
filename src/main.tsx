@@ -60,6 +60,9 @@ const AuthCallbackPage = lazy(() =>
 const ClientDashboardPage = lazy(() =>
   import('./pages/client-dashboard-page').then((m) => ({ default: m.ClientDashboardPage }))
 )
+const AdminDashboardDevFixturePage = lazy(() =>
+  import('./dev/admin-dashboard-dev-fixture').then((m) => ({ default: m.AdminDashboardDevFixturePage }))
+)
 const ClientQuotePreviewPage = lazy(() =>
   import('./pages/client-quote-preview-page').then((m) => ({ default: m.ClientQuotePreviewPage }))
 )
@@ -335,6 +338,11 @@ function resolvePage(): PageComponent {
   // DEV-only signed-in client desk fixture for local screenshots / visual QA.
   if (import.meta.env.DEV && normalizedPath === '/dev/client-dashboard-fixture') {
     return ClientDashboardPage
+  }
+
+  // DEV-only admin chrome fixture for layout comparison screenshots.
+  if (import.meta.env.DEV && normalizedPath === '/dev/admin-dashboard-fixture') {
+    return AdminDashboardDevFixturePage
   }
 
   if (normalizedPath === '/dashboard/admin') {

@@ -20,7 +20,10 @@ export function IdleSessionLogout() {
     if (path === '/auth/callback' || path === '/logged-out') {
       return
     }
-    if (import.meta.env.DEV && path === '/dev/client-dashboard-fixture') {
+    if (
+      import.meta.env.DEV &&
+      (path === '/dev/client-dashboard-fixture' || path === '/dev/admin-dashboard-fixture')
+    ) {
       return
     }
 

@@ -1,8 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
-import { PageIdentityBar } from '../components/page-identity-bar'
-import { GeFooter } from '../pages/golf-experience/sections/ge-footer'
-import { GeNavbar } from '../pages/golf-experience/sections/ge-navbar'
+import { useEffect } from 'react'
 import { isAllowedAdminLoginEmail } from '../lib/admin-login-email'
 import { AUTH_NEXT_STORAGE_KEY, isSafeInternalPath } from '../lib/internal-redirect'
 import { fetchPortalDashboardBootstrap } from '../lib/portal-dashboard-bootstrap'
@@ -60,9 +57,12 @@ const syncPortalProfileAfterLogin = async (session: Session) => {
   }
 }
 
+/**
+ * Completes magic-link / OAuth exchange then redirects.
+ * Intentionally renders nothing — no interstitial “Signing you in” card.
+ * Cache-Control for this path stays in vercel.json; deploy-id busting is unchanged in main.tsx.
+ */
 export function AuthCallbackPage() {
-  const [message, setMessage] = useState('Completing sign-in…')
-
   useEffect(() => {
     const supabase = getSupabaseBrowserClient()
 
@@ -171,7 +171,6 @@ export function AuthCallbackPage() {
         }
       }
 
-      setMessage('Still checking…')
       await new Promise((r) => setTimeout(r, 500))
       if (cancelled) {
         return
@@ -192,21 +191,13 @@ export function AuthCallbackPage() {
     }
   }, [])
 
+  // Invisible redirect step — blank white page, no loading card or identity bar.
   return (
-    <div className="ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark">
-      <GeNavbar />
-      <PageIdentityBar
-        compact
-        label="Signing you in"
-        eyebrow="Account access"
-        description="We are completing your secure login and sending you to the right page."
-        offsetHeader
-        tone="ge"
-      />
-      <div className="flex flex-1 flex-col items-center justify-center px-5 py-16 text-center sm:px-8">
-        <p className="max-w-md font-ge text-base font-medium leading-8 text-ge-gray600 sm:text-lg">{message}</p>
-      </div>
-      <GeFooter />
-    </div>
+    <div
+      aria-busy="true"
+      aria-live="polite"
+      className="min-h-screen bg-white"
+      data-auth-callback="silent"
+    />
   )
 }

@@ -49,8 +49,12 @@ const SECTION_GUIDES: Record<ClientPortalSectionId, SectionGuide> = {
   }
 }
 
-/** Calm section intro — same pattern as AdminOperationsHubHero (no busy cards). */
-export function ClientPortalSectionGuide(props: { readonly activeSection: ClientPortalSectionId }) {
+/** Same pattern as AdminOperationsHubHero — kicker, summary, three calm steps. */
+export function ClientPortalSectionGuide(props: {
+  readonly activeSection: ClientPortalSectionId
+  readonly clientFirstName?: string
+}) {
+  const name = props.clientFirstName?.trim() ?? ''
   const guide = SECTION_GUIDES[props.activeSection]
   const navItem = CLIENT_SIDEBAR_ITEMS.find((item) => item.id === props.activeSection)
   const Icon = navItem?.icon
@@ -68,13 +72,8 @@ export function ClientPortalSectionGuide(props: { readonly activeSection: Client
         ) : null}
         <div className="min-w-0">
           <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">{guide.kicker}</p>
-          <h2
-            className="mt-1 font-display text-xl font-semibold tracking-tight text-forest-950 sm:text-2xl"
-            id={`client-section-heading-${props.activeSection}`}
-          >
-            {navItem?.label ?? guide.kicker}
-          </h2>
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-forest-800">{guide.summary}</p>
+          {name ? <p className="mt-1 text-sm font-medium text-forest-600">Signed in as {name}</p> : null}
         </div>
       </div>
       <ol className="mt-4 grid gap-3 lg:grid-cols-3">

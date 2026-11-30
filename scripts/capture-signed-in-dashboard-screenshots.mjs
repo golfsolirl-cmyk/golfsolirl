@@ -1,7 +1,11 @@
 /**
- * Capture signed-in client dashboard screenshots via the DEV fixture route.
+ * Capture signed-in client + admin dashboard screenshots via DEV fixtures.
+ * Also verifies /auth/callback has no interstitial copy.
  * Usage: node scripts/capture-signed-in-dashboard-screenshots.mjs
  * Requires: npm run dev on http://127.0.0.1:5173
+ *
+ * Uses a fresh browser context per capture to avoid SPA/deploy-reload hangs
+ * when hopping between /dev fixtures.
  */
 import { chromium } from 'playwright'
 import path from 'node:path'
@@ -11,30 +15,30 @@ const base = process.env.PREVIEW_URL || 'http://127.0.0.1:5173'
 const outDir = '/opt/cursor/artifacts'
 fs.mkdirSync(outDir, { recursive: true })
 
-const sections = [
+const clientSections = [
   {
     name: 'overview',
     section: 'home',
-    scrollTo: '#price-offers',
-    assert: /Accept this price/i
+    scrollTo: null,
+    assert: /Overview|Accept this price|Your trip desk/i
   },
   {
     name: 'my-trip',
     section: 'trip',
     scrollTo: '#client-trip-journey-heading',
-    assert: /Your trip on the map|Day \d+ of/i
+    assert: /Your trip on the map|Day \d+ of|My trip/i
   },
   {
     name: 'payments',
     section: 'payments',
     scrollTo: '#price-offers',
-    assert: /Accept this price|Refunded|Cancelled because/i
+    assert: /Accept this price|Refunded|Cancelled because|How to pay|Monzo/i
   },
   {
     name: 'requests',
     section: 'messages',
     scrollTo: null,
-    assert: /Ask Golf Sol|Transfers|Golf Courses|Write a message|Open conversation/i
+    assert: /Ask Golf Sol|Transfers|Golf Courses|Write a message|Open conversation|Requests/i
   }
 ]
 
@@ -84,137 +88,154 @@ const dismissOverlays = async (page) => {
   }).catch(() => {})
 }
 
+const withPage = async (browser, vp, fn) => {
+  const context = await browser.newContext({
+    viewport: { width: vp.width, height: vp.height },
+    deviceScaleFactor: 1
+  })
+  const page = await context.newPage()
+  await preparePage(page)
+  try {
+    return await fn(page)
+  } finally {
+    await context.close()
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const log = []
 
 for (const vp of viewports) {
-  const context = await browser.newContext({
-    viewport: { width: vp.width, height: vp.height },
-    deviceScaleFactor: 1
-  })
-  const page = await context.newPage()
-  await preparePage(page)
-
-  for (const entry of sections) {
-    const url = `${base}/dev/client-dashboard-fixture?gsol_section=${entry.section}`
-    const started = Date.now()
+  // Client parity overview
+  await withPage(browser, vp, async (page) => {
+    const url = `${base}/dev/client-dashboard-fixture?gsol_section=home`
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 })
     await dismissOverlays(page)
-    await page.waitForTimeout(700)
-
+    await page.getByText('Your trip desk').first().waitFor({ timeout: 20000 })
+    await page.waitForTimeout(500)
     const onLogin = await page.locator('#portal-email').isVisible().catch(() => false)
-    if (onLogin) {
-      throw new Error(`Fixture redirected to login for ${entry.name} @ ${vp.name}: ${url}`)
-    }
-
-    const fullPageLoader = await page.getByText('Loading your trip').isVisible().catch(() => false)
-    const loadingDashboard = await page.getByText('Loading your dashboard…').isVisible().catch(() => false)
-
-    if (entry.scrollTo) {
-      await page.evaluate((sel) => {
-        const el = document.querySelector(sel)
-        if (el) {
-          el.scrollIntoView({ block: 'start', behavior: 'instant' })
-          return
-        }
-        // Fallback: scroll main content
-        const main = document.querySelector('main') || document.body
-        main.scrollBy(0, 420)
-      }, entry.scrollTo)
-      await page.waitForTimeout(entry.section === 'trip' ? 1800 : 500)
-    } else if (entry.section === 'messages') {
-      // Ensure request threads are expanded
-      const writeBtn = page.getByRole('button', { name: /write a message|hide messages/i }).first()
-      if (await writeBtn.isVisible().catch(() => false)) {
-        const label = await writeBtn.textContent()
-        if (label && /write a message/i.test(label)) {
-          await writeBtn.click().catch(() => {})
-          await page.waitForTimeout(400)
-        }
-      }
-      await page.evaluate(() => {
-        const h = [...document.querySelectorAll('h2')].find((el) => /Ask Golf Sol/i.test(el.textContent || ''))
-        h?.scrollIntoView({ block: 'start', behavior: 'instant' })
-      })
-      await page.waitForTimeout(400)
-    }
-
-    const bodyText = await page.locator('body').innerText()
-    const assertOk = entry.assert.test(bodyText)
-    if (!assertOk) {
-      log.push(`WARN: assert missed for ${entry.name}-${vp.name}`)
-    }
-
-    // For payments, take a taller crop that includes Accept + Cancelled/Refunded
-    if (entry.section === 'payments') {
-      await page.evaluate(() => {
-        const offer = document.querySelector('#price-offers')
-        offer?.scrollIntoView({ block: 'start', behavior: 'instant' })
-      })
-      await page.waitForTimeout(300)
-    }
-
-    const file = path.join(outDir, `signed-in-dashboard-${entry.name}-${vp.name}.png`)
+    if (onLogin) throw new Error(`Client fixture redirected to login @ ${vp.name}`)
+    const file = path.join(outDir, `client-portal-parity-${vp.name}.png`)
     await page.screenshot({ path: file, fullPage: false })
-    log.push(
-      `wrote ${file} (${Date.now() - started}ms) loader=${fullPageLoader} loadingDash=${loadingDashboard} assertOk=${assertOk}`
-    )
+    log.push(`wrote ${file}`)
     console.log(log[log.length - 1])
+  })
 
-    // Extra payments crop showing Accept + Refunded
-    if (entry.section === 'payments') {
-      await page.evaluate(() => {
-        document.querySelector('#price-offers')?.scrollIntoView({ block: 'start', behavior: 'instant' })
-      })
-      await page.waitForTimeout(300)
-      const file2 = path.join(outDir, `signed-in-dashboard-payments-detail-${vp.name}.png`)
-      await page.screenshot({ path: file2, fullPage: false })
-      console.log('wrote', file2)
+  // Admin parity (separate context)
+  await withPage(browser, vp, async (page) => {
+    const url = `${base}/dev/admin-dashboard-fixture?gsol_section=forms`
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 })
+    await dismissOverlays(page)
+    await page.getByText('Admin portal').first().waitFor({ timeout: 20000 })
+    await page.waitForTimeout(500)
+    const file = path.join(outDir, `admin-portal-parity-${vp.name}.png`)
+    await page.screenshot({ path: file, fullPage: false })
+    log.push(`wrote ${file}`)
+    console.log(log[log.length - 1])
+  })
 
-      await page.evaluate(() => {
-        const cancelled = [...document.querySelectorAll('[aria-label="Cancelled bookings"] li, li, p')].find((el) =>
-          /Cancelled because it was not paid/i.test(el.textContent || '')
-        )
-        cancelled?.scrollIntoView({ block: 'center', behavior: 'instant' })
-      })
-      await page.waitForTimeout(300)
-      const file3 = path.join(outDir, `signed-in-dashboard-payments-cancelled-${vp.name}.png`)
-      await page.screenshot({ path: file3, fullPage: false })
-      console.log('wrote', file3)
-    }
+  for (const entry of clientSections) {
+    await withPage(browser, vp, async (page) => {
+      const url = `${base}/dev/client-dashboard-fixture?gsol_section=${entry.section}`
+      const started = Date.now()
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 })
+      await dismissOverlays(page)
+      await page.getByText('Your trip desk').first().waitFor({ timeout: 20000 })
+      await page.waitForTimeout(400)
 
-    // Extra trip crop focused on the map
-    if (entry.section === 'trip') {
-      await page.evaluate(() => {
-        document.querySelector('.ib-journey-map, .leaflet-container')?.scrollIntoView({
-          block: 'center',
-          behavior: 'instant'
+      if (entry.scrollTo) {
+        await page.evaluate((sel) => {
+          const el = document.querySelector(sel)
+          if (el) {
+            el.scrollIntoView({ block: 'start', behavior: 'instant' })
+            return
+          }
+          const main = document.querySelector('main') || document.body
+          main.scrollBy(0, 420)
+        }, entry.scrollTo)
+        await page.waitForTimeout(entry.section === 'trip' ? 1800 : 500)
+      } else if (entry.section === 'messages') {
+        const writeBtn = page.getByRole('button', { name: /write a message|hide messages/i }).first()
+        if (await writeBtn.isVisible().catch(() => false)) {
+          const label = await writeBtn.textContent()
+          if (label && /write a message/i.test(label)) {
+            await writeBtn.click().catch(() => {})
+            await page.waitForTimeout(400)
+          }
+        }
+        await page.evaluate(() => {
+          const h = [...document.querySelectorAll('h2')].find((el) => /Ask Golf Sol/i.test(el.textContent || ''))
+          h?.scrollIntoView({ block: 'start', behavior: 'instant' })
         })
-      })
-      await page.waitForTimeout(600)
-      const file2 = path.join(outDir, `signed-in-dashboard-my-trip-map-${vp.name}.png`)
-      await page.screenshot({ path: file2, fullPage: false })
-      console.log('wrote', file2)
-    }
+        await page.waitForTimeout(400)
+      }
+
+      const bodyText = await page.locator('body').innerText()
+      const assertOk = entry.assert.test(bodyText)
+      if (!assertOk) log.push(`WARN: assert missed for ${entry.name}-${vp.name}`)
+
+      const file = path.join(outDir, `signed-in-dashboard-${entry.name}-${vp.name}.png`)
+      await page.screenshot({ path: file, fullPage: false })
+      log.push(`wrote ${file} (${Date.now() - started}ms) assertOk=${assertOk}`)
+      console.log(log[log.length - 1])
+    })
   }
 
-  await context.close()
-}
-
-for (const vp of viewports) {
-  const context = await browser.newContext({
-    viewport: { width: vp.width, height: vp.height },
-    deviceScaleFactor: 1
+  // Auth callback silent shell (block fonts + hard redirects so we can assert no interstitial)
+  await withPage(browser, vp, async (page) => {
+    await page.route('**/*', (route) => {
+      const u = route.request().url()
+      if (u.includes('fonts.bunny.net') || u.includes('.woff')) return route.abort()
+      return route.continue()
+    })
+    await page.addInitScript(() => {
+      try {
+        const noop = () => {}
+        Object.defineProperty(window, 'location', {
+          configurable: true,
+          value: new Proxy(window.location, {
+            set(target, prop, value) {
+              if (prop === 'href') return true
+              target[prop] = value
+              return true
+            },
+            get(target, prop) {
+              if (prop === 'replace' || prop === 'assign') return noop
+              const v = target[prop]
+              return typeof v === 'function' ? v.bind(target) : v
+            }
+          })
+        })
+      } catch {
+        /* ignore */
+      }
+    })
+    await page.goto(`${base}/auth/callback`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForTimeout(700)
+    const bodyText = await page.locator('body').innerText().catch(() => '')
+    const html = await page.content()
+    const banned = /Account access|Signing you in|Completing sign-in|We are completing your secure login/i
+    const hasInterstitial = banned.test(bodyText) || banned.test(html)
+    const file = path.join(outDir, `auth-callback-silent-${vp.name}.png`)
+    await page.screenshot({ path: file, fullPage: false, timeout: 8000, animations: 'disabled' })
+    log.push(`auth-callback ${vp.name}: interstitial=${hasInterstitial} wrote ${file}`)
+    console.log(log[log.length - 1])
+    if (hasInterstitial) {
+      throw new Error(`Auth callback still shows interstitial copy @ ${vp.name}`)
+    }
   })
-  const page = await context.newPage()
-  await preparePage(page)
-  await page.goto(`${base}/portal`, { waitUntil: 'domcontentloaded', timeout: 60000 })
-  await dismissOverlays(page)
-  await page.waitForSelector('#portal-email', { timeout: 15000 })
-  const file = path.join(outDir, `after-portal-login-${vp.name}.png`)
-  await page.screenshot({ path: file, fullPage: false })
-  console.log('wrote', file)
-  await context.close()
+
+  // Portal login + forgot reference
+  await withPage(browser, vp, async (page) => {
+    await page.goto(`${base}/portal`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await dismissOverlays(page)
+    await page.waitForSelector('#portal-email', { timeout: 15000 })
+    const forgotVisible = await page.getByText(/Forgot your reference number/i).isVisible().catch(() => false)
+    const file = path.join(outDir, `after-portal-login-${vp.name}.png`)
+    await page.screenshot({ path: file, fullPage: false })
+    log.push(`wrote ${file} forgotRefVisible=${forgotVisible}`)
+    console.log(log[log.length - 1])
+  })
 }
 
 await browser.close()

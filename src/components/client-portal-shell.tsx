@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react'
+import { Bell, Menu } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { ClientSidebar, CLIENT_SIDEBAR_ITEMS, type ClientPortalSectionId } from './client-sidebar'
 import { IrelandPaymentsTrust } from './ireland-payments-trust'
@@ -59,6 +59,23 @@ export function ClientPortalShell({
               <p className="mt-0.5 hidden truncate text-sm text-forest-700 sm:block">{activeItem.description}</p>
             ) : null}
           </div>
+          <button
+            aria-label={unreadMessages ? 'New reply in Requests' : 'Open Requests'}
+            className={cx(
+              'relative inline-flex h-11 w-11 items-center justify-center rounded-xl border shadow-sm transition',
+              unreadMessages
+                ? 'border-brand-300 bg-brand-50 text-brand-800'
+                : 'border-forest-200 bg-white text-forest-600'
+            )}
+            onClick={() => onSectionChange('messages')}
+            title="Requests"
+            type="button"
+          >
+            <Bell aria-hidden className="h-5 w-5" />
+            {unreadMessages ? (
+              <span className="absolute -right-1 -top-1 inline-flex h-2.5 w-2.5 rounded-full bg-brand-600 ring-2 ring-white" />
+            ) : null}
+          </button>
         </div>
 
         <div className="mb-5 flex flex-wrap gap-2" aria-label="Jump to a section">
