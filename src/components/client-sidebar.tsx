@@ -1,4 +1,5 @@
 import {
+  Car,
   CreditCard,
   FileText,
   Home,
@@ -14,6 +15,7 @@ import { cx } from '../lib/utils'
 export type ClientPortalSectionId =
   | 'home'
   | 'trip'
+  | 'transfers'
   | 'payments'
   | 'messages'
   | 'contact'
@@ -21,8 +23,8 @@ export type ClientPortalSectionId =
   | 'pass'
   | 'perks'
 
-/** Primary nav destinations (max five). */
-export type ClientPortalNavId = 'home' | 'trip' | 'payments' | 'messages' | 'documents'
+/** Primary nav destinations (Home · Plan · Transfers · Pay · Inbox · Docs). */
+export type ClientPortalNavId = 'home' | 'trip' | 'transfers' | 'payments' | 'messages' | 'documents'
 
 export type ClientSidebarItem = {
   readonly id: ClientPortalNavId
@@ -30,11 +32,18 @@ export type ClientSidebarItem = {
   readonly icon: LucideIcon
 }
 
-/** Map folded sections onto the five primary nav items. */
+/** Map folded sections onto the primary nav items. */
 export function clientNavIdForSection(section: ClientPortalSectionId): ClientPortalNavId {
   if (section === 'contact') return 'messages'
   if (section === 'pass' || section === 'perks') return 'trip'
-  if (section === 'home' || section === 'trip' || section === 'payments' || section === 'messages' || section === 'documents') {
+  if (
+    section === 'home' ||
+    section === 'trip' ||
+    section === 'transfers' ||
+    section === 'payments' ||
+    section === 'messages' ||
+    section === 'documents'
+  ) {
     return section
   }
   return 'home'
@@ -43,6 +52,7 @@ export function clientNavIdForSection(section: ClientPortalSectionId): ClientPor
 export const CLIENT_SIDEBAR_ITEMS: readonly ClientSidebarItem[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'trip', label: 'Planner', icon: MapPin },
+  { id: 'transfers', label: 'Transfers', icon: Car },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'messages', label: 'Messages', icon: MessageCircle },
   { id: 'documents', label: 'Documents', icon: FileText }
@@ -51,7 +61,8 @@ export const CLIENT_SIDEBAR_ITEMS: readonly ClientSidebarItem[] = [
 /** @deprecated Prefer CLIENT_SIDEBAR_ITEMS — kept for any legacy description lookups. */
 export const CLIENT_SIDEBAR_DESCRIPTIONS: Record<ClientPortalNavId, string> = {
   home: 'What needs your attention next',
-  trip: 'Day-by-day plan and transfer map',
+  trip: 'Day-by-day plan',
+  transfers: 'Route maps and pickup details',
   payments: 'Accept prices and pay',
   messages: 'Requests and contact',
   documents: 'Quotes and letters'

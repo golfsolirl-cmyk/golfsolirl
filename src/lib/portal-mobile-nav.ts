@@ -3,10 +3,11 @@ import type { ClientPortalNavId, ClientPortalSectionId } from '../components/cli
 import type { AdminPortalSectionId } from '../components/admin-sidebar'
 import type { PortalBottomNavItem } from '../components/portal-bottom-nav'
 
-/** Same five destinations as the desktop sidebar — ultra-short labels so five tabs fit. */
+/** Same destinations as the desktop sidebar — short labels so six tabs fit at 360px. */
 export const CLIENT_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<ClientPortalNavId>[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'trip', label: 'Plan', icon: MapPin },
+  { id: 'transfers', label: 'Transfers', icon: Car },
   { id: 'payments', label: 'Pay', icon: CreditCard },
   { id: 'messages', label: 'Inbox', icon: MessageCircle },
   { id: 'documents', label: 'Docs', icon: FileText }

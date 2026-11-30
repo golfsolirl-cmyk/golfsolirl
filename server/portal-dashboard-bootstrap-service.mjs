@@ -128,7 +128,7 @@ export const handlePortalDashboardBootstrap = async (env = process.env, meta = {
   }
 
   const transferSelect =
-    'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt'
+    'id, pickup_label, dropoff_label, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, status, scheduled_at, client_timing_note, inbound_flight_number, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt, driver_pass_token'
 
   let tbRes = await admin
     .from('transfer_bookings')
@@ -137,25 +137,33 @@ export const handlePortalDashboardBootstrap = async (env = process.env, meta = {
     .order('created_at', { ascending: false })
     .limit(80)
 
-  if (tbRes.error && /amount_received_eur|cancel_reason|payment_attempt/i.test(tbRes.error.message ?? '')) {
+  if (
+    tbRes.error &&
+    /amount_received_eur|cancel_reason|payment_attempt|driver_pass_token|inbound_flight|pickup_lat|client_timing/i.test(
+      tbRes.error.message ?? ''
+    )
+  ) {
     tbRes = await admin
       .from('transfer_bookings')
       .select(
-        'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at'
+        'id, pickup_label, dropoff_label, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at'
       )
       .or(orTransfer.join(','))
       .order('created_at', { ascending: false })
       .limit(80)
   }
 
-  const transferBookings = []
+  const transferBookingsRaw = []
   if (!tbRes.error && tbRes.data) {
     const dedup = new Map()
     for (const row of tbRes.data) {
       dedup.set(row.id, row)
     }
-    transferBookings.push(...dedup.values())
+    transferBookingsRaw.push(...dedup.values())
   }
+
+  const { attachClientDriverContacts } = await import('./portal-transfer-driver-contact.mjs')
+  const transferBookings = await attachClientDriverContacts(admin, transferBookingsRaw)
 
   const kinds = new Set((docRes.data ?? []).map((r) => r.document_kind))
   const documentAccess = { terms: kinds.has('terms'), welcome: kinds.has('welcome') }

@@ -28,11 +28,12 @@ export function PortalBottomNav<T extends string>({
     >
       <ul
         className={cx(
-          'mx-auto grid max-w-lg list-none gap-0 p-0',
+          'mx-auto grid max-w-2xl list-none gap-0 p-0',
           items.length === 2 && 'grid-cols-2',
           items.length === 3 && 'grid-cols-3',
           items.length === 4 && 'grid-cols-4',
-          items.length >= 5 && 'grid-cols-5'
+          items.length === 5 && 'grid-cols-5',
+          items.length >= 6 && 'grid-cols-6'
         )}
       >
         {items.map((item) => {
@@ -43,7 +44,7 @@ export function PortalBottomNav<T extends string>({
               <button
                 aria-current={active ? 'page' : undefined}
                 className={cx(
-                  'relative flex w-full flex-col items-center gap-1 px-1 py-2.5 text-center transition duration-200',
+                  'relative flex w-full flex-col items-center gap-0.5 px-0.5 py-2 text-center transition duration-200 sm:gap-1 sm:px-1 sm:py-2.5',
                   active
                     ? 'bg-fairway-50 text-brand-800'
                     : 'text-forest-800 hover:text-forest-950'
@@ -52,17 +53,17 @@ export function PortalBottomNav<T extends string>({
                 type="button"
               >
                 {active ? (
-                  <span aria-hidden className="absolute left-1/2 top-0 h-1 w-10 -translate-x-1/2 rounded-full bg-brand-600" />
+                  <span aria-hidden className="absolute left-1/2 top-0 h-1 w-8 -translate-x-1/2 rounded-full bg-brand-600 sm:w-10" />
                 ) : null}
                 <span className="relative inline-flex">
-                  <Icon aria-hidden className={cx('h-6 w-6', active && 'text-brand-700')} strokeWidth={active ? 2.4 : 2} />
+                  <Icon aria-hidden className={cx('h-5 w-5 sm:h-6 sm:w-6', active && 'text-brand-700')} strokeWidth={active ? 2.4 : 2} />
                   {item.badge ? (
                     <span className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-brand-500 ring-2 ring-white" />
                   ) : null}
                 </span>
                 <span
                   className={cx(
-                    'max-w-full px-0.5 text-[0.7rem] font-bold leading-tight tracking-tight sm:text-[0.8125rem]',
+                    'portal-bottom-nav__label max-w-full px-0.5 font-bold leading-tight tracking-tight whitespace-nowrap',
                     active && 'text-brand-900'
                   )}
                 >

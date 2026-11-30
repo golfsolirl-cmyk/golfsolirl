@@ -20,7 +20,7 @@ type ClientPortalShellProps = {
 }
 
 /**
- * Client desk shell — five-item sidebar (desktop) + matching bottom tabs (mobile).
+ * Client desk shell — sidebar (desktop) + matching bottom tabs (mobile).
  */
 export function ClientPortalShell({
   activeSection,

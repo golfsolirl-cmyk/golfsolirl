@@ -2,7 +2,8 @@ import { clientNavIdForSection, type ClientPortalSectionId } from './client-side
 
 const SECTION_BLURBS: Record<string, string> = {
   home: 'What needs your attention next.',
-  trip: 'Your day-by-day plan and transfer map.',
+  trip: 'Your day-by-day plan.',
+  transfers: 'Route maps, pickup times, and your driver once paid.',
   payments: 'Accept a price, then pay by Monzo bank transfer.',
   messages: 'Ask us anything — transfers, golf, hotels — or reach the desk.',
   documents: 'Quotes and letters from Golf Sol.'
