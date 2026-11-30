@@ -39,6 +39,7 @@ import { handleTransferRefund } from './server/transfer-refund-service.mjs'
 import { handleTransferStripeCheckout } from './server/transfer-checkout-service.mjs'
 import { handleTransferCheckoutSync } from './server/transfer-checkout-sync-service.mjs'
 import { handlePortalInvoiceSend } from './server/portal-invoice-send-service.mjs'
+import { handlePortalDocumentView } from './server/portal-document-view-service.mjs'
 import {
   handleEnquiryContactVerifyCheck,
   handleEnquiryContactVerifySend
@@ -1254,6 +1255,44 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
             ? error.statusCode
             : 500
 
+        response.statusCode = statusCode
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message }))
+      }
+    })
+
+    server.middlewares.use('/api/portal-document-view', async (request, response) => {
+      if (request.method !== 'GET') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+      try {
+        const authHeader = typeof request.headers.authorization === 'string' ? request.headers.authorization : ''
+        const result = await handlePortalDocumentView(request, { ...process.env, ...serverEnv }, { authHeader })
+        if (result.kind === 'pdf') {
+          response.statusCode = 200
+          response.setHeader('Content-Type', 'application/pdf')
+          response.setHeader('Content-Disposition', `inline; filename="${result.filename}"`)
+          response.end(Buffer.from(result.bytes))
+          return
+        }
+        if (result.kind === 'html') {
+          response.statusCode = 200
+          response.setHeader('Content-Type', 'text/html; charset=utf-8')
+          response.end(result.html)
+          return
+        }
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not load document.'
+        const statusCode =
+          error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 400
         response.statusCode = statusCode
         response.setHeader('Content-Type', 'application/json')
         response.end(JSON.stringify({ message }))

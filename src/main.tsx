@@ -98,6 +98,9 @@ const PayPage = lazy(() => import('./pages/pay-page').then((m) => ({ default: m.
 const DriverPassPage = lazy(() =>
   import('./pages/driver-pass-page').then((m) => ({ default: m.DriverPassPage }))
 )
+const PortalDocumentViewPage = lazy(() =>
+  import('./pages/portal-document-view-page').then((m) => ({ default: m.PortalDocumentViewPage }))
+)
 const BusinessCardsPage = lazy(() =>
   import('./pages/business-cards-page').then((m) => ({ default: m.BusinessCardsPage }))
 )
@@ -332,6 +335,14 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath.startsWith('/dashboard/quote/')) {
     return ClientQuotePreviewPage
+  }
+
+  if (/^\/dashboard\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
+    return PortalDocumentViewPage
+  }
+
+  if (/^\/admin\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
+    return PortalDocumentViewPage
   }
 
   if (normalizedPath === '/dashboard') {

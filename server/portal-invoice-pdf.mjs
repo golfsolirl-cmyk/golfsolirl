@@ -1,4 +1,4 @@
-import { buildGsolMasterDocumentPdf } from './gsol-master-document-pdf.mjs'
+import { buildGsolPortalDocumentPdf } from './gsol-portal-document-pdf.mjs'
 
 const fmtEur = (cents) =>
   new Intl.NumberFormat('en-IE', {
@@ -17,6 +17,8 @@ const fmtEur = (cents) =>
  *   clientEmail: string
  *   amountCents: number
  *   issuedAtIso: string
+ *   status?: string
+ *   ownerId?: string
  * }} input
  * @returns {Promise<Uint8Array>}
  */
@@ -25,22 +27,34 @@ export const buildPortalInvoicePdfBytes = async (input) => {
     dateStyle: 'medium',
     timeStyle: 'short'
   })
-  const { bytes } = await buildGsolMasterDocumentPdf({
-    kind: 'invoice',
-    subtitle: 'Amount due for your Golf Sol Ireland trip. This is not a VAT receipt until payment is confirmed.',
+  const paid = String(input.status || '').toLowerCase() === 'paid'
+  const { bytes } = await buildGsolPortalDocumentPdf({
+    docType: 'invoice',
+    ownerId: input.ownerId || '',
+    pdfKind: 'invoice',
+    kicker: 'Invoice',
+    title: paid ? 'Trip invoice — paid' : 'Trip invoice',
+    lead: paid
+      ? 'Thank you — this invoice is marked paid on your trip desk.'
+      : 'Amount due for your Golf Sol Ireland trip. Pay by Monzo bank transfer using your reference.',
+    subtitle: input.invoiceNumber,
     reference: input.invoiceNumber,
     dateLabel: issued,
-    customerName: input.clientName,
-    customerEmail: input.clientEmail,
-    accountRef: input.accountReferenceDisplay || input.enquiryReferenceId,
     rows: [
+      { label: 'Prepared for', value: input.clientName },
+      { label: 'Email', value: input.clientEmail },
+      input.accountReferenceDisplay
+        ? { label: 'Account', value: input.accountReferenceDisplay || input.enquiryReferenceId }
+        : null,
       { label: 'Enquiry reference', value: input.enquiryReferenceId },
       { label: 'Invoice number', value: input.invoiceNumber }
-    ],
-    amountLabel: 'Amount due',
+    ].filter(Boolean),
+    amountLabel: paid ? 'Amount paid' : 'Amount due',
     amountValue: fmtEur(input.amountCents),
-    notes:
-      'Pay via the link in your client dashboard or contact info@golfsolirl.com. Irish VAT treatment follows your written proposal.',
+    notes: paid
+      ? 'Keep this document for your records. Irish VAT treatment follows your written proposal.'
+      : 'Pay via the link in your client dashboard or contact info@golfsolirl.com. Irish VAT treatment follows your written proposal.',
+    showPayment: false,
     filename: `golfsol-invoice-${String(input.invoiceNumber || 'trip').replace(/[^\w.-]+/g, '-')}.pdf`
   })
   return bytes

@@ -368,14 +368,11 @@ export const createTransferPaymentReceiptPdf = async (ctx) => {
   const gross = Number(ctx.booking.admin_price_eur)
   const pct = normalizedDepositPercent(ctx.booking.deposit_percent)
   const amt = round2(Number(ctx.amountChargedEur))
-  const kind = ctx.receiptType === 'deposit' ? 'deposit_receipt' : 'paid_in_full'
-  const manual = ctx.channel === 'manual'
   const marked = ctx.receiptType === 'deposit' ? 'Deposit received' : 'Paid in full'
-  const route = `${String(ctx.booking.pickup_label ?? '')} → ${String(ctx.booking.dropoff_label ?? '')}`
   const dash = `${getGsolSiteUrl().replace(/\/+$/, '')}/dashboard`
   const notes = []
   notes.push(`Payment marked: ${marked}.`)
-  notes.push(manual ? 'Recorded by Golf Sol Ireland.' : 'Paid by card through Stripe.')
+  notes.push('Recorded by Golf Sol Ireland.')
   if (Number.isFinite(gross) && gross > 0) {
     notes.push(`Trip total: ${formatEur(gross)}.`)
   }
@@ -385,34 +382,24 @@ export const createTransferPaymentReceiptPdf = async (ctx) => {
   } else if (ctx.receiptType === 'paid_in_full') {
     notes.push('Nothing further is due on this trip total.')
   }
-  const stripeBits = []
-  const cs = ctx.stripeSessionId ? String(ctx.stripeSessionId).trim() : ''
-  const pi = ctx.stripePaymentIntentId ? String(ctx.stripePaymentIntentId).trim() : ''
-  if (cs.startsWith('cs_')) stripeBits.push(`Stripe Checkout session …${cs.slice(-12)}`)
-  if (pi.startsWith('pi_')) stripeBits.push(`PaymentIntent …${pi.slice(-12)}`)
-  if (stripeBits.length) notes.push(stripeBits.join(' · '))
   notes.push(`Your dashboard: ${dash}`)
 
   const tripRows = Array.isArray(ctx.tripRows) ? ctx.tripRows : []
-  const { bytes } = await buildGsolMasterDocumentPdf({
-    kind,
-    subtitle: manual
-      ? `Invoice for your Costa del Sol trip. Payment marked: ${marked}.`
-      : `Invoice for your Costa del Sol trip. Card payment marked: ${marked}.`,
-    reference: String(ctx.booking.enquiry_reference_id || ctx.booking.id),
-    customerName: ctx.profileName,
-    customerEmail: ctx.profileEmail,
-    accountRef: ctx.accountRef,
-    rows: [
-      { label: 'Payment', value: marked },
-      { label: 'Transfer', value: route },
-      ...tripRows,
-      { label: 'Booking reference', value: String(ctx.booking.enquiry_reference_id || ctx.booking.id) }
-    ],
-    amountLabel: 'Amount received',
-    amountValue: formatEur(amt),
-    notes: notes.join('\n\n')
-  })
+  const { transferReceiptToModel, stripStripeAndCardProcessorCopy } = await import('./portal-document-models.mjs')
+  const { buildGsolPortalDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { encodeTransferPaymentPass } = await import('../shared/transfer-payment-pass.mjs')
+  const payStatus = ctx.receiptType === 'paid_in_full' ? 'paid' : 'deposit'
+  const model = transferReceiptToModel(
+    ctx.booking,
+    { full_name: ctx.profileName, email: ctx.profileEmail, account_reference_id: ctx.accountRef },
+    { tripRows, amountEur: amt, receiptType: ctx.receiptType }
+  )
+  if (payStatus === 'paid' && ctx.booking.id) {
+    model.qrPassPayload = encodeTransferPaymentPass(String(ctx.booking.id), 'paid')
+    model.qrCaption = 'Driver pass — show this QR at pickup'
+  }
+  model.notes = stripStripeAndCardProcessorCopy(notes.join('\n\n'))
+  const { bytes } = await buildGsolPortalDocumentPdf(model)
   return bytes
 }
 

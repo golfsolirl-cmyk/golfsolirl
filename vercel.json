@@ -166,6 +166,7 @@
     { "source": "/api/terms-email", "destination": "/api/gateway?r=terms-email" },
     { "source": "/api/email-preview-html", "destination": "/api/gateway?r=email-preview-html" },
     { "source": "/api/sample-branded-document-html", "destination": "/api/gateway?r=sample-branded-document-html" },
+    { "source": "/api/portal-document-view", "destination": "/api/gateway?r=portal-document-view" },
     { "source": "/api/sync-portal-profile", "destination": "/api/gateway?r=sync-portal-profile" },
     { "source": "/api/profile-me", "destination": "/api/gateway?r=profile-me" },
     { "source": "/api/portal-contact-setup", "destination": "/api/gateway?r=portal-contact-setup" },

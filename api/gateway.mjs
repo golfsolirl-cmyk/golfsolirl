@@ -73,6 +73,7 @@ import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
 import { handleDriverPassLookup } from '../server/driver-pass-service.mjs'
 import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
+import { handlePortalDocumentView } from '../server/portal-document-view-service.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
   handleAdminLogin,
@@ -236,6 +237,39 @@ export default async function handler(req, res) {
         } catch (e) {
           const message = e instanceof Error ? e.message : 'Bad request'
           jsonEnd(res, 400, { message })
+        }
+        return
+      }
+
+      case 'portal-document-view': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        try {
+          const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+          const result = await handlePortalDocumentView(req, process.env, { authHeader })
+          applyApiSecurityHeaders(res)
+          if (result.kind === 'pdf') {
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'application/pdf')
+            res.setHeader('Content-Disposition', `inline; filename="${result.filename}"`)
+            res.setHeader('Cache-Control', 'private, no-store')
+            res.end(Buffer.from(result.bytes))
+            return
+          }
+          if (result.kind === 'html') {
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.setHeader('Cache-Control', 'private, no-store')
+            res.end(result.html)
+            return
+          }
+          jsonEnd(res, 200, result)
+        } catch (e) {
+          const statusCode =
+            e && typeof e === 'object' && 'statusCode' in e ? Number(e.statusCode) || 400 : 400
+          jsonEnd(res, statusCode, { message: e instanceof Error ? e.message : 'Could not load document.' })
         }
         return
       }
