@@ -191,6 +191,7 @@
     { "source": "/api/transfer-rebook", "destination": "/api/gateway?r=transfer-rebook" },
     { "source": "/api/transfer-balance-reminder-sweep", "destination": "/api/gateway?r=transfer-balance-reminder-sweep" },
     { "source": "/api/transfer-payment-admin", "destination": "/api/gateway?r=transfer-payment-admin" },
+    { "source": "/api/transfer-driver-assign", "destination": "/api/gateway?r=transfer-driver-assign" },
     { "source": "/api/extra-transfer-request", "destination": "/api/gateway?r=extra-transfer-request" },
     { "source": "/api/price-offer", "destination": "/api/gateway?r=price-offer" },
     { "source": "/api/price-offer-sweep", "destination": "/api/gateway?r=price-offer-sweep" },
