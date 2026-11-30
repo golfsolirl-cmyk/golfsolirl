@@ -173,7 +173,7 @@ export function PreferredFirstNamePrompt() {
           Captain, what&apos;s your first name?
         </h2>
         <p className="mt-1.5 font-ge text-sm leading-relaxed text-[#3d5248]">
-          Optional — stays on this device only. Skip any time.
+          First name only — optional, stays on this device. Skip any time.
         </p>
 
         <form className="mt-4 space-y-3" onSubmit={submit}>

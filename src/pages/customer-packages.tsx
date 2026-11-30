@@ -26,8 +26,13 @@ import {
 } from '../data/coastal-golf-data'
 import { footerSocialLinks, heroBackgroundImage } from '../data/site-content'
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
+import { CaptainNameFields } from '../components/captain-name-fields'
 import { WEBSITE_ENQUIRY_FORM } from '../lib/enquiry-form-registry'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../lib/post-enquiry-client'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../lib/terms-acceptance'
 import { GeTermsAcceptanceField } from './golf-experience/components/ge-terms-acceptance-field'
 import { buildPackageConfig, defaultLabelForBuild } from '../lib/package-build'
@@ -268,7 +273,8 @@ function CustomerPackagePage() {
   const [isSavingBuild, setIsSavingBuild] = useState(false)
   const [saveBuildError, setSaveBuildError] = useState<string | null>(null)
   const [saveBuildOk, setSaveBuildOk] = useState(false)
-  const [enquiryName, setEnquiryName] = useState('')
+  const [enquiryFirstName, setEnquiryFirstName] = useState(() => preferredFirstNamePrefill())
+  const [enquirySurname, setEnquirySurname] = useState('')
   const [enquiryEmail, setEnquiryEmail] = useState('')
   const [enquiryPhone, setEnquiryPhone] = useState('')
   const [enquiryBestTime, setEnquiryBestTime] = useState('Any time')
@@ -478,13 +484,13 @@ function CustomerPackagePage() {
       setEnquiryError(null)
       setEnquiryErrorCode(null)
 
-      const name = enquiryName.trim()
+      const name = joinPersonFullName(enquiryFirstName, enquirySurname)
       const email = enquiryEmail.trim().toLowerCase()
       const phone = enquiryPhone.trim()
 
-      if (!name || !email || !phone) {
+      if (!enquiryFirstName.trim() || !enquirySurname.trim() || !email || !phone) {
         setEnquiryStatus('error')
-        setEnquiryError('Please add your name, email and phone / WhatsApp.')
+        setEnquiryError('Please add your first name, surname, email and phone / WhatsApp.')
         return
       }
 
@@ -524,7 +530,8 @@ function CustomerPackagePage() {
 
         setEnquiryStatus('success')
         setEnquiryErrorCode(null)
-        setEnquiryName('')
+        setEnquiryFirstName(preferredFirstNamePrefill())
+        setEnquirySurname('')
         setEnquiryEmail('')
         setEnquiryPhone('')
         setEnquiryBestTime('Any time')
@@ -534,7 +541,16 @@ function CustomerPackagePage() {
         setEnquiryError(error instanceof Error ? error.message : 'Could not send your package enquiry right now.')
       }
     },
-    [enquiryBestTime, enquiryEmail, enquiryName, enquiryPhone, packageEnquiryFormFields, packageEnquirySummary, termsAccepted]
+    [
+      enquiryBestTime,
+      enquiryEmail,
+      enquiryFirstName,
+      enquiryPhone,
+      enquirySurname,
+      packageEnquiryFormFields,
+      packageEnquirySummary,
+      termsAccepted
+    ]
   )
 
   const handleSavePackageToAccount = useCallback(async () => {
@@ -1157,17 +1173,16 @@ function CustomerPackagePage() {
                       </p>
                     </div>
 
-                    <label className="block">
-                      <span className={packageFieldLabel}>Full name</span>
-                      <input
-                        autoComplete="name"
-                        className={packageFieldInput}
-                        onChange={(event) => setEnquiryName(event.target.value)}
-                        placeholder="Your name"
-                        required
-                        value={enquiryName}
-                      />
-                    </label>
+                    <CaptainNameFields
+                      firstName={enquiryFirstName}
+                      surname={enquirySurname}
+                      onFirstNameChange={setEnquiryFirstName}
+                      onSurnameChange={setEnquirySurname}
+                      labelClass={packageFieldLabel}
+                      inputClass={packageFieldInput}
+                      idPrefix="customer-packages"
+                      required
+                    />
                     <label className="block">
                       <span className={packageFieldLabel}>Email</span>
                       <input

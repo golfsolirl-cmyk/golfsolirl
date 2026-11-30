@@ -6,7 +6,11 @@ import { normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { cx } from '../../../lib/utils'
 import { WEBSITE_ENQUIRY_FORM } from '../../../lib/enquiry-form-registry'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
-import { preferredFirstNamePrefill } from '../../../lib/preferred-first-name'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill
+} from '../../../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { alreadyBookedHotelCopy } from '../data/copy'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -14,10 +18,12 @@ import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
 type TravelMode = 'flight' | 'arrived'
 
 const STORAGE_KEY = 'golfSolTripFlightPrefill'
+const NAME_ID_PREFIX = 'already-booked'
 
 export function GeAlreadyBookedFlightPanel() {
   const [open, setOpen] = useState(false)
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [mobile, setMobile] = useState('')
   const [travelMode, setTravelMode] = useState<TravelMode | null>(null)
@@ -27,13 +33,14 @@ export function GeAlreadyBookedFlightPanel() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
-  const firstFieldRef = useRef<HTMLInputElement>(null)
   const flightFieldRef = useRef<HTMLInputElement>(null)
   const collectionFieldRef = useRef<HTMLSelectElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const id = window.setTimeout(() => firstFieldRef.current?.focus(), 280)
+    const id = window.setTimeout(() => {
+      document.getElementById(`${NAME_ID_PREFIX}-first-name`)?.focus()
+    }, 280)
     return () => window.clearTimeout(id)
   }, [open])
 
@@ -62,12 +69,12 @@ export function GeAlreadyBookedFlightPanel() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim().toLowerCase()
     const phone = mobile.trim()
 
-    if (!name || !mail || !phone) {
-      setError('Please add your name, email and mobile so we can reach you.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
+      setError('Please add your first name, surname, email and mobile so we can reach you.')
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
@@ -280,20 +287,19 @@ export function GeAlreadyBookedFlightPanel() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-6 lg:gap-x-5">
-                    <label className="block min-w-0 lg:col-span-6">
-                      <span className="mb-1.5 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.14em] text-gs-dark/72">
-                        {alreadyBookedHotelCopy.nameLabel}
-                      </span>
-                      <input
-                        ref={firstFieldRef}
-                        name="fullName"
-                        autoComplete="name"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/20 bg-white px-3.5 font-ge text-sm text-gs-dark shadow-sm outline-none ring-brand-700/40 transition-shadow placeholder:text-ge-gray300 focus:border-brand-700 focus:ring-2"
-                        placeholder="Pádraig Murphy"
+                    <div className="min-w-0 lg:col-span-6">
+                      <CaptainNameFields
+                        firstName={firstName}
+                        surname={surname}
+                        onFirstNameChange={setFirstName}
+                        onSurnameChange={setSurname}
+                        labelClass="mb-1.5 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.14em] text-gs-dark/72"
+                        inputClass="h-11 w-full rounded-xl border border-white/20 bg-white px-3.5 font-ge text-sm text-gs-dark shadow-sm outline-none ring-brand-700/40 transition-shadow placeholder:text-ge-gray300 focus:border-brand-700 focus:ring-2"
+                        idPrefix={NAME_ID_PREFIX}
+                        required
+                        withHint={false}
                       />
-                    </label>
+                    </div>
                     <label className="block min-w-0 lg:col-span-6">
                       <span className="mb-1.5 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.14em] text-gs-dark/72">
                         Email

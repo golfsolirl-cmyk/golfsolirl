@@ -41,7 +41,13 @@ import {
 } from '../../lib/itinerary-builder/types'
 import { RECAPTCHA_ACTIONS } from '../../lib/enquiry-spam-guard'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../lib/post-enquiry-client'
-import { preferredFirstNamePrefill, withPreferredFirstName } from '../../lib/preferred-first-name'
+import { CaptainNameFields } from '../captain-name-fields'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill,
+  withPreferredFirstName
+} from '../../lib/preferred-first-name'
+import { itineraryStepTitle } from '../../lib/preferred-first-name-copy'
 import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { getStickyHeaderOffsetPx } from '../../lib/scroll-to-form-target'
@@ -72,7 +78,8 @@ export function ItineraryWizard() {
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [referenceId, setReferenceId] = useState<string | null>(null)
   const [shareCopied, setShareCopied] = useState(false)
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [bestTime, setBestTime] = useState<string>(BEST_TIME_OPTIONS[4])
@@ -245,11 +252,11 @@ export function ItineraryWizard() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim()
     const mobile = phone.trim()
-    if (!name || !mail || !mobile) {
-      setError('Name, email and WhatsApp / phone are required.')
+    if (!firstName.trim() || !surname.trim() || !mail || !mobile) {
+      setError('First name, surname, email and WhatsApp / phone are required.')
       setStatus('error')
       return
     }
@@ -375,7 +382,7 @@ export function ItineraryWizard() {
             tabIndex={-1}
             className="mt-1 font-ge text-[1.55rem] font-extrabold tracking-tight text-gs-dark outline-none sm:text-[1.85rem]"
           >
-            {stepMeta.title}
+            {itineraryStepTitle(step, stepMeta.title, preferredFirstName)}
           </h2>
         </div>
         <p className="mt-2 max-w-2xl font-ge text-[1.02rem] leading-7 text-ge-gray600">{stepMeta.lead}</p>
@@ -875,10 +882,16 @@ export function ItineraryWizard() {
           {step === 'details' ? (
             <form className="relative space-y-4" onSubmit={(e) => void onSubmit(e)} noValidate>
               <EnquirySpamGuardFields {...spamFieldsProps} />
-              <label>
-                <span className={labelClass}>Full name</span>
-                <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
-              </label>
+              <CaptainNameFields
+                firstName={firstName}
+                surname={surname}
+                onFirstNameChange={setFirstName}
+                onSurnameChange={setSurname}
+                labelClass={labelClass}
+                inputClass={inputClass}
+                idPrefix="itinerary"
+                required
+              />
               <label>
                 <span className={labelClass}>Email</span>
                 <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />

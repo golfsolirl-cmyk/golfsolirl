@@ -4,14 +4,17 @@ import {
   useEnquirySpamGuardState
 } from '../enquiry-spam-guard-fields'
 import { GeFormPrivacyNotice } from '../ge-form-privacy-notice'
+import { CaptainNameFields } from '../captain-name-fields'
 import { RECAPTCHA_ACTIONS } from '../../lib/enquiry-spam-guard'
 import { ENQUIRY_STRUCTURED_FIELD_KEYS, WEBSITE_ENQUIRY_FORM } from '../../lib/enquiry-form-registry'
 import { postWebsiteEnquiry } from '../../lib/post-enquiry-client'
-import { preferredFirstNamePrefill } from '../../lib/preferred-first-name'
+import { joinPersonFullName, preferredFirstNamePrefill } from '../../lib/preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { gdprNoticeAcknowledgementFields } from '../../lib/terms-acceptance'
 import { Phone } from 'lucide-react'
 
+const labelClass =
+  'mb-1 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white/70'
 const inputClass =
   'min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-3.5 font-ge text-base text-white outline-none placeholder:text-white/45 focus:border-[#d4a843] focus:ring-2 focus:ring-[#d4a843]/30'
 
@@ -27,7 +30,7 @@ type RequestCallbackCardProps = {
 
 /**
  * Compact callback request — paired with the WhatsApp card.
- * Name, phone, best time, optional note (+ optional email). reCAPTCHA v3.
+ * First name + surname, phone, best time, optional note (+ optional email). reCAPTCHA v3.
  */
 export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   const path =
@@ -36,7 +39,8 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   const { spamGuard, fieldsProps: spamFieldsProps } = useEnquirySpamGuardState(
     RECAPTCHA_ACTIONS.callbackRequest
   )
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [bestTime, setBestTime] = useState<(typeof BEST_TIMES)[number]['id']>('Morning')
@@ -47,11 +51,11 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setMessage(null)
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const tel = phone.trim()
-    if (!name || !tel) {
+    if (!firstName.trim() || !surname.trim() || !tel) {
       setStatus('error')
-      setMessage('Please leave your name and phone number.')
+      setMessage('Please leave your first name, surname and phone number.')
       return
     }
     const phoneCheck = validateMobilePhoneInput(tel)
@@ -95,7 +99,8 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
     }
     setStatus('success')
     setMessage(result.message)
-    setFullName('')
+    setFirstName(preferredFirstNamePrefill())
+    setSurname('')
     setPhone('')
     setEmail('')
     setNote('')
@@ -126,23 +131,19 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
         </p>
       ) : (
         <form className="mt-4 flex flex-1 flex-col gap-3" noValidate onSubmit={(e) => void onSubmit(e)}>
+          <CaptainNameFields
+            firstName={firstName}
+            surname={surname}
+            onFirstNameChange={setFirstName}
+            onSurnameChange={setSurname}
+            labelClass={labelClass}
+            inputClass={inputClass}
+            idPrefix="callback"
+            required
+            withHint={false}
+          />
           <label className="block">
-            <span className="mb-1 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white/70">
-              Name
-            </span>
-            <input
-              className={inputClass}
-              autoComplete="name"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Your name"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white/70">
-              Phone
-            </span>
+            <span className={labelClass}>Phone</span>
             <input
               className={inputClass}
               type="tel"
@@ -175,7 +176,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
             </div>
           </fieldset>
           <label className="block">
-            <span className="mb-1 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white/70">
+            <span className={labelClass}>
               Note <span className="normal-case tracking-normal text-white/45">(optional)</span>
             </span>
             <textarea
@@ -187,7 +188,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white/70">
+            <span className={labelClass}>
               Email <span className="normal-case tracking-normal text-white/45">(optional)</span>
             </span>
             <input

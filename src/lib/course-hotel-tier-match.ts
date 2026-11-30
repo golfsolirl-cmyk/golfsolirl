@@ -10,7 +10,8 @@
  *
  * If no hotel matches the exact star tier, fall back to adjacent stars (±1)
  * and label those rows as adjacent. Hotels and courses come only from repo
- * data (`COURSES`, `NEARBY_HOTELS` via `getUniqueMapHotels`); nothing is invented.
+ * data (`COURSES`, `NEARBY_HOTELS`, verified `hotelsSpain` coords via
+ * `getUniqueMapHotels`); nothing is invented.
  */
 
 import { COURSES, type CoastalCourse, type CourseTier } from '../data/coastal-golf-data'
@@ -143,8 +144,8 @@ export interface CourseHotelTierAudit {
   /** Map hotels missing a 3/4/5 star value. */
   readonly mapHotelsMissingStars: readonly string[]
   /**
-   * Marketing accommodation cards (`hotelsSpain`) that are not in the map
-   * hotel pool (no coordinates in `NEARBY_HOTELS`) — cannot be distance-ranked.
+   * Marketing accommodation cards (`hotelsSpain`) still missing lat/lng —
+   * cannot be distance-ranked until verified coordinates are added.
    */
   readonly marketingHotelsWithoutMapCoords: readonly string[]
 }
@@ -152,13 +153,12 @@ export interface CourseHotelTierAudit {
 /** Data-quality snapshot for PRs / ops — no invented fields. */
 export function auditCourseHotelTierData(): CourseHotelTierAudit {
   const mapHotels = getUniqueMapHotels()
-  const mapNameKeys = new Set(mapHotels.map((h) => h.name.trim().toLowerCase()))
 
   return {
     coursesMissingTier: COURSES.filter((c) => !c.tier).map((c) => c.name),
     mapHotelsMissingStars: mapHotels.filter((h) => !isHotelStars(h.stars)).map((h) => h.name),
     marketingHotelsWithoutMapCoords: hotelsSpain
-      .filter((h) => !mapNameKeys.has(h.name.trim().toLowerCase()))
+      .filter((h) => !Number.isFinite(h.lat) || !Number.isFinite(h.lng))
       .map((h) => h.name)
   }
 }

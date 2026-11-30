@@ -30,8 +30,14 @@ import {
   travelStartMinIso
 } from '../../../lib/travel-date-bounds'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
+import { CaptainNameFields } from '../../../components/captain-name-fields'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
-import { preferredFirstNamePrefill, withPreferredFirstName } from '../../../lib/preferred-first-name'
+import {
+  joinPersonFullName,
+  preferredFirstNamePrefill,
+  withPreferredFirstName
+} from '../../../lib/preferred-first-name'
+import { quoteDeskEyebrow } from '../../../lib/preferred-first-name-copy'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import {
   atLeastOneTripService,
@@ -124,7 +130,8 @@ export function SmartTripQuoteForm({
   const [flightNo, setFlightNo] = useState('')
   const [destination, setDestination] = useState('')
   const [golfBags, setGolfBags] = useState('0')
-  const [fullName, setFullName] = useState(() => preferredFirstNamePrefill())
+  const [firstName, setFirstName] = useState(() => preferredFirstNamePrefill())
+  const [surname, setSurname] = useState('')
   const [email, setEmail] = useState('')
   const [phoneWhatsApp, setPhoneWhatsApp] = useState('')
   const hotelsSeed = useMemo(() => {
@@ -201,11 +208,11 @@ export function SmartTripQuoteForm({
       return
     }
 
-    const name = fullName.trim()
+    const name = joinPersonFullName(firstName, surname)
     const mail = email.trim()
     const phone = phoneWhatsApp.trim()
-    if (!name || !mail || !phone) {
-      showError('Name, email and mobile are required.')
+    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
+      showError('First name, surname, email and mobile are required.')
       return
     }
     const phoneCheck = validateMobilePhoneInput(phone)
@@ -375,7 +382,8 @@ export function SmartTripQuoteForm({
 
       setStatus('success')
       setErrorCode(null)
-      setFullName('')
+      setFirstName(preferredFirstNamePrefill())
+      setSurname('')
       setEmail('')
       setPhoneWhatsApp('')
       setNotes('')
@@ -409,7 +417,9 @@ export function SmartTripQuoteForm({
       ) : null}
       {!compact && title ? (
         <>
-          <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">Trip builder</p>
+          <p className="font-ge text-[0.85rem] font-bold uppercase tracking-[0.14em] text-brand-700">
+            {quoteDeskEyebrow(preferredFirstName, 'Trip builder')}
+          </p>
           <h2 className="mt-2.5 font-ge text-[1.7rem] font-extrabold leading-tight tracking-[-0.01em] text-gs-green sm:text-[1.9rem]">
             {title}
           </h2>
@@ -648,18 +658,16 @@ export function SmartTripQuoteForm({
               </>
             ) : null}
 
-            <CaptainFieldHint fieldId="fullName">
-              <label className="block">
-                <span className={labelClass}>Captain’s name</span>
-                <input
-                  className={inputClass}
-                  autoComplete="name"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </label>
-            </CaptainFieldHint>
+            <CaptainNameFields
+              firstName={firstName}
+              surname={surname}
+              onFirstNameChange={setFirstName}
+              onSurnameChange={setSurname}
+              labelClass={labelClass}
+              inputClass={inputClass}
+              idPrefix={formId}
+              required
+            />
             <CaptainFieldHint fieldId="email">
               <label className="block">
                 <span className={labelClass}>Email</span>
