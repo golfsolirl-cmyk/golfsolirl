@@ -227,13 +227,22 @@ const fromAddress = (env) => {
 }
 
 const latestAssignment = async (admin, bookingId) => {
-  const { data, error } = await admin
+  let { data, error } = await admin
     .from(ASSIGNMENTS_TABLE)
-    .select('id, driver_email, driver_name, note, sent_at, sent_by_admin_id')
+    .select('id, driver_email, driver_name, driver_phone, note, sent_at, sent_by_admin_id')
     .eq('transfer_booking_id', bookingId)
     .order('sent_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  if (error && /driver_phone/i.test(error.message ?? '')) {
+    ;({ data, error } = await admin
+      .from(ASSIGNMENTS_TABLE)
+      .select('id, driver_email, driver_name, note, sent_at, sent_by_admin_id')
+      .eq('transfer_booking_id', bookingId)
+      .order('sent_at', { ascending: false })
+      .limit(1)
+      .maybeSingle())
+  }
   if (error) {
     if (error.code === '42P01') {
       return null
@@ -260,38 +269,48 @@ const loadBooking = async (admin, bookingId) => {
  * @param {string} driverEmail
  * @param {string} [driverName]
  */
-export const ensureDriverKeyForEmail = async (admin, driverEmail, driverName = '') => {
+export const ensureDriverKeyForEmail = async (admin, driverEmail, driverName = '', driverPhone = null) => {
   const email = validEmail(driverEmail)
   if (!email) {
     throwStatus('Driver email is required.', 400)
   }
   const { data: existing } = await admin
     .from('transfer_driver_keys')
-    .select('id, driver_token, driver_email, driver_name')
+    .select('id, driver_token, driver_email, driver_name, driver_phone')
     .ilike('driver_email', email)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (existing?.driver_token) {
-    if (driverName && !existing.driver_name) {
-      await admin
-        .from('transfer_driver_keys')
-        .update({ driver_name: driverName, last_seen_at: new Date().toISOString() })
-        .eq('id', existing.id)
+    const patch = { last_seen_at: new Date().toISOString() }
+    if (driverName && !existing.driver_name) patch.driver_name = driverName
+    if (driverPhone && !existing.driver_phone) patch.driver_phone = driverPhone
+    if (Object.keys(patch).length > 1) {
+      await admin.from('transfer_driver_keys').update(patch).eq('id', existing.id)
     }
     return existing
   }
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const driver_token = randomBytes(32).toString('hex')
-    const { data: inserted, error } = await admin
+    const row = {
+      driver_token,
+      driver_email: email,
+      driver_name: driverName || null,
+      driver_phone: driverPhone || null
+    }
+    let { data: inserted, error } = await admin
       .from('transfer_driver_keys')
-      .insert({
-        driver_token,
-        driver_email: email,
-        driver_name: driverName || null
-      })
-      .select('id, driver_token, driver_email, driver_name')
+      .insert(row)
+      .select('id, driver_token, driver_email, driver_name, driver_phone')
       .maybeSingle()
+    if (error && /driver_phone/i.test(error.message ?? '')) {
+      delete row.driver_phone
+      ;({ data: inserted, error } = await admin
+        .from('transfer_driver_keys')
+        .insert(row)
+        .select('id, driver_token, driver_email, driver_name')
+        .maybeSingle())
+    }
     if (error) {
       if (String(error.code) === '23505') continue
       throwStatus(error.message, 500)
@@ -306,7 +325,7 @@ const buildMailBundle = async (admin, booking, opts) => {
   const origin = getGsolSiteUrl().replace(/\/+$/, '')
   const passUrl = `${origin}/pass/${token}`
   const driverKey = opts?.driverEmail
-    ? await ensureDriverKeyForEmail(admin, opts.driverEmail, opts.driverName || '')
+    ? await ensureDriverKeyForEmail(admin, opts.driverEmail, opts.driverName || '', opts.driverPhone || null)
     : null
   const driverModeUrl = driverKey?.driver_token
     ? buildDriverModePassUrl(passUrl, driverKey.driver_token)
@@ -373,10 +392,16 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
   const driverEmail = validEmail(body?.driverEmail)
   const driverName = typeof body?.driverName === 'string' ? body.driverName.trim().slice(0, 120) : ''
   const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 2000) : ''
+  const { normalizeDriverPhoneForStorage } = await import('./portal-transfer-driver-contact.mjs')
+  const driverPhoneRaw = typeof body?.driverPhone === 'string' ? body.driverPhone : body?.driver_phone
+  const driverPhone = normalizeDriverPhoneForStorage(driverPhoneRaw)
 
   if (action === 'preview' || action === 'send') {
     if (!driverEmail) {
       throwStatus('Driver email is required.', 400)
+    }
+    if (driverPhoneRaw && String(driverPhoneRaw).trim() && !driverPhone) {
+      throwStatus('Driver phone looks invalid. Use an Irish, Spanish, or UK mobile with country code.', 400)
     }
     assertPayable(booking)
   } else {
@@ -386,6 +411,7 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
   const bundle = await buildMailBundle(admin, booking, {
     driverEmail,
     driverName,
+    driverPhone,
     note,
     forSend: action === 'send'
   })
@@ -448,19 +474,30 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
   }
 
   const sentAt = new Date().toISOString()
-  const { data: inserted, error: insErr } = await admin
+  const insertRow = {
+    transfer_booking_id: bookingId,
+    driver_email: driverEmail,
+    driver_name: driverName || null,
+    driver_phone: driverPhone,
+    note: note || null,
+    sent_at: sentAt,
+    sent_by_admin_id: auth.user?.id ?? null,
+    driver_key_id: bundle.driverKey?.id ?? null
+  }
+  let { data: inserted, error: insErr } = await admin
     .from(ASSIGNMENTS_TABLE)
-    .insert({
-      transfer_booking_id: bookingId,
-      driver_email: driverEmail,
-      driver_name: driverName || null,
-      note: note || null,
-      sent_at: sentAt,
-      sent_by_admin_id: auth.user?.id ?? null,
-      driver_key_id: bundle.driverKey?.id ?? null
-    })
-    .select('id, driver_email, driver_name, sent_at, driver_key_id')
+    .insert(insertRow)
+    .select('id, driver_email, driver_name, driver_phone, sent_at, driver_key_id')
     .maybeSingle()
+
+  if (insErr && /driver_phone/i.test(insErr.message ?? '')) {
+    delete insertRow.driver_phone
+    ;({ data: inserted, error: insErr } = await admin
+      .from(ASSIGNMENTS_TABLE)
+      .insert(insertRow)
+      .select('id, driver_email, driver_name, sent_at, driver_key_id')
+      .maybeSingle())
+  }
 
   if (insErr) {
     console.error('[transfer-driver-assign] assignment insert failed', insErr.message)

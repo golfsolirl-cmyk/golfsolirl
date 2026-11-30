@@ -36,6 +36,7 @@ export function readClientDashboardDevFixtureSection(): ClientPortalSectionId | 
   const allowed: readonly ClientPortalSectionId[] = [
     'home',
     'trip',
+    'transfers',
     'payments',
     'messages',
     'contact',
@@ -277,9 +278,15 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         deposit_percent: 30,
         enquiry_reference_id: FIXTURE_REF,
         scheduled_at: `${TRAVEL_START}T15:45:00.000Z`,
+        inbound_flight_number: 'EI 582',
+        client_timing_note: '',
         approx_drive_minutes: 25,
         passengers: 4,
         vehicle_label: 'Mercedes V-Class',
+        golf_bags: 4,
+        driver_pass_token: 'a1b2c3d4e5f60718293a4b5c6d7e8f901122334455667788',
+        // Server would only attach this when paid in full + assigned.
+        driver_contact: { name: 'Carlos Ruiz', phone: '+34600111222' },
         created_at: '2026-11-20T09:00:00.000Z',
         updated_at: '2026-11-26T09:00:00.000Z'
       },
@@ -299,9 +306,11 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         deposit_percent: 100,
         enquiry_reference_id: FIXTURE_REF,
         scheduled_at: '2026-12-13T07:30:00.000Z',
+        inbound_flight_number: '',
         approx_drive_minutes: 42,
         passengers: 4,
         vehicle_label: 'Private minibus',
+        driver_contact: null,
         created_at: '2026-11-22T09:00:00.000Z',
         updated_at: '2026-11-22T09:00:00.000Z'
       },
@@ -321,9 +330,13 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         deposit_percent: 30,
         enquiry_reference_id: FIXTURE_REF,
         scheduled_at: '2026-12-14T08:00:00.000Z',
+        inbound_flight_number: '',
         approx_drive_minutes: 38,
         passengers: 4,
         vehicle_label: 'Mercedes V-Class',
+        // Deposit + assigned — contact must stay hidden until paid in full.
+        driver_contact: null,
+        driver_pass_token: 'b2c3d4e5f60718293a4b5c6d7e8f90112233445566778899aa',
         created_at: '2026-11-23T09:00:00.000Z',
         updated_at: '2026-11-27T09:00:00.000Z'
       },
@@ -346,6 +359,7 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         approx_drive_minutes: 25,
         passengers: 4,
         vehicle_label: null,
+        driver_contact: null,
         created_at: '2026-11-22T09:05:00.000Z',
         updated_at: '2026-11-22T09:05:00.000Z'
       }

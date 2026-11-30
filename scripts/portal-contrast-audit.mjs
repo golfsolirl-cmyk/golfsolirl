@@ -37,8 +37,9 @@ const bookingStates = quick
   : ['enquiry', 'quoted', 'deposit', 'paid', 'with_transfers']
 
 const portalTabs = [
-  { name: 'Home', section: 'home', assert: /Hello|Overview|Your trip|Accept this price|Next step|account/i },
+  { name: 'Home', section: 'home', assert: /Hello|Overview|Your trip|Accept this price|Next step|account|driver/i },
   { name: 'Plan', section: 'trip', assert: /Planner|Day|map|trip|pass|perk|transfer/i },
+  { name: 'Transfers', section: 'transfers', assert: /Transfer|ride|pickup|drop|map|driver|route/i },
   { name: 'Pay', section: 'payments', assert: /Pay|Monzo|price|invoice|How to pay|due|Bank transfer/i },
   { name: 'Inbox', section: 'messages', assert: /Message|Ask|Transfer|Golf|Contact|Inbox/i },
   { name: 'Docs', section: 'documents', assert: /Document|PDF|proposal|quote|letter|Terms|Welcome/i },

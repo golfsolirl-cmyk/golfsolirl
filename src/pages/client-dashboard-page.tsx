@@ -41,6 +41,9 @@ import { PortalOverviewTripSummary } from '../components/portal-overview-trip-su
 import { PortalOverviewPaymentStatus } from '../components/portal-overview-payment-status'
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
 import { PortalTripPlannerSection } from '../components/portal-trip-planner-section'
+import { PortalTransfersTab } from '../components/portal-transfers-tab'
+import { PortalYourDriverCard } from '../components/portal-your-driver-card'
+import { isTransferPaidInFull } from '../lib/portal-transfer-driver-contact'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
 import { IrelandPaymentsTrust } from '../components/ireland-payments-trust'
 import { DashboardLayout } from '../components/dashboard-layout'
@@ -232,8 +235,18 @@ type ClientPortalTransferBookingRow = {
   id: string
   pickup_label: string
   dropoff_label: string
+  pickup_lat?: number | null
+  pickup_lng?: number | null
+  dropoff_lat?: number | null
+  dropoff_lng?: number | null
   status: string
   scheduled_at: string | null
+  client_timing_note?: string | null
+  inbound_flight_number?: string | null
+  passengers?: number | null
+  vehicle_label?: string | null
+  golf_bags?: number | null
+  luggage_bags?: number | null
   admin_price_eur?: number | null
   admin_price_vat_treatment?: string | null
   deposit_percent?: number | null
@@ -248,6 +261,8 @@ type ClientPortalTransferBookingRow = {
   cancel_reason?: string | null
   payment_attempt?: number | null
   driver_pass_token?: string | null
+  /** Server-gated: only present when payment_status is paid in full. */
+  driver_contact?: { name: string | null; phone: string | null } | null
 }
 
 export function ClientDashboardPage() {
@@ -494,13 +509,18 @@ export function ClientDashboardPage() {
       }
     }
     const transferSelect =
-      'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt, driver_pass_token'
+      'id, pickup_label, dropoff_label, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, status, scheduled_at, client_timing_note, inbound_flight_number, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt, driver_pass_token'
     let tbRes = await supabase.from('transfer_bookings').select(transferSelect).or(orTransfer.join(',')).order('created_at', { ascending: false }).limit(80)
-    if (tbRes.error && /amount_received_eur|cancel_reason|payment_attempt|driver_pass_token/i.test(tbRes.error.message)) {
+    if (
+      tbRes.error &&
+      /amount_received_eur|cancel_reason|payment_attempt|driver_pass_token|inbound_flight|pickup_lat|client_timing/i.test(
+        tbRes.error.message
+      )
+    ) {
       tbRes = (await supabase
         .from('transfer_bookings')
         .select(
-          'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at'
+          'id, pickup_label, dropoff_label, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at'
         )
         .or(orTransfer.join(','))
         .order('created_at', { ascending: false })
@@ -511,7 +531,18 @@ export function ClientDashboardPage() {
       for (const r of tbRes.data as ClientPortalTransferBookingRow[]) {
         dedupTb.set(r.id, r)
       }
-      setTransferBookingsPortal([...dedupTb.values()])
+      // Soft refresh uses RLS selects (no assignment table). Keep gated driver_contact from bootstrap.
+      setTransferBookingsPortal((prev) => {
+        const prevById = new Map(prev.map((p) => [p.id, p]))
+        return [...dedupTb.values()].map((row) => {
+          const prior = prevById.get(row.id)
+          if (!prior?.driver_contact) return row
+          if (!isTransferPaidInFull(row.payment_status)) {
+            return { ...row, driver_contact: null }
+          }
+          return { ...row, driver_contact: prior.driver_contact }
+        })
+      })
     } else {
       setTransferBookingsPortal([])
     }
@@ -2126,8 +2157,40 @@ export function ClientDashboardPage() {
               onOpenPayments={() => setActiveClientSection('payments')}
               transfers={transferBookingsPortal}
             />
+            {(() => {
+              const upcoming = transferBookingsPortal
+                .filter(
+                  (t) =>
+                    String(t.status ?? '').toLowerCase() !== 'cancelled' &&
+                    isTransferPaidInFull(t.payment_status) &&
+                    t.driver_contact &&
+                    (t.driver_contact.name || t.driver_contact.phone)
+                )
+                .slice()
+                .sort((a, b) => {
+                  const ta = a.scheduled_at ? new Date(a.scheduled_at).getTime() : Number.POSITIVE_INFINITY
+                  const tb = b.scheduled_at ? new Date(b.scheduled_at).getTime() : Number.POSITIVE_INFINITY
+                  return ta - tb
+                })[0]
+              if (!upcoming) return null
+              return (
+                <PortalYourDriverCard
+                  bookingRef={upcoming.enquiry_reference_id}
+                  compact
+                  contact={upcoming.driver_contact ?? null}
+                  flightNumber={upcoming.inbound_flight_number}
+                  guestFirstName={greetingFirst}
+                  paidInFull
+                  route={`${upcoming.pickup_label} → ${upcoming.dropoff_label}`}
+                />
+              )
+            })()}
             {unreadMessagesCue}
           </div>
+        </ClientPortalSection>
+
+        <ClientPortalSection activeSection={activeClientSection} section="transfers">
+          <PortalTransfersTab bookings={transferBookingsPortal} guestFirstName={greetingFirst} />
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="pass" showWhen={['trip', 'pass', 'perks']}>

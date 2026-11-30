@@ -15,6 +15,7 @@ type AssignBookingTarget = {
 type LatestAssignment = {
   readonly driver_email?: string
   readonly driver_name?: string | null
+  readonly driver_phone?: string | null
   readonly sent_at?: string
 }
 
@@ -35,6 +36,7 @@ export function AdminTransferDriverAssignModal({
 }: AdminTransferDriverAssignModalProps) {
   const [driverEmail, setDriverEmail] = useState(defaultDriverEmail)
   const [driverName, setDriverName] = useState('')
+  const [driverPhone, setDriverPhone] = useState('')
   const [note, setNote] = useState('')
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [subject, setSubject] = useState<string | null>(null)
@@ -62,6 +64,7 @@ export function AdminTransferDriverAssignModal({
             transferBookingId: row.id,
             driverEmail: driverEmail.trim(),
             driverName: driverName.trim(),
+            driverPhone: driverPhone.trim(),
             note: note.trim()
           })
         })
@@ -82,7 +85,7 @@ export function AdminTransferDriverAssignModal({
         setBusy(null)
       }
     },
-    [accessToken, driverEmail, driverName, note, row]
+    [accessToken, driverEmail, driverName, driverPhone, note, row]
   )
 
   useEffect(() => {
@@ -91,6 +94,7 @@ export function AdminTransferDriverAssignModal({
     }
     setDriverEmail(defaultDriverEmail)
     setDriverName('')
+    setDriverPhone('')
     setNote('')
     setPreviewHtml(null)
     setSubject(null)
@@ -105,6 +109,9 @@ export function AdminTransferDriverAssignModal({
         }
         if (data.latest.driver_name) {
           setDriverName(String(data.latest.driver_name))
+        }
+        if (data.latest.driver_phone) {
+          setDriverPhone(String(data.latest.driver_phone))
         }
       }
     })()
@@ -132,6 +139,7 @@ export function AdminTransferDriverAssignModal({
     const assignment = data.assignment ?? {
       driver_email: driverEmail.trim(),
       driver_name: driverName.trim() || null,
+      driver_phone: driverPhone.trim() || null,
       sent_at: data.sentAt
     }
     setLatest(assignment)
@@ -210,6 +218,21 @@ export function AdminTransferDriverAssignModal({
                 type="text"
                 value={driverName}
               />
+            </label>
+            <label className="block text-sm font-semibold text-forest-900">
+              Driver mobile (for client contact once paid in full)
+              <input
+                autoComplete="tel"
+                className="mt-1 block w-full rounded-xl border-2 border-forest-200 px-3 py-2 text-sm text-forest-900"
+                inputMode="tel"
+                onChange={(e) => setDriverPhone(e.target.value)}
+                placeholder="+34 600 000 000"
+                type="tel"
+                value={driverPhone}
+              />
+              <span className="mt-1 block text-xs font-normal text-forest-600">
+                Guests only see this after the booking is paid in full.
+              </span>
             </label>
             <label className="block text-sm font-semibold text-forest-900">
               Note for driver (optional)

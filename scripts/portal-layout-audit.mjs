@@ -23,11 +23,13 @@ const outDir = process.env.LAYOUT_ARTIFACT_DIR || '/opt/cursor/artifacts'
 const label = process.env.LAYOUT_LABEL || 'audit'
 const takeShots = process.env.LAYOUT_SCREENSHOTS === '1'
 
-const sections = ['home', 'trip', 'payments', 'messages', 'documents']
+const sections = ['home', 'trip', 'transfers', 'payments', 'messages', 'documents']
 const viewports = [
   { name: 'mobile-360', width: 360, height: 740 },
   { name: 'mobile-390', width: 390, height: 844 },
+  { name: 'mobile-412', width: 412, height: 915 },
   { name: 'mobile-414', width: 414, height: 896 },
+  { name: 'desktop-1280', width: 1280, height: 900 },
   { name: 'desktop', width: 1440, height: 900 }
 ]
 
@@ -63,11 +65,25 @@ const openMessagesComposer = async (page) => {
     if (/write a message/i.test(t)) await write.click()
   }
   await page.waitForTimeout(300)
-  const transfers = page.getByRole('button', { name: /^transfers$/i }).first()
-  if (await transfers.isVisible({ timeout: 2000 }).catch(() => false)) {
-    await transfers.click()
-    await page.waitForTimeout(500)
-    return true
+  // Interest category chip inside the Messages composer — exclude primary nav "Transfers" / "Car".
+  const transfers = page.locator('button').filter({ hasText: /^Transfers$/i })
+  const count = await transfers.count()
+  for (let i = 0; i < count; i += 1) {
+    const btn = transfers.nth(i)
+    const inNav = await btn.evaluate((el) => {
+      return Boolean(
+        el.closest('aside') ||
+          el.closest('.portal-bottom-nav') ||
+          el.closest('nav[aria-label="Client portal sections"]') ||
+          el.closest('nav[aria-label="Client portal primary navigation"]')
+      )
+    }).catch(() => true)
+    if (inNav) continue
+    if (await btn.isVisible({ timeout: 500 }).catch(() => false)) {
+      await btn.click({ force: true })
+      await page.waitForTimeout(500)
+      return true
+    }
   }
   return false
 }
