@@ -51,15 +51,16 @@ function HubCard({
         'flex min-h-[5.5rem] w-full items-start gap-3 rounded-2xl border bg-[#ffffff] px-4 py-4 text-left shadow-soft transition',
         'hover:border-fairway-700/35 hover:shadow-[0_12px_32px_rgba(6,59,42,0.08)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-600/30',
-        accent ? 'border-brand-300/80 bg-brand-50/40' : 'border-forest-100'
+        accent ? 'border-fairway-300 bg-fairway-50' : 'border-forest-100'
       )}
       onClick={onActivate}
       type="button"
     >
       <span
         className={cx(
+          // Use forest/fairway tokens — `bg-brand-*` numerics are not in the Tailwind brand map.
           'mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-          accent ? 'bg-brand-700 text-white' : 'bg-forest-100 text-forest-800'
+          accent ? 'bg-forest-800 text-white' : 'bg-forest-100 text-forest-800'
         )}
       >
         <Icon aria-hidden className="h-5 w-5" />

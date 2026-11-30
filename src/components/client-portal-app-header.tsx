@@ -29,16 +29,16 @@ export function ClientPortalAppHeader({
 }: ClientPortalAppHeaderProps) {
   const name = firstName.trim()
   const ref = bookingRef?.trim() ?? ''
-  const dates = tripDatesLine?.trim() ?? ''
-  const metaParts = [ref ? `Ref ${ref}` : null, dates || null].filter(Boolean) as string[]
-  const meta = metaParts.join(' · ')
+  // Ref only in the bar — trip dates live on Plan / Home cards so the ref never truncates.
+  const meta = ref ? `Ref ${ref}` : sectionLabel
+  void tripDatesLine
 
   return (
     <header
       className="client-portal-app-header fixed inset-x-0 top-0 z-[70] border-b border-forest-200/90 bg-[#ffffff] pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_0_rgba(6,32,22,0.04),0_8px_24px_rgba(6,32,22,0.06)]"
       data-client-header="app"
     >
-      <div className="mx-auto flex h-[var(--client-app-header-h)] w-full max-w-[1680px] items-center gap-3 px-4 sm:gap-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[var(--client-app-header-h)] w-full max-w-[1680px] items-center gap-2.5 px-3 sm:gap-3.5 sm:px-6 lg:px-8">
         <button
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -54,17 +54,20 @@ export function ClientPortalAppHeader({
 
         <BrandLogoPicture
           alt="Golf Sol Ireland"
-          className="h-9 w-auto shrink-0 object-contain sm:h-10"
+          className="h-8 w-auto shrink-0 object-contain sm:h-10"
           height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
           width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
         />
 
-        <div className="min-w-0 flex-1 overflow-hidden leading-tight">
+        <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-display text-[1.05rem] font-semibold tracking-tight text-forest-950 sm:text-lg">
             {name || 'Your trip desk'}
           </p>
-          <p className="mt-0.5 truncate font-ge text-[0.75rem] text-forest-600 sm:text-sm" title={meta || sectionLabel}>
-            {meta || sectionLabel}
+          <p
+            className="mt-0.5 font-ge text-[0.7rem] leading-snug text-forest-600 [overflow-wrap:anywhere] sm:text-sm"
+            title={meta}
+          >
+            {meta}
           </p>
         </div>
 

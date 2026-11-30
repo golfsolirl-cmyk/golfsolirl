@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { ChevronDown, MessageCircle, UserRound } from 'lucide-react'
+import { ChevronDown, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { FocusTrapDialog } from '../components/focus-trap-dialog'
 import { type ClientPortalTransferHeroRow } from '../components/client-portal-identity-hero'
@@ -271,12 +271,6 @@ export function ClientDashboardPage() {
   const [activeClientSection, setActiveClientSection] = useState<ClientPortalSectionId>(
     () => (import.meta.env.DEV ? readClientDashboardDevFixtureSection() : null) ?? 'home'
   )
-  const [teamMessagingOpen, setTeamMessagingOpen] = useState(
-    () =>
-      import.meta.env.DEV &&
-      isClientDashboardDevFixtureActive() &&
-      readClientDashboardDevFixtureSection() === 'messages'
-  )
   const [documentAccess, setDocumentAccess] = useState<{ terms: boolean; welcome: boolean }>({
     terms: false,
     welcome: false
@@ -326,7 +320,6 @@ export function ClientDashboardPage() {
     clearTripWorkspaceDraft()
     setTripDraft(null)
     setTransferBuilderOpen(false)
-    setTeamMessagingOpen(false)
     setInterestModalCategory(null)
     setInterestDraftBody('')
     setInterestSubmitError(null)
@@ -1694,7 +1687,6 @@ export function ClientDashboardPage() {
 
   const openTeamMessagingAndScroll = () => {
     setActiveClientSection('messages')
-    setTeamMessagingOpen(true)
     window.requestAnimationFrame(() => {
       document.getElementById('portal-interest')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     })
@@ -1703,7 +1695,6 @@ export function ClientDashboardPage() {
   const openInterestModal = (category: PortalInterestCategory, options?: { readonly stayOnTrip?: boolean }) => {
     if (!options?.stayOnTrip) {
       setActiveClientSection('messages')
-      setTeamMessagingOpen(true)
     } else {
       setActiveClientSection('trip')
     }
@@ -2473,39 +2464,98 @@ export function ClientDashboardPage() {
       </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="contact" showWhen={['messages', 'contact']}>
-      <div className="space-y-8">
-      <section className="rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
-        <h2 className="sr-only">Contact</h2>
-        <p className="max-w-2xl text-sm text-forest-600">Call, WhatsApp, or email — Ireland time.</p>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Phone (Ireland)</p>
-            <a className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50" href={`tel:${GSOL_BUSINESS.irishPhoneTel}`}>
-              {GSOL_BUSINESS.irishPhoneDisplay}
-            </a>
-          </li>
-          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">WhatsApp</p>
-            <a
-              className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50"
-              href={GSOL_BUSINESS.whatsappHref}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {GSOL_BUSINESS.whatsappDisplay}
-            </a>
-          </li>
-          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Email</p>
-            <a className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50" href={`mailto:${GSOL_BUSINESS.email}`}>
-              {GSOL_BUSINESS.email}
-            </a>
-          </li>
-        </ul>
+        <ClientPortalSection activeSection={activeClientSection} section="messages" showWhen={['messages', 'contact']}>
+      <div className="space-y-6">
+      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6" id="portal-interest">
+          <p className="max-w-2xl text-sm text-forest-600">
+            Ask about transfers, golf, or hotels — we reply in the same thread.
+          </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <LuxuryButton onClick={() => openInterestModal('transfers')} type="button" variant="secondary">
+                  <PortalInterestCategoryGlyph category="transfers" size="sm" />
+                  Transfers
+                </LuxuryButton>
+                <LuxuryButton onClick={() => openInterestModal('golf_courses')} type="button" variant="secondary">
+                  <PortalInterestCategoryGlyph category="golf_courses" size="sm" />
+                  Golf courses
+                </LuxuryButton>
+                <LuxuryButton onClick={() => openInterestModal('hotels')} type="button" variant="secondary">
+                  <PortalInterestCategoryGlyph category="hotels" size="sm" />
+                  Hotels
+                </LuxuryButton>
+              </div>
+              {interestTicketsError ? (
+                <p className="mt-3 text-sm text-forest-900" role="alert">
+                  {interestTicketsError}
+                </p>
+              ) : null}
+              {interestTickets.length > 0 ? (
+                <ul className="mt-4 space-y-2">
+                  {interestTickets.map((t) => (
+                    <li key={t.id}>
+                      <button
+                        className="flex w-full items-start gap-3 rounded-xl border border-forest-100 bg-offwhite/80 px-4 py-3 text-left text-sm text-forest-800 transition-colors hover:border-fairway-300 hover:bg-white"
+                        onClick={() => {
+                          setInterestThreadTicketId(t.id)
+                          setInterestFollowUp('')
+                          setInterestFollowUpError(null)
+                        }}
+                        type="button"
+                      >
+                        <PortalInterestCategoryGlyph category={t.category} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="font-semibold text-forest-950">{PORTAL_INTEREST_LABELS[t.category]}</span>
+                          <span className="ml-2 text-xs text-ge-gray500">
+                            {t.status} ·{' '}
+                            {new Date(t.created_at).toLocaleString(undefined, {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </span>
+                          <span className="mt-1 block text-xs text-fairway-700">Open conversation</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-forest-600">No messages yet — use the buttons above to start one.</p>
+              )}
+        </section>
+
+      <section className="rounded-2xl border border-forest-100 bg-white px-4 py-3 shadow-soft sm:px-5">
+        <h2 className="sr-only">Contact us</h2>
+        <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-forest-600">Contact us</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-forest-950">
+          <a className="underline decoration-fairway-500/50 underline-offset-2" href={`tel:${GSOL_BUSINESS.irishPhoneTel}`}>
+            {GSOL_BUSINESS.irishPhoneDisplay}
+          </a>
+          <a
+            className="underline decoration-fairway-500/50 underline-offset-2"
+            href={GSOL_BUSINESS.whatsappHref}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            WhatsApp
+          </a>
+          <a className="underline decoration-fairway-500/50 underline-offset-2" href={`mailto:${GSOL_BUSINESS.email}`}>
+            {GSOL_BUSINESS.email}
+          </a>
+        </div>
       </section>
-      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
-        <h2 className="font-display text-lg font-semibold text-forest-950">Your details</h2>
+
+      <details className="group rounded-2xl border border-forest-100 bg-white p-4 shadow-soft sm:p-5">
+        <summary className="cursor-pointer list-none font-display text-base font-semibold text-forest-950 marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center justify-between gap-3">
+            Your details
+            <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-forest-600 transition group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="mt-4 border-t border-forest-100 pt-4">
+        <h2 className="sr-only">Your details</h2>
 
         {needsManualContactForm ? (
           <>
@@ -2664,108 +2714,14 @@ export function ClientDashboardPage() {
             </div>
           </dl>
         )}
-      </section>
-      </div>
-        </ClientPortalSection>
+        </div>
+      </details>
 
-        <ClientPortalSection activeSection={activeClientSection} section="messages" showWhen={['messages', 'contact']}>
-      <div className="space-y-8">
         <PortalExtraTransferRequestPanel
           accessToken={session.access_token}
           context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
           firstName={greetingFirst}
         />
-      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-sm text-forest-600">
-              Ask about transfers, golf, or hotels — we reply in the same thread.
-            </p>
-            <button
-              aria-expanded={teamMessagingOpen}
-              className={cx(
-                'group relative inline-flex min-h-11 shrink-0 items-center gap-2.5 overflow-hidden rounded-full border border-fairway-600/40',
-                'ge-on-dark bg-gradient-to-r from-forest-950 via-[#0c3d2c] to-forest-950 px-6 py-3.5 text-sm font-semibold text-white',
-                'shadow-[0_10px_36px_rgba(16,185,129,0.28)] ring-1 ring-white/15 transition duration-300',
-                'hover:-translate-y-0.5 hover:border-brand-400/50 hover:shadow-[0_14px_44px_rgba(16,185,129,0.38)]',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white'
-              )}
-              onClick={() => setTeamMessagingOpen((o) => !o)}
-              type="button"
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.12)_45%,transparent_90%)] opacity-0 transition group-hover:translate-x-full group-hover:opacity-100 group-hover:duration-700"
-              />
-              <MessageCircle className="relative h-4 w-4 shrink-0 text-white" strokeWidth={2.25} aria-hidden />
-              <span className="relative">{teamMessagingOpen ? 'Hide messages' : 'Write a message'}</span>
-              <ChevronDown
-                aria-hidden
-                className={cx(
-                  'relative h-4 w-4 shrink-0 text-emerald-100/90 transition-transform duration-300',
-                  teamMessagingOpen ? 'rotate-180' : 'rotate-0'
-                )}
-              />
-            </button>
-          </div>
-          {teamMessagingOpen ? (
-            <div className="mt-6 scroll-mt-28 border-t border-forest-100 pt-6" id="portal-interest" tabIndex={-1}>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <LuxuryButton onClick={() => openInterestModal('transfers')} type="button" variant="secondary">
-                  <PortalInterestCategoryGlyph category="transfers" size="sm" />
-                  Transfers
-                </LuxuryButton>
-                <LuxuryButton onClick={() => openInterestModal('golf_courses')} type="button" variant="secondary">
-                  <PortalInterestCategoryGlyph category="golf_courses" size="sm" />
-                  Golf courses
-                </LuxuryButton>
-                <LuxuryButton onClick={() => openInterestModal('hotels')} type="button" variant="secondary">
-                  <PortalInterestCategoryGlyph category="hotels" size="sm" />
-                  Hotels
-                </LuxuryButton>
-              </div>
-              {interestTicketsError ? (
-                <p className="mt-3 text-sm text-brand-900" role="alert">
-                  {interestTicketsError}
-                </p>
-              ) : null}
-              {interestTickets.length > 0 ? (
-                <ul className="mt-4 space-y-2">
-                  {interestTickets.map((t) => (
-                    <li key={t.id}>
-                      <button
-                        className="flex w-full items-start gap-3 rounded-xl border border-forest-100 bg-offwhite/80 px-4 py-3 text-left text-sm text-forest-800 transition-colors hover:border-fairway-300 hover:bg-white"
-                        onClick={() => {
-                          setInterestThreadTicketId(t.id)
-                          setInterestFollowUp('')
-                          setInterestFollowUpError(null)
-                        }}
-                        type="button"
-                      >
-                        <PortalInterestCategoryGlyph category={t.category} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="font-semibold text-forest-950">{PORTAL_INTEREST_LABELS[t.category]}</span>
-                          <span className="ml-2 text-xs text-ge-gray500">
-                            {t.status} ·{' '}
-                            {new Date(t.created_at).toLocaleString(undefined, {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
-                          </span>
-                          <span className="mt-1 block text-xs text-fairway-700">Open conversation</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-4 text-sm text-forest-600">No messages yet — use the buttons above to start one.</p>
-              )}
-            </div>
-          ) : null}
-        </section>
       </div>
         </ClientPortalSection>
 

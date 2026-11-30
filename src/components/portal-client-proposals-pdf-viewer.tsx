@@ -487,11 +487,7 @@ export function PortalClientProposalsPdfViewer({
         <aside className="min-w-0 border-b border-forest-100/90 bg-white p-4 lg:border-b-0 lg:border-r lg:border-forest-100/90 lg:p-5">
           {hasTransferShelf ? (
             <>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Your documents</p>
-              <p className="mt-1 text-sm leading-snug text-forest-600">
-                Tap a file to open it. Quotes, letters, and receipts we send you all appear here.
-              </p>
-              <ul className="mt-3 max-h-[min(50vh,28rem)] space-y-1.5 overflow-y-auto pr-1">
+              <ul className="max-h-[min(50vh,28rem)] space-y-1.5 overflow-y-auto pr-1" aria-label="Your documents">
                 {sortedTransferDocs.map((row) => {
                   const k = `transfer:${row.id}`
                   return (
