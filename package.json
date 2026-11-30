@@ -5,7 +5,8 @@
   "description": "Premium landing page for Golf Sol Ireland",
   "scripts": {
     "dev": "vite",
-    "build": "npm run generate:sitemap && tsc --noEmit && vite build && node scripts/prerender-seo-shells.mjs",
+    "build": "npm run generate:sitemap && tsc --noEmit && vite build && node scripts/prerender-seo-shells.mjs && node scripts/pdf-runtime-smoke-on-vercel-build.mjs",
+    "smoke:pdf-runtime": "node -e \"import('./server/pdf-runtime-smoke-service.mjs').then(m=>m.handlePdfRuntimeSmoke(process.env).then(r=>{console.log(JSON.stringify(r,null,2)); if(!r.ok) process.exit(1)}))\"",
     "prerender:seo": "node scripts/prerender-seo-shells.mjs",
     "preview": "vite preview",
     "generate:sample-proposal-pdf": "node scripts/generate-sample-proposal-pdf.mjs",
