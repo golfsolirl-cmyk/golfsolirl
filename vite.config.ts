@@ -51,6 +51,7 @@ import { handleAdminMail, handleGmailOauthCallback } from './server/admin-mail-s
 import { handleDeskCustomers, handleDeskQuoteDecision } from './server/desk-quote-service.mjs'
 import { handleExtraTransferRequest } from './server/extra-transfer-request-service.mjs'
 import { handlePriceOffer, handlePriceOfferSweep } from './server/price-offer-service.mjs'
+import { handleAdminCustomerLookup } from './server/admin-customer-lookup-service.mjs'
 import { handleNewsletterSubscribe } from './server/newsletter-subscribe-service.mjs'
 import { handleWeatherRequest } from './server/weather-service.mjs'
 import { handleStripeWebhook } from './server/stripe-webhook-service.mjs'
@@ -1232,6 +1233,37 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
     jsonApi('/api/extra-transfer-request', handleExtraTransferRequest as never, { auth: true })
     jsonApi('/api/price-offer', handlePriceOffer as never, { auth: true })
     jsonApi('/api/price-offer-sweep', handlePriceOfferSweep as never)
+
+    server.middlewares.use('/api/admin-customer-lookup', async (request, response) => {
+      if (request.method !== 'POST') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+      try {
+        const rawBody = await readRequestBody(request)
+        const payload = rawBody ? JSON.parse(rawBody) : {}
+        const authHeader = typeof request.headers.authorization === 'string' ? request.headers.authorization : ''
+        const cookieHeader = typeof request.headers.cookie === 'string' ? request.headers.cookie : ''
+        const result = await handleAdminCustomerLookup(payload, { ...process.env, ...serverEnv }, {
+          authHeader,
+          cookieHeader
+        })
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Lookup failed.'
+        const statusCode =
+          error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 500
+        response.statusCode = statusCode
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message }))
+      }
+    })
 
     server.middlewares.use('/api/admin-mail', async (request, response) => {
       if (request.method !== 'POST') {

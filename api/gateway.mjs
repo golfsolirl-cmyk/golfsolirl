@@ -65,6 +65,7 @@ import {
 } from '../server/client-enquiry-document-email.mjs'
 import { handleAdminMail, handleGmailOauthCallback } from '../server/admin-mail-service.mjs'
 import { handleDeskCustomers, handleDeskQuoteDecision } from '../server/desk-quote-service.mjs'
+import { handleAdminCustomerLookup } from '../server/admin-customer-lookup-service.mjs'
 import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
@@ -1107,6 +1108,20 @@ export default async function handler(req, res) {
         const payload = raw ? JSON.parse(raw) : {}
         const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
         const result = await handleDeskCustomers(payload, process.env, { authHeader })
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'admin-customer-lookup': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const cookieHeader = typeof req.headers?.cookie === 'string' ? req.headers.cookie : ''
+        const result = await handleAdminCustomerLookup(payload, process.env, { authHeader, cookieHeader })
         jsonEnd(res, 200, result)
         return
       }

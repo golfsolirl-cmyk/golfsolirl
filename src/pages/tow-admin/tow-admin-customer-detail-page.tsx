@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TowAdminShell } from '../../components/tow-admin/tow-admin-bar'
+import { AdminCustomerEmailLink } from '../../components/tow-admin/admin-customer-email-link'
 import { TripTrackerPanel } from '../../components/tow-admin/trip-tracker-panel'
 import { ensureAdminSession, towAdmin } from '../../lib/tow-admin-api'
 import {
@@ -100,8 +101,22 @@ export function TowAdminCustomerDetailPage() {
         <div>
           <h1 className="font-ge text-3xl font-extrabold text-gs-dark">{c.fullName || c.email}</h1>
           <p className="text-sm text-slate-500">
-            {[c.businessName, c.email, c.accountRef ? `ref: ${c.accountRef}` : null].filter(Boolean).join(' · ')}
+            {[c.businessName, c.accountRef ? `ref: ${c.accountRef}` : null].filter(Boolean).join(' · ')}
+            {c.email ? (
+              <>
+                {(c.businessName || c.accountRef) && ' · '}
+                <AdminCustomerEmailLink email={c.email} />
+              </>
+            ) : null}
           </p>
+          {c.email ? (
+            <a
+              href={`/admin/lookup?email=${encodeURIComponent(c.email)}`}
+              className="mt-2 inline-block text-sm font-semibold text-gs-green hover:underline"
+            >
+              View full customer lookup →
+            </a>
+          ) : null}
         </div>
         <div className="flex gap-2">
           <button

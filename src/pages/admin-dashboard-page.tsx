@@ -26,6 +26,8 @@ import { AdminDocumentSendDesk } from '../components/admin-document-send-desk'
 import { AdminEmailsCommsDesk } from '../components/admin-emails-comms-desk'
 import { AdminMailDesk, type AdminMailSeed } from '../components/admin-mail-desk'
 import { AdminCustomersDesk, type AdminCustomerDeskSeed } from '../components/admin-customers-desk'
+import { AdminCustomerEmailLink } from '../components/tow-admin/admin-customer-email-link'
+import { AdminBlockedEmailsProvider } from '../components/tow-admin/admin-blocked-emails-context'
 import { AdminEnquiryCardQueue } from '../components/admin-enquiry-card-queue'
 import { ClientDocumentDesk } from '../components/client-documents/client-document-desk'
 import { TransferPaymentStatusBadge } from '../components/transfer-payment-status-badge'
@@ -3998,12 +4000,10 @@ export function AdminDashboardPage() {
               </td>
               <td className="whitespace-nowrap px-4 py-4 font-medium md:px-6">{row.full_name}</td>
               <td className="px-4 py-4 md:px-6">
-                <a
+                <AdminCustomerEmailLink
+                  email={row.email}
                   className="font-medium text-brand-600 underline-offset-2 transition-colors hover:text-brand-700 hover:underline"
-                  href={`mailto:${row.email}`}
-                >
-                  {row.email}
-                </a>
+                />
               </td>
               <td className="hidden px-4 py-4 font-mono text-xs text-forest-800 md:table-cell md:px-6">
                 {row.client_portal_account_ref?.trim() ? row.client_portal_account_ref.trim() : '—'}
@@ -4067,6 +4067,7 @@ export function AdminDashboardPage() {
   }
 
   return (
+    <AdminBlockedEmailsProvider>
     <DashboardLayout
       kicker="Admin"
       subtitle="Start with New quotes. Price the trip, then the guest can pay from their dashboard."
@@ -7770,12 +7771,10 @@ export function AdminDashboardPage() {
                           <td className="px-4 py-4 md:px-6">
                             <p className="font-medium text-forest-900">{prof?.full_name?.trim() || '—'}</p>
                             {prof?.email ? (
-                              <a
+                              <AdminCustomerEmailLink
+                                email={prof.email}
                                 className="text-xs font-medium text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline"
-                                href={`mailto:${prof.email}`}
-                              >
-                                {prof.email}
-                              </a>
+                              />
                             ) : (
                               <p className="mt-1 font-mono text-[11px] text-ge-gray500">{row.owner_id.slice(0, 8)}…</p>
                             )}
@@ -7935,9 +7934,10 @@ export function AdminDashboardPage() {
                     {prof.full_name?.trim() ? <span>{prof.full_name.trim()}</span> : null}
                     {prof.full_name?.trim() && prof.email ? <span className="text-ge-gray500"> · </span> : null}
                     {prof.email ? (
-                      <a className="text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline" href={`mailto:${prof.email}`}>
-                        {prof.email}
-                      </a>
+                      <AdminCustomerEmailLink
+                        email={prof.email}
+                        className="text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline"
+                      />
                     ) : null}
                   </p>
                 ) : (
@@ -8236,5 +8236,6 @@ export function AdminDashboardPage() {
 
       </AdminPortalShell>
     </DashboardLayout>
+    </AdminBlockedEmailsProvider>
   )
 }

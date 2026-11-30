@@ -20,6 +20,7 @@ import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-p
 import { buildGsolCatalogEmail } from './gsol-transactional-catalog.mjs'
 import { amountsMatchEur, parseEurAmount } from '../shared/price-offer.mjs'
 import { upsertPriceOfferFromSend } from './price-offer-service.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const TABLE = 'portal_extra_transfer_requests'
 
@@ -246,6 +247,7 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
   const admin = adminClient(env)
   const user = await requireUser(admin, meta.authHeader)
   const profile = await requireProfile(admin, user.id)
+  await assertCustomerEmailAllowed(admin, profile.email || user.email || '')
 
   if (action === 'create') {
     const maxPassengers =

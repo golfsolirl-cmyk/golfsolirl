@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { TowAdminShell } from '../../components/tow-admin/tow-admin-bar'
+import { AdminCustomerEmailLink } from '../../components/tow-admin/admin-customer-email-link'
 import { ensureAdminSession, towAdmin } from '../../lib/tow-admin-api'
 import { TRIP_TRACKER_STEPS, type TripStepStatus } from '../../lib/tow-admin-constants'
 
@@ -117,19 +118,20 @@ export function TowAdminCustomersPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {shown.map((c) => (
-              <li key={c.id}>
-                <a href={`/admin/customers/${c.id}`} className="flex flex-wrap items-center gap-3 px-4 py-4 hover:bg-slate-50 sm:px-5">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-ge font-extrabold text-gs-dark">{c.fullName || c.email || 'Customer'}</p>
-                    <p className="text-sm text-slate-500">
-                      {[c.businessName, c.email, c.accountRef].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">
-                    Trip {doneCount(c)}/10
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Portal</span>
+              <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-4 hover:bg-slate-50 sm:px-5">
+                <a href={`/admin/customers/${c.id}`} className="min-w-0 flex-1">
+                  <p className="font-ge font-extrabold text-gs-dark">{c.fullName || c.email || 'Customer'}</p>
+                  <p className="text-sm text-slate-500">
+                    {[c.businessName, c.accountRef].filter(Boolean).join(' · ') || 'Open trip desk'}
+                  </p>
                 </a>
+                {c.email ? (
+                  <AdminCustomerEmailLink email={c.email} className="max-w-[14rem] truncate text-sm" />
+                ) : null}
+                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">
+                  Trip {doneCount(c)}/10
+                </span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Portal</span>
               </li>
             ))}
           </ul>

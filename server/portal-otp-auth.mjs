@@ -9,7 +9,7 @@ import { resolveResendToAddress } from './resend-delivery-email.mjs'
 import { parseCookies, safeEqual, verifySessionToken as verifyAdminSession, adminCookieFromHeader } from './admin-session.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
 import { assertApiRateLimit } from './api-rate-limit.mjs'
-import { isAuthEmailBlocked } from './email-address-registry.mjs'
+import { assertCustomerEmailAllowed, BLOCKED_EMAIL_PUBLIC_MESSAGE } from './email-address-registry.mjs'
 import { createEnquiryReferenceId } from '../shared/document-templates.mjs'
 
 export const PORTAL_COOKIE = 'gsol_portal'
@@ -700,10 +700,14 @@ export const handlePortalLogin = async (body, env = process.env, runtime = {}) =
 
   const admin = getAdmin(env)
   const em = normalizeEmail(email)
-  if (em && (await isAuthEmailBlocked(admin, em))) {
-    notePortalLoginFail(lockKey)
-    await new Promise((r) => setTimeout(r, 400))
-    throwStatus(GENERIC_PORTAL_LOGIN_ERROR, 404, 'PORTAL_LOGIN_MISMATCH')
+  if (em) {
+    try {
+      await assertCustomerEmailAllowed(admin, em)
+    } catch {
+      notePortalLoginFail(lockKey)
+      await new Promise((r) => setTimeout(r, 400))
+      throwStatus(BLOCKED_EMAIL_PUBLIC_MESSAGE, 403, 'EMAIL_NOT_PROCESSED')
+    }
   }
 
   let profile = null
@@ -782,9 +786,7 @@ export const handlePortalTokenOpen = async (body, env = process.env, runtime = {
   if (!email) {
     throwStatus('We do not have an email on file for this account. Contact the trip desk.', 400)
   }
-  if (await isAuthEmailBlocked(admin, email)) {
-    throwStatus('This portal link cannot be opened right now. Contact the trip desk.', 403)
-  }
+  await assertCustomerEmailAllowed(admin, email)
 
   const cookieVal = makePortalCookie(profile, liveToken, env)
   const redirectTo = await buildPortalSessionRedirect(admin, email, nextPath, env)
