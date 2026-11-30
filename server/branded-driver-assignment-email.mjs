@@ -71,6 +71,7 @@ const legRowsHtml = (legs) => {
  *   bookingRef: string
  *   paymentStatus: string
  *   passUrl: string
+ *   driverModeUrl?: string | null
  *   qrImgSrc: string
  *   transferLegs: Array<{
  *     dateLabel?: string
@@ -88,6 +89,7 @@ export const buildBrandedDriverAssignmentEmail = (input) => {
   const ref = esc((input.bookingRef || '').trim() || '—')
   const pay = esc(paymentStatusLabel(input.paymentStatus))
   const passUrl = esc(input.passUrl)
+  const driverModeUrl = esc(String(input.driverModeUrl || input.passUrl || '').trim() || input.passUrl)
   const qrSrc = esc(input.qrImgSrc)
   const driverLine =
     input.driverName && String(input.driverName).trim()
@@ -113,15 +115,19 @@ export const buildBrandedDriverAssignmentEmail = (input) => {
     </table>
     ${legRowsHtml(input.transferLegs)}
     ${noteBlock}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 0 0;border-collapse:collapse;">
+    <p style="margin:18px 0 0 0;font-family:${emailFonts.sans};font-size:14px;line-height:1.7;color:${gs.text};">Open <strong>driver mode</strong> once on this phone, then scan the guest QR at pickup to confirm.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0 0;border-collapse:collapse;">
+      <tr><td align="center" style="padding:0 0 12px 0;">
+        <a href="${driverModeUrl}" style="${ctaGreen}">Open driver mode</a>
+      </td></tr>
       <tr><td align="center" style="padding:0 0 14px 0;">
-        <a href="${passUrl}" style="${ctaGreen}">Open driver trip pass</a>
+        <a href="${passUrl}" style="font-family:${emailFonts.sans};font-size:14px;font-weight:700;color:${gs.green};text-decoration:underline;">View guest trip pass</a>
       </td></tr>
       <tr><td align="center" style="padding:0;">
-        <img src="${qrSrc}" alt="QR code — open driver trip pass" width="200" height="200" style="display:block;border:0;max-width:200px;height:auto;" />
+        <img src="${qrSrc}" alt="QR code — guest trip pass" width="200" height="200" style="display:block;border:0;max-width:200px;height:auto;" />
       </td></tr>
       <tr><td align="center" style="padding:10px 0 0 0;font-family:${emailFonts.sans};font-size:12px;line-height:1.5;color:#6b7280;">
-        Scan for live status · <a href="${passUrl}" style="color:${gs.green};font-weight:700;text-decoration:none;">${passUrl}</a>
+        Guest QR opens live payment status · <a href="${passUrl}" style="color:${gs.green};font-weight:700;text-decoration:none;">${passUrl}</a>
       </td></tr>
     </table>`
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Car, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Car, CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react'
+import { captureDriverModeFromUrl, readDriverModeToken } from '../lib/driver-mode-storage'
 import { usePageMeta } from '../lib/use-page-meta'
 import { cx } from '../lib/utils'
 
@@ -12,6 +13,7 @@ type DriverPassPayload = {
   leadName?: string
   passengers?: number | null
   nextTransfer?: {
+    bookingId?: string
     pickupLabel?: string
     dropoffLabel?: string
     scheduledAt?: string | null
@@ -19,6 +21,13 @@ type DriverPassPayload = {
   }
   balanceDueEur?: number
   passUrl?: string
+  driverModeActive?: boolean
+  canConfirmPickup?: boolean
+  pickupConfirmed?: {
+    at?: string
+    driverName?: string | null
+    driverEmail?: string
+  } | null
   refreshedAt?: string
   message?: string
 }
@@ -28,33 +37,33 @@ const BANNER_COPY: Record<
   { title: string; detail: string; tone: 'success' | 'warning' | 'error' | 'muted' }
 > = {
   paid_in_full: {
-    title: 'Paid in full',
-    detail: 'This transfer is cleared for pickup. Show this screen to your driver.',
+    title: 'PAID IN FULL',
+    detail: 'This transfer is cleared for pickup.',
     tone: 'success'
   },
   deposit_paid: {
-    title: 'Deposit received',
-    detail: 'Deposit is on file. Balance is due before travel unless ops has confirmed otherwise.',
+    title: 'DEPOSIT PAID',
+    detail: 'Deposit is on file. Balance may still be due before travel.',
     tone: 'warning'
   },
   not_paid: {
-    title: 'Not paid yet',
-    detail: 'Payment is still outstanding. Do not travel until Golf Sol Ireland confirms payment.',
+    title: 'NOT PAID',
+    detail: 'Payment is still outstanding. Do not depart until Golf Sol Ireland confirms payment.',
     tone: 'error'
   },
   cancelled: {
-    title: 'Cancelled',
-    detail: 'This transfer booking is cancelled. Contact Golf Sol Ireland if you think this is wrong.',
+    title: 'CANCELLED',
+    detail: 'This transfer booking is cancelled.',
     tone: 'muted'
   }
 }
 
 const toneClass = (tone: (typeof BANNER_COPY)[StatusBanner]['tone']) =>
   cx(
-    tone === 'success' && 'border-emerald-400 bg-gradient-to-br from-fairway-50 to-white text-forest-950',
-    tone === 'warning' && 'border-amber-400 bg-amber-50 text-forest-950',
-    tone === 'error' && 'border-red-400 bg-red-50 text-forest-950',
-    tone === 'muted' && 'border-forest-200 bg-forest-50 text-forest-900'
+    tone === 'success' && 'border-emerald-500 bg-gradient-to-br from-emerald-50 to-white text-forest-950',
+    tone === 'warning' && 'border-amber-500 bg-amber-50 text-forest-950',
+    tone === 'error' && 'border-red-500 bg-red-50 text-forest-950',
+    tone === 'muted' && 'border-forest-300 bg-forest-100 text-forest-900'
   )
 
 const formatWhen = (iso: string | null | undefined, timingNote: string | null | undefined) => {
@@ -74,6 +83,16 @@ const formatWhen = (iso: string | null | undefined, timingNote: string | null | 
   return (timingNote ?? '').trim() || 'ASAP · next available driver'
 }
 
+const formatDublin = (iso: string) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-IE', {
+    timeZone: 'Europe/Dublin',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  })
+}
+
 const fmtEur = (n: number) =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(n)
 
@@ -83,9 +102,11 @@ export function DriverPassPage() {
     return path.startsWith('/pass/') ? path.slice('/pass/'.length).split('/')[0]?.trim().toLowerCase() ?? '' : ''
   }, [])
 
+  const [driverToken, setDriverToken] = useState<string | null>(null)
+
   usePageMeta({
     title: 'Trip pass · Golf Sol Ireland',
-    description: 'Live transfer payment status for your Costa del Sol driver pickup.',
+    description: 'Live transfer payment status for Costa del Sol driver pickup.',
     canonicalPath: token ? `/pass/${token}` : '/pass',
     noIndex: true
   })
@@ -93,6 +114,12 @@ export function DriverPassPage() {
   const [data, setData] = useState<DriverPassPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmBusy, setConfirmBusy] = useState(false)
+  const [confirmFlash, setConfirmFlash] = useState<string | null>(null)
+
+  useEffect(() => {
+    setDriverToken(captureDriverModeFromUrl())
+  }, [])
 
   const load = useCallback(async () => {
     if (!token) {
@@ -102,7 +129,10 @@ export function DriverPassPage() {
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch(`/api/driver-pass?token=${encodeURIComponent(token)}`, {
+      const key = driverToken || readDriverModeToken()
+      const qs = new URLSearchParams({ token })
+      if (key) qs.set('driverToken', key)
+      const res = await fetch(`/api/driver-pass?${qs.toString()}`, {
         method: 'GET',
         headers: { Accept: 'application/json' }
       })
@@ -118,7 +148,7 @@ export function DriverPassPage() {
     } finally {
       setBusy(false)
     }
-  }, [token])
+  }, [token, driverToken])
 
   useEffect(() => {
     void load()
@@ -127,6 +157,42 @@ export function DriverPassPage() {
     }, 45_000)
     return () => window.clearInterval(t)
   }, [load])
+
+  const confirmPickup = async () => {
+    const key = driverToken || readDriverModeToken()
+    if (!token || !key) {
+      setConfirmFlash('Open driver mode from your assignment email first.')
+      return
+    }
+    setConfirmBusy(true)
+    setConfirmFlash(null)
+    try {
+      const res = await fetch('/api/driver-pass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'confirm-pickup', token, driverToken: key })
+      })
+      const j = (await res.json().catch(() => ({}))) as {
+        message?: string
+        alreadyConfirmed?: boolean
+        pickupConfirmedAt?: string
+      }
+      if (!res.ok) {
+        setConfirmFlash(j.message ?? 'Could not confirm pickup.')
+        return
+      }
+      setConfirmFlash(
+        j.alreadyConfirmed
+          ? `Pickup was already confirmed${j.pickupConfirmedAt ? ` at ${formatDublin(j.pickupConfirmedAt)}` : ''}.`
+          : `Pickup confirmed${j.pickupConfirmedAt ? ` · ${formatDublin(j.pickupConfirmedAt)} (Dublin)` : ''}.`
+      )
+      await load()
+    } catch {
+      setConfirmFlash('Network error while confirming pickup.')
+    } finally {
+      setConfirmBusy(false)
+    }
+  }
 
   const banner = data?.statusBanner ? BANNER_COPY[data.statusBanner] : null
   const next = data?.nextTransfer
@@ -162,7 +228,7 @@ export function DriverPassPage() {
           <div className="space-y-5">
             <div className={cx('rounded-[1.75rem] border-2 px-5 py-6 shadow-soft', toneClass(banner.tone))}>
               <p className="font-ge text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Status</p>
-              <p className="mt-2 font-display text-3xl font-bold">{banner.title}</p>
+              <p className="mt-2 font-display text-3xl font-bold tracking-tight">{banner.title}</p>
               <p className="mt-3 text-lg leading-relaxed">{banner.detail}</p>
               {data.statusBanner === 'deposit_paid' && typeof data.balanceDueEur === 'number' ? (
                 <p className="mt-4 text-xl font-bold text-amber-900">Balance due: {fmtEur(data.balanceDueEur)}</p>
@@ -187,7 +253,7 @@ export function DriverPassPage() {
                 <div className="flex items-start gap-3">
                   <Car aria-hidden className="mt-1 h-6 w-6 shrink-0 text-brand-600" />
                   <div>
-                    <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">Next transfer</p>
+                    <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">Transfer</p>
                     <p className="mt-2 text-lg font-semibold leading-snug text-forest-950">
                       {next.pickupLabel} → {next.dropoffLabel}
                     </p>
@@ -197,9 +263,43 @@ export function DriverPassPage() {
               </div>
             ) : null}
 
+            {data.pickupConfirmed?.at ? (
+              <div className="rounded-[1.75rem] border-2 border-emerald-400 bg-emerald-50 px-5 py-5 text-forest-950">
+                <p className="flex items-center gap-2 font-display text-xl font-bold">
+                  <CheckCircle2 aria-hidden className="h-6 w-6 text-emerald-700" />
+                  Pickup complete
+                </p>
+                <p className="mt-2 text-base leading-relaxed">
+                  {formatDublin(data.pickupConfirmed.at)} (Dublin)
+                  {data.pickupConfirmed.driverName ? ` · ${data.pickupConfirmed.driverName}` : ''}
+                </p>
+              </div>
+            ) : null}
+
+            {data.canConfirmPickup ? (
+              <button
+                className="inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl bg-brand-800 px-5 py-4 text-lg font-bold text-white shadow-md transition hover:bg-brand-700 disabled:opacity-60"
+                disabled={confirmBusy}
+                onClick={() => void confirmPickup()}
+                type="button"
+              >
+                {confirmBusy ? 'Confirming…' : 'Confirm pickup'}
+              </button>
+            ) : null}
+
+            {data.driverModeActive && !data.canConfirmPickup && !data.pickupConfirmed ? (
+              <p className="text-center text-sm text-forest-600">Driver mode is active on this phone.</p>
+            ) : null}
+
+            {confirmFlash ? (
+              <p className="rounded-2xl border border-forest-200 bg-white px-4 py-3 text-base text-forest-900" role="status">
+                {confirmFlash}
+              </p>
+            ) : null}
+
             <p className="flex items-start gap-2 text-base leading-relaxed text-forest-700">
               <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-              This page refreshes automatically. It never shows email, phone, or admin links.
+              This page refreshes automatically. It never shows email, full surname, or admin links.
             </p>
 
             <button

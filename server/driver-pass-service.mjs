@@ -171,7 +171,7 @@ const loadBookingByToken = async (admin, token) => {
   const { data, error } = await admin
     .from('transfer_bookings')
     .select(
-      'id, driver_pass_token, payment_status, status, client_display_name, pickup_label, dropoff_label, scheduled_at, client_timing_note, admin_price_eur, deposit_percent, amount_received_eur, enquiry_reference_id, next_available_driver'
+      'id, driver_pass_token, payment_status, status, client_display_name, pickup_label, dropoff_label, scheduled_at, client_timing_note, admin_price_eur, deposit_percent, amount_received_eur, enquiry_reference_id, next_available_driver, client_user_id'
     )
     .eq('driver_pass_token', token)
     .maybeSingle()
@@ -180,6 +180,60 @@ const loadBookingByToken = async (admin, token) => {
   }
   return data
 }
+
+const DRIVER_KEY_RE = /^[a-f0-9]{64}$/i
+
+const loadDriverKey = async (admin, driverToken) => {
+  const tok = String(driverToken || '').trim().toLowerCase()
+  if (!DRIVER_KEY_RE.test(tok)) {
+    return null
+  }
+  const { data, error } = await admin
+    .from('transfer_driver_keys')
+    .select('id, driver_token, driver_email, driver_name')
+    .eq('driver_token', tok)
+    .maybeSingle()
+  if (error) {
+    if (error.code === '42P01') return null
+    throwStatus(error.message, 500)
+  }
+  return data
+}
+
+const latestAssignmentForBooking = async (admin, bookingId) => {
+  const { data, error } = await admin
+    .from('transfer_driver_assignments')
+    .select('id, driver_email, driver_name, driver_key_id, sent_at')
+    .eq('transfer_booking_id', bookingId)
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) {
+    if (error.code === '42P01') return null
+    throwStatus(error.message, 500)
+  }
+  return data
+}
+
+const loadPickupConfirmation = async (admin, bookingId) => {
+  const { data, error } = await admin
+    .from('transfer_pickup_confirmations')
+    .select('id, pickup_confirmed_at, driver_email, driver_name, admin_notified_at')
+    .eq('transfer_booking_id', bookingId)
+    .maybeSingle()
+  if (error) {
+    if (error.code === '42P01') return null
+    throwStatus(error.message, 500)
+  }
+  return data
+}
+
+const adminNotifyEmail = (env) =>
+  env.ADMIN_EMAIL?.trim() ||
+  env.ADMIN_NOTIFY_EMAIL?.trim() ||
+  env.GSOL_ADMIN_EMAIL?.trim() ||
+  env.CONTACT_TO_EMAIL?.trim() ||
+  'info@golfsolirl.com'
 
 const passengersForBooking = async (admin, booking) => {
   const ref = String(booking.enquiry_reference_id ?? '').trim()
@@ -192,8 +246,9 @@ const passengersForBooking = async (admin, booking) => {
 
 /**
  * Public driver pass lookup (service role). No PII beyond masked lead name.
+ * Optional driverToken enables Confirm pickup when this booking is assigned to that driver.
  * @param {NodeJS.ProcessEnv} env
- * @param {{ token?: string, rawScan?: string }} input
+ * @param {{ token?: string, rawScan?: string, driverToken?: string }} input
  */
 export const handleDriverPassLookup = async (env = process.env, input = {}) => {
   const db = getDb(env)
@@ -235,6 +290,28 @@ export const handleDriverPassLookup = async (env = process.env, input = {}) => {
 
   const passengers = await passengersForBooking(db, booking)
   const origin = getGsolSiteUrl().replace(/\/+$/, '')
+  const pickup = await loadPickupConfirmation(db, booking.id)
+  const assignment = await latestAssignmentForBooking(db, booking.id)
+
+  let canConfirmPickup = false
+  let driverModeActive = false
+  const driverKey = await loadDriverKey(db, input.driverToken)
+  if (driverKey && assignment) {
+    const assignedEmail = String(assignment.driver_email || '')
+      .trim()
+      .toLowerCase()
+    const keyEmail = String(driverKey.driver_email || '')
+      .trim()
+      .toLowerCase()
+    if (assignedEmail && keyEmail && assignedEmail === keyEmail) {
+      driverModeActive = true
+      canConfirmPickup = !pickup && (pay === 'paid' || pay === 'deposit') && statusBanner !== 'cancelled'
+      await db
+        .from('transfer_driver_keys')
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq('id', driverKey.id)
+    }
+  }
 
   return {
     ok: true,
@@ -243,6 +320,7 @@ export const handleDriverPassLookup = async (env = process.env, input = {}) => {
     leadName: maskLeadName(booking.client_display_name),
     passengers,
     nextTransfer: {
+      bookingId: booking.id,
       pickupLabel: String(booking.pickup_label ?? '').trim() || 'Pickup TBC',
       dropoffLabel: String(booking.dropoff_label ?? '').trim() || 'Drop-off TBC',
       scheduledAt: booking.scheduled_at ?? null,
@@ -253,6 +331,164 @@ export const handleDriverPassLookup = async (env = process.env, input = {}) => {
     },
     ...(balanceDueEur != null ? { balanceDueEur } : {}),
     passUrl: `${origin}/pass/${token}`,
+    driverModeActive,
+    canConfirmPickup,
+    pickupConfirmed: pickup
+      ? {
+          at: pickup.pickup_confirmed_at,
+          driverName: pickup.driver_name || null,
+          driverEmail: pickup.driver_email
+        }
+      : null,
     refreshedAt: new Date().toISOString()
+  }
+}
+
+/**
+ * Confirm pickup — requires valid driver mode key assigned to this booking.
+ * Idempotent: repeat calls do not re-email admin.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {{ token?: string, driverToken?: string }} input
+ */
+export const handleDriverPassConfirmPickup = async (env = process.env, input = {}) => {
+  const db = getDb(env)
+  const token = String(input.token ?? '').trim().toLowerCase()
+  const driverToken = String(input.driverToken ?? '').trim().toLowerCase()
+  if (!TOKEN_RE.test(token)) {
+    throwStatus('Invalid trip pass.', 404)
+  }
+  if (!DRIVER_KEY_RE.test(driverToken)) {
+    throwStatus('Driver mode is required to confirm pickup.', 403)
+  }
+
+  const booking = await loadBookingByToken(db, token)
+  if (!booking) {
+    throwStatus('Trip pass not found.', 404)
+  }
+
+  const driverKey = await loadDriverKey(db, driverToken)
+  if (!driverKey) {
+    throwStatus('Driver mode key is not valid.', 403)
+  }
+
+  const assignment = await latestAssignmentForBooking(db, booking.id)
+  if (!assignment) {
+    throwStatus('No driver is assigned to this booking yet.', 409)
+  }
+  const assignedEmail = String(assignment.driver_email || '')
+    .trim()
+    .toLowerCase()
+  const keyEmail = String(driverKey.driver_email || '')
+    .trim()
+    .toLowerCase()
+  if (!assignedEmail || assignedEmail !== keyEmail) {
+    throwStatus('This driver mode key is not assigned to this booking.', 403)
+  }
+
+  const pay = String(booking.payment_status ?? 'unpaid').toLowerCase()
+  if (pay !== 'paid' && pay !== 'deposit') {
+    throwStatus('Pickup can only be confirmed after payment.', 409)
+  }
+  if (String(booking.status || '').toLowerCase() === 'cancelled') {
+    throwStatus('This booking is cancelled.', 409)
+  }
+
+  const existing = await loadPickupConfirmation(db, booking.id)
+  if (existing) {
+    return {
+      ok: true,
+      alreadyConfirmed: true,
+      pickupConfirmedAt: existing.pickup_confirmed_at,
+      driverEmail: existing.driver_email,
+      driverName: existing.driver_name || null
+    }
+  }
+
+  const confirmedAt = new Date().toISOString()
+  const { data: inserted, error: insErr } = await db
+    .from('transfer_pickup_confirmations')
+    .insert({
+      transfer_booking_id: booking.id,
+      assignment_id: assignment.id,
+      driver_key_id: driverKey.id,
+      driver_email: driverKey.driver_email,
+      driver_name: driverKey.driver_name || assignment.driver_name || null,
+      pickup_confirmed_at: confirmedAt
+    })
+    .select('id, pickup_confirmed_at, driver_email, driver_name')
+    .maybeSingle()
+
+  if (insErr) {
+    if (String(insErr.code) === '23505') {
+      const again = await loadPickupConfirmation(db, booking.id)
+      return {
+        ok: true,
+        alreadyConfirmed: true,
+        pickupConfirmedAt: again?.pickup_confirmed_at ?? confirmedAt,
+        driverEmail: again?.driver_email ?? driverKey.driver_email,
+        driverName: again?.driver_name || null
+      }
+    }
+    throwStatus(insErr.message, 500)
+  }
+
+  // Soft-update booking status for ops visibility (picked_up when allowed).
+  const st = String(booking.status || '').toLowerCase()
+  if (['pending', 'allocated', 'driver_accepted', 'en_route'].includes(st)) {
+    await db
+      .from('transfer_bookings')
+      .update({ status: 'picked_up', updated_at: confirmedAt })
+      .eq('id', booking.id)
+  }
+
+  let adminEmailed = false
+  try {
+    const { Resend } = await import('resend')
+    const resendKey = env.RESEND_API_KEY?.trim()
+    const from = env.RESEND_FROM_EMAIL?.trim()
+    const to = adminNotifyEmail(env)
+    if (resendKey && from && to) {
+      const ref = formatTransferPassHumanId(booking.enquiry_reference_id, booking.id)
+      const first = maskLeadName(booking.client_display_name).split(/\s+/)[0] || 'Guest'
+      const whenDublin = new Date(confirmedAt).toLocaleString('en-IE', {
+        timeZone: 'Europe/Dublin',
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      })
+      const driverLabel = driverKey.driver_name
+        ? `${driverKey.driver_name} <${driverKey.driver_email}>`
+        : driverKey.driver_email
+      const resend = new Resend(resendKey)
+      const { error: sendErr } = await resend.emails.send({
+        from,
+        to,
+        subject: `Pickup confirmed · ${ref}`,
+        html: `<p>Pickup confirmed for <strong>${ref}</strong>.</p>
+<p>Guest (first name): <strong>${first}</strong></p>
+<p>Leg: ${String(booking.pickup_label || '').trim()} → ${String(booking.dropoff_label || '').trim()}</p>
+<p>Time (Europe/Dublin): ${whenDublin}</p>
+<p>Driver: ${driverLabel}</p>`
+      })
+      if (!sendErr) {
+        adminEmailed = true
+        await db
+          .from('transfer_pickup_confirmations')
+          .update({ admin_notified_at: new Date().toISOString() })
+          .eq('id', inserted.id)
+      } else {
+        console.error('[driver-pass] admin pickup email failed', sendErr.message)
+      }
+    }
+  } catch (e) {
+    console.error('[driver-pass] admin pickup email', e instanceof Error ? e.message : e)
+  }
+
+  return {
+    ok: true,
+    alreadyConfirmed: false,
+    pickupConfirmedAt: inserted?.pickup_confirmed_at ?? confirmedAt,
+    driverEmail: inserted?.driver_email ?? driverKey.driver_email,
+    driverName: inserted?.driver_name || null,
+    adminEmailed
   }
 }

@@ -118,6 +118,22 @@ type DriverAssignmentHint = {
   sent_at: string
 }
 
+type PickupConfirmHint = {
+  pickup_confirmed_at: string
+  driver_email: string
+  driver_name: string | null
+}
+
+const formatDublinPickup = (iso: string) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-IE', {
+    timeZone: 'Europe/Dublin',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  })
+}
+
 const hasQuotePrice = (b: TransferBookingRow) =>
   typeof b.admin_price_eur === 'number' && Number.isFinite(b.admin_price_eur) && b.admin_price_eur > 0
 
@@ -244,6 +260,7 @@ export function AdminTransferPipeline() {
     { id: string; rating: number; comment: string; display_name: string | null; published_at: string | null; submitted_at: string }[]
   >([])
   const [assignHintByBookingId, setAssignHintByBookingId] = useState<Record<string, DriverAssignmentHint>>({})
+  const [pickupHintByBookingId, setPickupHintByBookingId] = useState<Record<string, PickupConfirmHint>>({})
   const [driverAssignRow, setDriverAssignRow] = useState<TransferBookingRow | null>(null)
   const [adminAccessToken, setAdminAccessToken] = useState<string | null>(null)
 
@@ -314,6 +331,31 @@ export function AdminTransferPipeline() {
         setTripByBookingId(ctx)
 
         const payableIds = list.filter(canEmailDriverPass).map((b) => b.id)
+        const allIds = list.map((b) => b.id)
+        if (allIds.length) {
+          const { data: pickupRows } = await supabase
+            .from('transfer_pickup_confirmations')
+            .select('transfer_booking_id, pickup_confirmed_at, driver_email, driver_name')
+            .in('transfer_booking_id', allIds)
+          if (pickupRows?.length) {
+            const picks: Record<string, PickupConfirmHint> = {}
+            for (const row of pickupRows as {
+              transfer_booking_id: string
+              pickup_confirmed_at: string
+              driver_email: string
+              driver_name: string | null
+            }[]) {
+              picks[row.transfer_booking_id] = {
+                pickup_confirmed_at: row.pickup_confirmed_at,
+                driver_email: row.driver_email,
+                driver_name: row.driver_name
+              }
+            }
+            setPickupHintByBookingId(picks)
+          } else {
+            setPickupHintByBookingId({})
+          }
+        }
         if (payableIds.length) {
           const { data: assignRows, error: assignErr } = await supabase
             .from('transfer_driver_assignments')
@@ -594,6 +636,7 @@ export function AdminTransferPipeline() {
     const canDispatch = b.status === 'pending' && !b.assigned_driver_id
     const emailPass = canEmailDriverPass(b)
     const assignHint = assignHintByBookingId[b.id]
+    const pickupHint = pickupHintByBookingId[b.id]
 
     return (
       <li
@@ -731,9 +774,17 @@ export function AdminTransferPipeline() {
 
         {assignHint ? (
           <p className="mt-3 text-xs text-forest-700">
-            Driver pass emailed to <strong className="text-forest-900">{assignHint.driver_name || assignHint.driver_email}</strong>
-            {assignHint.driver_name ? ` (${assignHint.driver_email})` : ''} ·{' '}
+            Driver: <strong className="text-forest-900">{assignHint.driver_name || assignHint.driver_email}</strong>
+            {assignHint.driver_name ? ` (${assignHint.driver_email})` : ''} · emailed{' '}
             {new Date(assignHint.sent_at).toLocaleString()}
+          </p>
+        ) : null}
+        {pickupHint ? (
+          <p className="mt-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-950">
+            Pickup complete ✓ {formatDublinPickup(pickupHint.pickup_confirmed_at)}
+            {pickupHint.driver_name || pickupHint.driver_email
+              ? `, ${pickupHint.driver_name || pickupHint.driver_email}`
+              : ''}
           </p>
         ) : null}
 

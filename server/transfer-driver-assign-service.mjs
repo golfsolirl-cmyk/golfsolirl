@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
@@ -6,13 +7,16 @@ import { getGsolSiteUrl, adaptTransactionalEmailHtmlForBrowserPreview } from './
 import { resolveResendToAddress } from './resend-delivery-email.mjs'
 import { firstNameFromFullName } from '../shared/admin-mail-templates.mjs'
 import { readEnquiryFormFields } from '../shared/client-enquiry-document.mjs'
+import {
+  buildDriverModePassUrl,
+  formatTransferPassHumanId
+} from '../shared/transfer-payment-pass.mjs'
 import { ensureDriverPassToken } from './driver-pass-service.mjs'
 import { generateDriverPassQrPng } from './driver-pass-qr.mjs'
 import {
   buildBrandedDriverAssignmentEmail,
   DRIVER_PASS_QR_CONTENT_ID
 } from './branded-driver-assignment-email.mjs'
-import { formatTransferPassHumanId } from '../src/lib/transfer-payment-pass.ts'
 
 const ASSIGNMENTS_TABLE = 'transfer_driver_assignments'
 
@@ -250,10 +254,63 @@ const loadBooking = async (admin, bookingId) => {
   return data
 }
 
+/**
+ * Reuse an existing driver key for this email, or mint a new long-lived token.
+ * @param {import('@supabase/supabase-js').SupabaseClient} admin
+ * @param {string} driverEmail
+ * @param {string} [driverName]
+ */
+export const ensureDriverKeyForEmail = async (admin, driverEmail, driverName = '') => {
+  const email = validEmail(driverEmail)
+  if (!email) {
+    throwStatus('Driver email is required.', 400)
+  }
+  const { data: existing } = await admin
+    .from('transfer_driver_keys')
+    .select('id, driver_token, driver_email, driver_name')
+    .ilike('driver_email', email)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (existing?.driver_token) {
+    if (driverName && !existing.driver_name) {
+      await admin
+        .from('transfer_driver_keys')
+        .update({ driver_name: driverName, last_seen_at: new Date().toISOString() })
+        .eq('id', existing.id)
+    }
+    return existing
+  }
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const driver_token = randomBytes(32).toString('hex')
+    const { data: inserted, error } = await admin
+      .from('transfer_driver_keys')
+      .insert({
+        driver_token,
+        driver_email: email,
+        driver_name: driverName || null
+      })
+      .select('id, driver_token, driver_email, driver_name')
+      .maybeSingle()
+    if (error) {
+      if (String(error.code) === '23505') continue
+      throwStatus(error.message, 500)
+    }
+    if (inserted?.driver_token) return inserted
+  }
+  throwStatus('Could not create driver mode key.', 500)
+}
+
 const buildMailBundle = async (admin, booking, opts) => {
   const token = await ensureDriverPassToken(admin, booking.id)
   const origin = getGsolSiteUrl().replace(/\/+$/, '')
   const passUrl = `${origin}/pass/${token}`
+  const driverKey = opts?.driverEmail
+    ? await ensureDriverKeyForEmail(admin, opts.driverEmail, opts.driverName || '')
+    : null
+  const driverModeUrl = driverKey?.driver_token
+    ? buildDriverModePassUrl(passUrl, driverKey.driver_token)
+    : passUrl
   const qrPng = await generateDriverPassQrPng(passUrl)
   const qrDataUri = `data:image/png;base64,${qrPng.toString('base64')}`
   const transferLegs = await buildTransferLegs(admin, booking)
@@ -268,6 +325,7 @@ const buildMailBundle = async (admin, booking, opts) => {
     bookingRef,
     paymentStatus: booking.payment_status,
     passUrl,
+    driverModeUrl,
     qrImgSrc: qrImgSrcForHtml,
     transferLegs
   })
@@ -277,6 +335,8 @@ const buildMailBundle = async (admin, booking, opts) => {
     html,
     previewHtml,
     passUrl,
+    driverModeUrl,
+    driverKey,
     qrPng,
     qrDataUri,
     bookingRef,
@@ -323,7 +383,12 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
     throwStatus('Unknown action.', 400)
   }
 
-  const bundle = await buildMailBundle(admin, booking, { driverName, note, forSend: action === 'send' })
+  const bundle = await buildMailBundle(admin, booking, {
+    driverEmail,
+    driverName,
+    note,
+    forSend: action === 'send'
+  })
 
   if (action === 'preview') {
     const latest = await latestAssignment(admin, bookingId)
@@ -334,6 +399,7 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
       html: bundle.previewHtml,
       to: driverEmail,
       passUrl: bundle.passUrl,
+      driverModeUrl: bundle.driverModeUrl,
       bookingRef: bundle.bookingRef,
       latest,
       customerFirstName: bundle.guest.customerFirstName,
@@ -390,9 +456,10 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
       driver_name: driverName || null,
       note: note || null,
       sent_at: sentAt,
-      sent_by_admin_id: auth.user?.id ?? null
+      sent_by_admin_id: auth.user?.id ?? null,
+      driver_key_id: bundle.driverKey?.id ?? null
     })
-    .select('id, driver_email, driver_name, sent_at')
+    .select('id, driver_email, driver_name, sent_at, driver_key_id')
     .maybeSingle()
 
   if (insErr) {
@@ -408,6 +475,7 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
     providerMessageId: data?.id ?? null,
     sentAt,
     assignment: inserted,
-    passUrl: bundle.passUrl
+    passUrl: bundle.passUrl,
+    driverModeUrl: bundle.driverModeUrl
   }
 }

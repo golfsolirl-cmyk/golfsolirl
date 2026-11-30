@@ -70,7 +70,7 @@ import { handleAdminMail, handleGmailOauthCallback } from '../server/admin-mail-
 import { handleDeskCustomers, handleDeskQuoteDecision } from '../server/desk-quote-service.mjs'
 import { handleAdminCustomerLookup } from '../server/admin-customer-lookup-service.mjs'
 import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
-import { handleDriverPassLookup } from '../server/driver-pass-service.mjs'
+import { handleDriverPassConfirmPickup, handleDriverPassLookup } from '../server/driver-pass-service.mjs'
 import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
 import { handlePortalDocumentView } from '../server/portal-document-view-service.mjs'
@@ -1258,11 +1258,30 @@ export default async function handler(req, res) {
           res.end(png)
           return
         }
+        if (action === 'confirm-pickup') {
+          try {
+            const result = await handleDriverPassConfirmPickup(process.env, {
+              token: String(payload.token || query.token || '').trim() || undefined,
+              driverToken: String(payload.driverToken || query.driverToken || '').trim() || undefined
+            })
+            jsonEnd(res, 200, result)
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Request failed.'
+            const statusCode =
+              error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+                ? error.statusCode
+                : 500
+            jsonEnd(res, statusCode, { message })
+          }
+          return
+        }
         const token = String(payload.token || query.token || '').trim()
         const rawScan = String(payload.rawScan || query.rawScan || '').trim()
+        const driverToken = String(payload.driverToken || query.driverToken || '').trim()
         const result = await handleDriverPassLookup(process.env, {
           token: token || undefined,
-          rawScan: rawScan || undefined
+          rawScan: rawScan || undefined,
+          driverToken: driverToken || undefined
         })
         jsonEnd(res, 200, result)
         return

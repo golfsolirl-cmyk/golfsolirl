@@ -2115,7 +2115,10 @@ export function ClientDashboardPage() {
         <ClientPortalSection activeSection={activeClientSection} section="home">
           <div className="space-y-6">
             <PortalPriceOffersSection variant="next-step" />
-            <PortalOverviewTripSummary enquiries={enquiries} />
+            <PortalOverviewTripSummary
+              enquiries={enquiries}
+              onOpenPlanner={() => setActiveClientSection('trip')}
+            />
             <PortalOverviewPaymentStatus
               onOpenPayments={() => setActiveClientSection('payments')}
               transfers={transferBookingsPortal}
