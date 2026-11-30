@@ -48,8 +48,10 @@ import {
   type TripServiceId,
   type TripServiceSelection
 } from '../../../lib/trip-quote-services'
+import { CourseHotelDrivePairFields } from '../../../components/course-hotel-drive-pair-fields'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
+import { resolveMapHotelByName } from '../../../lib/map-drive-pairing'
 import { golferGroupSizeSelectOptions, passengerCountSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -155,6 +157,17 @@ export function SmartTripQuoteForm({
   const [notes, setNotes] = useState(notesSeed)
   const [hotelPreference, setHotelPreference] = useState(hotelsSeed.join(', '))
   const [coursePreference, setCoursePreference] = useState(coursesSeed.join(', '))
+  const courseNames = useMemo(
+    () =>
+      coursePreference
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [coursePreference]
+  )
+  const setCourseNames = useCallback((names: string[]) => {
+    setCoursePreference(names.join(', '))
+  }, [])
   const [termsAccepted, setTermsAccepted] = useState(false)
   const { spamGuard, fieldsProps: spamFieldsProps } = useEnquirySpamGuardState(
     RECAPTCHA_ACTIONS.tripQuote
@@ -184,6 +197,18 @@ export function SmartTripQuoteForm({
     if (hotelsSeed.length) setHotelPreference((prev) => (prev.trim() ? prev : hotelsSeed.join(', ')))
     if (coursesSeed.length) setCoursePreference((prev) => (prev.trim() ? prev : coursesSeed.join(', ')))
   }, [notesSeed, hotelsSeed, coursesSeed])
+
+  // Keep transfer destination aligned with the chosen hotel / area when empty or matching the previous hotel.
+  useEffect(() => {
+    if (!services.transfers) return
+    const hotel = hotelPreference.trim()
+    if (!hotel) return
+    setDestination((prev) => {
+      const p = prev.trim()
+      if (!p || p === hotel || hotelsSeed.includes(p)) return hotel
+      return prev
+    })
+  }, [hotelPreference, services.transfers, hotelsSeed])
 
   useEffect(() => {
     let cancelled = false
@@ -337,6 +362,12 @@ export function SmartTripQuoteForm({
       if (services.accommodation) {
         if (hotelPreference.trim()) formFields.Hotel = hotelPreference.trim()
         if (tierMeta) formFields['Hotel level'] = tierMeta.label
+        const mappedHotel = resolveMapHotelByName(hotelPreference)
+        if (mappedHotel) {
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId] = mappedHotel.id
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType] = PICKUP_DROPOFF_TYPES.hotel
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel] = mappedHotel.name
+        }
       }
 
       if (services.transfers) {
@@ -354,6 +385,8 @@ export function SmartTripQuoteForm({
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pickupLabel] = pickup
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType] = PICKUP_DROPOFF_TYPES.hotel
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel] = dest
+        const mappedDest = resolveMapHotelByName(dest)
+        if (mappedDest) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId] = mappedDest.id
         const paxMatch = (passengers || groupSize).match(/^(\d+)/)
         if (paxMatch) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pax] = paxMatch[1] ?? ''
       }
@@ -552,47 +585,40 @@ export function SmartTripQuoteForm({
             </div>
 
             {services.golf_courses ? (
-              <>
-                <CaptainFieldHint fieldId="groupSize">
-                  <label className="block">
-                    <span className={labelClass}>Squad size (golfers)</span>
-                    <select
-                      className={inputClass}
-                      required
-                      value={groupSize}
-                      onChange={(e) => setGroupSize(e.target.value)}
-                    >
-                      <option value="">Select golfers</option>
-                      {golferGroupSizeSelectOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </CaptainFieldHint>
+              <CaptainFieldHint fieldId="groupSize">
                 <label className="block">
-                  <span className={labelClass}>Courses</span>
-                  <input
+                  <span className={labelClass}>Squad size (golfers)</span>
+                  <select
                     className={inputClass}
-                    placeholder="Course names (optional)"
-                    value={coursePreference}
-                    onChange={(e) => setCoursePreference(e.target.value)}
-                  />
+                    required
+                    value={groupSize}
+                    onChange={(e) => setGroupSize(e.target.value)}
+                  >
+                    <option value="">Select golfers</option>
+                    {golferGroupSizeSelectOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              </>
+              </CaptainFieldHint>
             ) : null}
 
-            {services.accommodation ? (
-              <label className="block">
-                <span className={labelClass}>Hotel / area</span>
-                <input
-                  className={inputClass}
-                  placeholder="Hotel name or area"
-                  value={hotelPreference}
-                  onChange={(e) => setHotelPreference(e.target.value)}
-                />
-              </label>
+            {services.golf_courses || services.accommodation ? (
+              <CourseHotelDrivePairFields
+                idPrefix={formId}
+                courseNames={courseNames}
+                hotelValue={hotelPreference}
+                onCoursesChange={setCourseNames}
+                onHotelChange={setHotelPreference}
+                showCourses={services.golf_courses}
+                showHotel={services.accommodation}
+                showAirportTransfer={services.transfers}
+                showCourseTransfers={services.transfers && services.golf_courses}
+                labelClass={labelClass}
+                inputClass={inputClass}
+              />
             ) : null}
 
             {services.transfers ? (
