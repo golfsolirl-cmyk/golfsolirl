@@ -4,10 +4,10 @@ import type { AdminPortalSectionId } from '../components/admin-sidebar'
 import type { PortalBottomNavItem } from '../components/portal-bottom-nav'
 
 export const CLIENT_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<ClientPortalSectionId>[] = [
-  { id: 'home', label: 'Trip', icon: Home },
+  { id: 'home', label: 'Overview', icon: Home },
+  { id: 'trip', label: 'Trip', icon: LayoutDashboard },
   { id: 'payments', label: 'Pay', icon: CreditCard },
-  { id: 'messages', label: 'Messages', icon: MessageCircle },
-  { id: 'pass', label: 'Pass', icon: Barcode }
+  { id: 'messages', label: 'Requests', icon: MessageCircle }
 ] as const
 
 export const ADMIN_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<AdminPortalSectionId>[] = [
@@ -19,9 +19,9 @@ export const ADMIN_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<AdminPortalSec
 
 /** Sidebar-only sections reachable from mobile “More” menu. */
 export const CLIENT_MORE_SECTIONS: readonly ClientPortalSectionId[] = [
-  'trip',
   'documents',
   'contact',
+  'pass',
   'perks'
 ]
 

@@ -4,6 +4,7 @@ import { GeNavbar, type GeNavbarPortalSlot } from '../pages/golf-experience/sect
 import { GeHero } from '../pages/golf-experience/sections/hero'
 import { GeFooter } from '../pages/golf-experience/sections/ge-footer'
 import { GeBrandLockup } from '../pages/golf-experience/components/brand-lockup'
+import { ClientPortalSlimHeader } from './client-portal-slim-header'
 import { useAuth } from '../providers/auth-provider'
 
 export type DashboardVariant = 'client' | 'admin' | 'driver'
@@ -15,6 +16,12 @@ interface DashboardLayoutProps {
   readonly variant: DashboardVariant
   /** Optional badge / icon row shown beside the hero title (e.g. client notifications). */
   readonly titleAdornment?: ReactNode
+  /** Client slim header — first name for “Hi {name}”. */
+  readonly clientFirstName?: string
+  /** Client slim header — booking / account reference. */
+  readonly clientBookingRef?: string | null
+  /** Client slim header — trip dates already formatted DD/MM/YYYY. */
+  readonly clientTripDatesLine?: string | null
   readonly children: ReactNode
 }
 
@@ -37,7 +44,17 @@ const dublinTimestamp = () => {
   return `${dateLine} at ${timeLine}`
 }
 
-export function DashboardLayout({ title, subtitle, kicker, variant, titleAdornment, children }: DashboardLayoutProps) {
+export function DashboardLayout({
+  title,
+  subtitle,
+  kicker,
+  variant,
+  titleAdornment,
+  clientFirstName,
+  clientBookingRef,
+  clientTripDatesLine,
+  children
+}: DashboardLayoutProps) {
   const { signOut, profile } = useAuth()
   const [clock, setClock] = useState(dublinTimestamp)
 
@@ -59,6 +76,8 @@ export function DashboardLayout({ title, subtitle, kicker, variant, titleAdornme
     [variant, profile?.role, handleSignOut]
   )
 
+  const isClient = variant === 'client'
+
   return (
     <div
       className="ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark"
@@ -67,19 +86,29 @@ export function DashboardLayout({ title, subtitle, kicker, variant, titleAdornme
       <GeNavbar portalSlot={portalSlot} />
 
       <main id="main" className="flex flex-1 flex-col">
-        <GeHero
-          variant="portal"
-          portalBackdrop={variant === 'driver' ? 'classic' : 'admin'}
-          portalKicker={kicker}
-          portalTitle={title}
-          portalTimestamp={clock}
-          portalSubtitle={subtitle}
-          portalAdornment={titleAdornment}
-        />
+        {isClient ? (
+          <div className="ge-pad-under-fixed-header">
+            <ClientPortalSlimHeader
+              bookingRef={clientBookingRef ?? null}
+              firstName={clientFirstName ?? ''}
+              tripDatesLine={clientTripDatesLine ?? null}
+            />
+          </div>
+        ) : (
+          <GeHero
+            variant="portal"
+            portalBackdrop={variant === 'driver' ? 'classic' : 'admin'}
+            portalKicker={kicker}
+            portalTitle={title}
+            portalTimestamp={clock}
+            portalSubtitle={subtitle}
+            portalAdornment={titleAdornment}
+          />
+        )}
 
         <div
           className={
-            variant === 'admin'
+            variant === 'admin' || isClient
               ? 'relative z-[1] mx-auto w-full max-w-[1680px] flex-1 px-5 pb-16 pt-5 text-base leading-relaxed sm:px-8 lg:px-10 lg:pt-6 xl:px-12'
               : 'relative z-[1] mx-auto w-full max-w-[1180px] flex-1 px-5 pb-16 pt-5 text-[1.125rem] leading-[1.72] sm:px-8 sm:text-[1.1875rem] sm:leading-[1.75] md:pb-24 md:pt-6'
           }

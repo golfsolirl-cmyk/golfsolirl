@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { MinimalLoginShell } from '../components/minimal-login-shell'
 import { isSafeInternalPath } from '../lib/internal-redirect'
 
+const FORGOT_REFERENCE_NEUTRAL_MESSAGE =
+  "If that email matches a booking, we've sent your reference number."
+
 /**
  * TOW-style client portal login: email + booking reference (or open a private /portal/:token link).
  * No password and no email code by default.
@@ -15,6 +18,11 @@ export function PortalLoginPage() {
   const [reference, setReference] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotBusy, setForgotBusy] = useState(false)
+  const [forgotMessage, setForgotMessage] = useState<string | null>(null)
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -61,6 +69,25 @@ export function PortalLoginPage() {
     }
   }
 
+  const onForgotSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setForgotBusy(true)
+    setForgotMessage(null)
+    try {
+      const res = await fetch('/api/portal-forgot-reference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim() || email.trim() })
+      })
+      const data = (await res.json().catch(() => ({}))) as { message?: string }
+      setForgotMessage(data.message?.trim() || FORGOT_REFERENCE_NEUTRAL_MESSAGE)
+    } catch {
+      setForgotMessage(FORGOT_REFERENCE_NEUTRAL_MESSAGE)
+    } finally {
+      setForgotBusy(false)
+    }
+  }
+
   return (
     <MinimalLoginShell
       helper="Email and reference from your confirmation."
@@ -83,9 +110,24 @@ export function PortalLoginPage() {
           />
         </div>
         <div>
-          <label className="mb-1.5 block font-ge text-sm font-semibold text-forest-950" htmlFor="portal-ref">
-            Your reference
-          </label>
+          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+            <label className="block font-ge text-sm font-semibold text-forest-950" htmlFor="portal-ref">
+              Your reference
+            </label>
+            <button
+              className="font-ge text-sm font-semibold text-fairway-800 underline decoration-fairway-600/40 underline-offset-2 hover:text-forest-950"
+              onClick={() => {
+                setForgotOpen(true)
+                setForgotMessage(null)
+                if (!forgotEmail.trim() && email.trim()) {
+                  setForgotEmail(email.trim())
+                }
+              }}
+              type="button"
+            >
+              Forgot your reference number?
+            </button>
+          </div>
           <input
             autoComplete="off"
             className="w-full rounded-xl border border-forest-300 bg-white px-3 py-3 font-mono text-base uppercase text-forest-950 outline-none focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
@@ -109,6 +151,59 @@ export function PortalLoginPage() {
           {busy ? 'Opening…' : 'Open my portal'}
         </button>
       </form>
+
+      {forgotOpen ? (
+        <div
+          className="mt-6 rounded-2xl border border-forest-200 bg-offwhite/80 p-4 sm:p-5"
+          id="forgot-reference"
+        >
+          <p className="font-ge text-sm font-semibold text-forest-950">Forgot your reference number?</p>
+          <p className="mt-1 font-ge text-sm leading-relaxed text-forest-700">
+            Enter the email you used on your booking. We will email your reference if we find a match.
+          </p>
+          <form aria-label="Recover reference number" className="mt-4 space-y-3" noValidate onSubmit={(e) => void onForgotSubmit(e)}>
+            <div>
+              <label className="mb-1.5 block font-ge text-sm font-semibold text-forest-950" htmlFor="forgot-ref-email">
+                Email
+              </label>
+              <input
+                autoComplete="email"
+                className="w-full rounded-xl border border-forest-300 bg-white px-3 py-3 font-ge text-base text-forest-950 outline-none focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
+                id="forgot-ref-email"
+                onChange={(e) => setForgotEmail(e.target.value)}
+                required
+                type="email"
+                value={forgotEmail}
+              />
+            </div>
+            {forgotMessage ? (
+              <p className="rounded-xl border border-fairway-200 bg-fairway-50/80 px-3 py-2.5 font-ge text-sm text-forest-900" role="status">
+                {forgotMessage}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-forest-900 px-4 py-2.5 font-ge text-sm font-bold text-white transition hover:bg-forest-800 disabled:opacity-60 sm:flex-none"
+                disabled={forgotBusy}
+                type="submit"
+              >
+                {forgotBusy ? 'Sending…' : 'Email my reference'}
+              </button>
+              <button
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-forest-200 bg-white px-4 py-2.5 font-ge text-sm font-semibold text-forest-800"
+                disabled={forgotBusy}
+                onClick={() => {
+                  setForgotOpen(false)
+                  setForgotMessage(null)
+                }}
+                type="button"
+              >
+                Close
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </MinimalLoginShell>
   )
 }
