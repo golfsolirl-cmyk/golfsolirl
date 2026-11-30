@@ -69,6 +69,8 @@ import { handleAdminMail, handleGmailOauthCallback } from '../server/admin-mail-
 import { handleDeskCustomers, handleDeskQuoteDecision } from '../server/desk-quote-service.mjs'
 import { handleAdminCustomerLookup } from '../server/admin-customer-lookup-service.mjs'
 import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
+import { handleDriverPassLookup } from '../server/driver-pass-service.mjs'
+import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
@@ -1172,6 +1174,42 @@ export default async function handler(req, res) {
         jsonEnd(res, 200, result)
         return
       }
+
+      case 'driver-pass': {
+        if (req.method !== 'POST' && req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        let payload = {}
+        if (req.method === 'POST') {
+          const raw = await readIncomingMessageBodyUtf8(req)
+          payload = raw ? JSON.parse(raw) : {}
+        }
+        const urlObj = new URL(req.url || '/', 'http://localhost')
+        const query = Object.fromEntries(urlObj.searchParams.entries())
+        const action = String(payload.action || query.action || 'get').trim()
+        if (action === 'qr') {
+          const token = String(payload.token || query.token || '').trim()
+          const lookup = await handleDriverPassLookup(process.env, { token })
+          const passUrl = lookup.passUrl
+          const png = await generateDriverPassQrPng(passUrl)
+          applyApiSecurityHeaders(res)
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'image/png')
+          res.setHeader('Cache-Control', 'private, max-age=60')
+          res.end(png)
+          return
+        }
+        const token = String(payload.token || query.token || '').trim()
+        const rawScan = String(payload.rawScan || query.rawScan || '').trim()
+        const result = await handleDriverPassLookup(process.env, {
+          token: token || undefined,
+          rawScan: rawScan || undefined
+        })
+        jsonEnd(res, 200, result)
+        return
+      }
+
 
       case 'admin-login': {
         if (req.method !== 'POST') {

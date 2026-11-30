@@ -89,12 +89,18 @@ const UnifiedPdfSamplePage = lazy(() =>
 const HomepageBrandedPdfSamplePage = lazy(() =>
   import('./pages/homepage-branded-pdf-sample-page').then((m) => ({ default: m.HomepageBrandedPdfSamplePage }))
 )
+const PortalDocumentViewPage = lazy(() =>
+  import('./pages/portal-document-view-page').then((m) => ({ default: m.PortalDocumentViewPage }))
+)
 const DriverDashboardPage = lazy(() =>
   import('./pages/driver-dashboard-page').then((m) => ({ default: m.DriverDashboardPage }))
 )
 const RateTripPage = lazy(() => import('./pages/rate-trip-page').then((m) => ({ default: m.RateTripPage })))
 const QuoteReplyPage = lazy(() => import('./pages/quote-reply-page').then((m) => ({ default: m.QuoteReplyPage })))
 const PayPage = lazy(() => import('./pages/pay-page').then((m) => ({ default: m.PayPage })))
+const DriverPassPage = lazy(() =>
+  import('./pages/driver-pass-page').then((m) => ({ default: m.DriverPassPage }))
+)
 const BusinessCardsPage = lazy(() =>
   import('./pages/business-cards-page').then((m) => ({ default: m.BusinessCardsPage }))
 )
@@ -331,6 +337,14 @@ function resolvePage(): PageComponent {
     return ClientQuotePreviewPage
   }
 
+  if (/^\/dashboard\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
+    return PortalDocumentViewPage
+  }
+
+  if (/^\/admin\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
+    return PortalDocumentViewPage
+  }
+
   if (normalizedPath === '/dashboard') {
     return ClientDashboardPage
   }
@@ -367,6 +381,10 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath.startsWith('/pay/')) {
     return PayPage
+  }
+
+  if (normalizedPath.startsWith('/pass/')) {
+    return DriverPassPage
   }
 
   if (normalizedPath === '/documents/terms' || normalizedPath === '/documents/welcome') {

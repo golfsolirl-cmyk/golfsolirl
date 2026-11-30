@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Car, ShieldCheck } from 'lucide-react'
 import {
+  buildDriverPassUrl,
   encodeTransferPaymentPass,
   formatTransferPassHumanId,
+  parseDriverPassTokenFromScan,
   parseTransferPaymentPass,
   transferPassIsScannable,
   transferPassPaymentLevelFromStatus
@@ -19,6 +22,7 @@ export type TransferPassRow = {
   enquiry_reference_id?: string | null
   scheduled_at?: string | null
   admin_price_eur?: number | null
+  driver_pass_token?: string | null
 }
 
 type ClientTransferPassPanelProps = {
@@ -38,6 +42,57 @@ const formatWhen = (scheduledAt: string | null | undefined) => {
   return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+function TripPassQr({ passUrl }: { readonly passUrl: string }) {
+  const [dataUrl, setDataUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const render = async () => {
+      if (!passUrl.trim()) {
+        return
+      }
+      try {
+        const { default: QRCode } = await import('qrcode')
+        const url = await QRCode.toDataURL(passUrl, {
+          errorCorrectionLevel: 'M',
+          margin: 1,
+          width: 280,
+          color: { dark: '#063B2A', light: '#FFFFFF' }
+        })
+        if (!cancelled) {
+          setDataUrl(url)
+        }
+      } catch {
+        if (!cancelled) {
+          setDataUrl(null)
+        }
+      }
+    }
+    void render()
+    return () => {
+      cancelled = true
+    }
+  }, [passUrl])
+
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-forest-100">
+      {dataUrl ? (
+        <img
+          alt=""
+          className="mx-auto block h-auto w-full max-w-[17.5rem]"
+          draggable={false}
+          height={280}
+          src={dataUrl}
+          width={280}
+        />
+      ) : (
+        <div className="mx-auto h-[280px] max-w-[17.5rem] animate-pulse rounded-xl bg-forest-50" aria-hidden />
+      )}
+      <p className="mt-3 text-center font-mono text-sm text-forest-600">Scan for live payment status</p>
+    </div>
+  )
+}
+
 export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }: ClientTransferPassPanelProps) {
   const scannable = transfers.filter((t) => transferPassIsScannable(t.payment_status))
   const unpaid = transfers.filter((t) => !transferPassIsScannable(t.payment_status))
@@ -47,11 +102,12 @@ export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }
       <div className="rounded-[1.75rem] border border-forest-100 bg-gradient-to-br from-white via-fairway-50/40 to-white p-5 shadow-soft sm:p-7">
         <p className="font-ge text-sm font-extrabold uppercase tracking-[0.18em] text-brand-600">Trip pass</p>
         <h2 className="mt-2 font-display text-2xl font-bold leading-tight text-forest-950 sm:text-3xl">
-          Show your driver this barcode
+          Show your driver this QR code
         </h2>
         <p className="mt-3 max-w-prose text-lg leading-relaxed text-forest-700">
-          After your transfer is <strong className="font-semibold text-forest-900">paid in full</strong>, your Costa del Sol
-          trip pass activates here — like a golf-trip boarding pass. Your driver scans it at pickup to confirm payment.
+          After your transfer is <strong className="font-semibold text-forest-900">quoted and paid</strong> (deposit or
+          paid in full), your Costa del Sol trip pass activates here. Your driver scans the QR for live payment status
+          — like a golf-trip boarding pass.
         </p>
       </div>
 
@@ -60,9 +116,8 @@ export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }
           <Car aria-hidden className="mx-auto h-10 w-10 text-forest-400" />
           <p className="mt-4 font-display text-xl font-semibold text-forest-950">No active pass yet</p>
           <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-forest-600">
-            Once Golf Sol Ireland quotes your transfer and you pay in full, your barcode appears here automatically.
-            If you paid a deposit only, finish the balance under <strong className="font-medium text-forest-800">Payments</strong>{' '}
-            — your pass unlocks when the trip is fully paid.
+            Once Golf Sol Ireland quotes your transfer and you pay your deposit or balance, your QR appears here
+            automatically.
           </p>
           {unpaid.length > 0 && onSelectUnpaid ? (
             <button
@@ -78,7 +133,9 @@ export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }
         <ul className="space-y-5">
           {scannable.map((t) => {
             const level = transferPassPaymentLevelFromStatus(t.payment_status)!
-            const payload = encodeTransferPaymentPass(t.id, level)
+            const token = (t.driver_pass_token ?? '').trim().toLowerCase()
+            const passUrl = buildDriverPassUrl(token) ?? ''
+            const legacyPayload = encodeTransferPaymentPass(t.id, level)
             const humanId = formatTransferPassHumanId(t.enquiry_reference_id, t.id)
             return (
               <li
@@ -101,7 +158,11 @@ export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }
                     payment_status={t.payment_status}
                     size="md"
                   />
-                  <PaymentBarcode className="ring-1 ring-forest-100" value={payload} />
+                  {passUrl ? (
+                    <TripPassQr passUrl={passUrl} />
+                  ) : (
+                    <PaymentBarcode className="ring-1 ring-forest-100" value={legacyPayload} />
+                  )}
                   <p className="flex items-start gap-2 text-base leading-relaxed text-forest-700">
                     <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
                     Present this screen at Málaga AGP meet-and-greet or hotel pickup. Your driver confirms payment before
@@ -128,16 +189,33 @@ export const verifyTransferPassAgainstBookings = (
   raw: string,
   bookings: readonly TransferPassRow[]
 ): TransferPassVerifyResult => {
-  const parsed = parseTransferPaymentPass(raw)
-  if (!parsed) {
-    return {
-      ok: false,
-      headline: 'Unrecognised pass',
-      detail: 'This is not a valid Golf Sol trip pass. Ask the guest to open Trip pass in their client dashboard.',
-      tone: 'error'
+  const scan = parseDriverPassTokenFromScan(raw)
+
+  if (!scan) {
+    const legacyOnly = parseTransferPaymentPass(raw)
+    if (!legacyOnly) {
+      return {
+        ok: false,
+        headline: 'Unrecognised pass',
+        detail: 'This is not a valid Golf Sol trip pass. Ask the guest to open Trip pass in their client dashboard.',
+        tone: 'error'
+      }
     }
   }
-  const row = bookings.find((b) => b.id === parsed.bookingId)
+
+  let row: TransferPassRow | undefined
+
+  if (scan?.kind === 'token') {
+    row = bookings.find((b) => (b.driver_pass_token ?? '').trim().toLowerCase() === scan.token)
+  } else if (scan?.kind === 'legacy') {
+    row = bookings.find((b) => b.id === scan.bookingId)
+  } else {
+    const legacy = parseTransferPaymentPass(raw)
+    if (legacy) {
+      row = bookings.find((b) => b.id === legacy.bookingId)
+    }
+  }
+
   if (!row) {
     return {
       ok: false,
@@ -146,37 +224,43 @@ export const verifyTransferPassAgainstBookings = (
       tone: 'warning'
     }
   }
+
   const pay = String(row.payment_status ?? 'unpaid').toLowerCase()
+  const ref = formatTransferPassHumanId(row.enquiry_reference_id, row.id)
+  const route = `${row.pickup_label} → ${row.dropoff_label}`
+
   if (pay === 'unpaid') {
     return {
       ok: false,
       headline: 'Not paid yet',
-      detail: `${row.pickup_label} → ${row.dropoff_label} — payment still outstanding. Do not depart until ops confirms.`,
+      detail: `${route} — payment still outstanding. Do not depart until ops confirms.`,
       tone: 'error'
     }
   }
-  if (parsed.paymentLevel === 'deposit' && pay === 'deposit') {
+
+  if (pay === 'deposit') {
     return {
-      ok: false,
-      headline: 'Deposit only — balance due',
-      detail: `${row.pickup_label} → ${row.dropoff_label} — deposit on file but trip pass requires full payment. Ask the guest to pay the balance in their dashboard before pickup.`,
+      ok: true,
+      headline: 'Deposit paid — check balance',
+      detail: `${ref} · ${route} — deposit on file. Confirm remaining balance is cleared before long transfers if ops requires it.`,
       tone: 'warning'
     }
   }
-  if (parsed.paymentLevel === 'deposit' && pay !== 'deposit' && pay !== 'paid') {
+
+  if (pay === 'paid') {
     return {
-      ok: false,
-      headline: 'Deposit mismatch',
-      detail: 'Pass shows a deposit but our records differ. Contact Golf Sol before pickup.',
-      tone: 'warning'
+      ok: true,
+      headline: 'Paid in full — good to go',
+      detail: `${ref} · ${route}`,
+      tone: 'success'
     }
   }
-  const ref = formatTransferPassHumanId(row.enquiry_reference_id, row.id)
+
   return {
-    ok: true,
-    headline: pay === 'paid' ? 'Paid in full — good to go' : 'Deposit confirmed — good to go',
-    detail: `${ref} · ${row.pickup_label} → ${row.dropoff_label}`,
-    tone: 'success'
+    ok: false,
+    headline: 'Payment status unclear',
+    detail: `${ref} · ${route} — contact Golf Sol before pickup.`,
+    tone: 'warning'
   }
 }
 

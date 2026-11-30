@@ -23,7 +23,7 @@ export function AdminTransferPassScanPanel() {
       const { data, error } = await supabase
         .from('transfer_bookings')
         .select(
-          'id, pickup_label, dropoff_label, payment_status, deposit_percent, enquiry_reference_id, scheduled_at, admin_price_eur'
+          'id, pickup_label, dropoff_label, payment_status, deposit_percent, enquiry_reference_id, scheduled_at, admin_price_eur, driver_pass_token'
         )
         .order('created_at', { ascending: false })
         .limit(120)

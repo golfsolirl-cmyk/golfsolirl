@@ -85,7 +85,7 @@ export function TransferPassScanner({ onScan, className }: TransferPassScannerPr
               <Camera aria-hidden className="h-12 w-12 text-emerald-200/80" />
               <p className="text-lg font-semibold">Scan guest trip pass</p>
               <p className="max-w-xs text-base leading-relaxed text-emerald-100/85">
-                Point at the barcode on the client&apos;s phone — confirms transfer payment before pickup.
+                Point at the QR on the client&apos;s trip pass — opens live payment status before pickup.
               </p>
             </div>
           )}
@@ -117,7 +117,7 @@ export function TransferPassScanner({ onScan, className }: TransferPassScannerPr
             className="min-h-[3rem] flex-1 rounded-2xl border-2 border-forest-200 px-4 py-3 font-mono text-base text-forest-950"
             id={manualId}
             onChange={(e) => setManualValue(e.target.value)}
-            placeholder="GSOLPAY|…"
+            placeholder="Pass URL or legacy code"
             value={manualValue}
           />
           <button
