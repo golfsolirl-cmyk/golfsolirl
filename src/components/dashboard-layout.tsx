@@ -4,7 +4,6 @@ import { GeNavbar, type GeNavbarPortalSlot } from '../pages/golf-experience/sect
 import { GeHero } from '../pages/golf-experience/sections/hero'
 import { GeFooter } from '../pages/golf-experience/sections/ge-footer'
 import { GeBrandLockup } from '../pages/golf-experience/components/brand-lockup'
-import { ClientPortalSlimHeader } from './client-portal-slim-header'
 import { useAuth } from '../providers/auth-provider'
 
 export type DashboardVariant = 'client' | 'admin' | 'driver'
@@ -16,11 +15,14 @@ interface DashboardLayoutProps {
   readonly variant: DashboardVariant
   /** Optional badge / icon row shown beside the hero title (e.g. client notifications). */
   readonly titleAdornment?: ReactNode
-  /** Client slim header — first name for “Hi {name}”. */
+  /**
+   * @deprecated Prefer composing booking ref / trip dates into `subtitle`.
+   * Kept so existing call sites keep compiling while the slim header is retired.
+   */
   readonly clientFirstName?: string
-  /** Client slim header — booking / account reference. */
+  /** @deprecated Prefer `subtitle` — booking / account reference. */
   readonly clientBookingRef?: string | null
-  /** Client slim header — trip dates already formatted DD/MM/YYYY. */
+  /** @deprecated Prefer `subtitle` — trip dates already formatted DD/MM/YYYY. */
   readonly clientTripDatesLine?: string | null
   readonly children: ReactNode
 }
@@ -44,13 +46,25 @@ const dublinTimestamp = () => {
   return `${dateLine} at ${timeLine}`
 }
 
+/** Build a calm hero subtitle from optional booking meta when callers still pass legacy props. */
+const clientHeroSubtitle = (
+  subtitle: string | undefined,
+  bookingRef: string | null | undefined,
+  tripDatesLine: string | null | undefined
+): string | undefined => {
+  if (subtitle?.trim()) return subtitle.trim()
+  const ref = bookingRef?.trim() ?? ''
+  const dates = tripDatesLine?.trim() ?? ''
+  const parts = [ref ? `Ref ${ref}` : null, dates || null].filter(Boolean) as string[]
+  return parts.length > 0 ? parts.join(' · ') : undefined
+}
+
 export function DashboardLayout({
   title,
   subtitle,
   kicker,
   variant,
   titleAdornment,
-  clientFirstName,
   clientBookingRef,
   clientTripDatesLine,
   children
@@ -77,6 +91,9 @@ export function DashboardLayout({
   )
 
   const isClient = variant === 'client'
+  const resolvedSubtitle = isClient
+    ? clientHeroSubtitle(subtitle, clientBookingRef, clientTripDatesLine) ?? subtitle
+    : subtitle
 
   return (
     <div
@@ -86,25 +103,15 @@ export function DashboardLayout({
       <GeNavbar portalSlot={portalSlot} />
 
       <main id="main" className="flex flex-1 flex-col">
-        {isClient ? (
-          <div className="ge-pad-under-fixed-header">
-            <ClientPortalSlimHeader
-              bookingRef={clientBookingRef ?? null}
-              firstName={clientFirstName ?? ''}
-              tripDatesLine={clientTripDatesLine ?? null}
-            />
-          </div>
-        ) : (
-          <GeHero
-            variant="portal"
-            portalBackdrop={variant === 'driver' ? 'classic' : 'admin'}
-            portalKicker={kicker}
-            portalTitle={title}
-            portalTimestamp={clock}
-            portalSubtitle={subtitle}
-            portalAdornment={titleAdornment}
-          />
-        )}
+        <GeHero
+          variant="portal"
+          portalBackdrop={variant === 'driver' ? 'classic' : variant === 'admin' ? 'admin' : 'client'}
+          portalKicker={kicker}
+          portalTitle={title}
+          portalTimestamp={clock}
+          portalSubtitle={resolvedSubtitle}
+          portalAdornment={titleAdornment}
+        />
 
         <div
           className={

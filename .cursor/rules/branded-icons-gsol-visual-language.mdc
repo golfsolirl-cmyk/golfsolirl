@@ -90,6 +90,6 @@ For **marketing / hero** sequences (e.g. trip desk loading), you may echo the **
 - `src/components/portal-add-to-your-trip-strip.tsx` — large CTA tiles  
 - `src/components/portal-transfer-requests-section.tsx` — interest list + admin logo in thread  
 - `src/pages/client-dashboard-page.tsx` — `InterestCategoryGlyph`, thread modal, ticketing list  
-- `src/components/portal-account-loading-state.tsx` — loader trio aligned to categories  
+- `src/components/portal-add-to-your-trip-strip.tsx` — category tile trio on the trip desk  
 
 When in doubt, **extend the shared lib** rather than adding a second icon system.

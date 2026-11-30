@@ -291,7 +291,7 @@ export function ClientDashboardPage() {
   const [interestFollowUpError, setInterestFollowUpError] = useState<string | null>(null)
   const [interestTicketLatestAdminAt, setInterestTicketLatestAdminAt] = useState<Record<string, string>>({})
   const [invoiceUrlBanner, setInvoiceUrlBanner] = useState<string | null>(null)
-  /** Set from `?transfer_paid=1&transfer_booking_id=` after Stripe (local or prod) */
+  /** Set from `?transfer_paid=1&transfer_booking_id=` after a successful payment return */
   const [stripePaidTransferBookingId, setStripePaidTransferBookingId] = useState<string | null>(null)
   const [transferServiceCardBookingId, setTransferServiceCardBookingId] = useState<string | null>(null)
   const [invoicePanelRefresh, setInvoicePanelRefresh] = useState(0)
@@ -816,7 +816,7 @@ export function ClientDashboardPage() {
       if (a?.data?.session?.user) {
         return
       }
-      /* After Stripe redirect, storage can resolve a beat after isLoading flips */
+      /* After payment return, storage can resolve a beat after isLoading flips */
       await new Promise((r) => setTimeout(r, 500))
       if (cancelled) {
         return
@@ -931,7 +931,7 @@ export function ClientDashboardPage() {
                 continue
               }
               if (data.ok === false) {
-                syncMessage = data.message ?? 'Payment is still processing with Stripe.'
+                syncMessage = data.message ?? 'Payment is still processing — refresh in a moment.'
                 continue
               }
               await loadData()
@@ -1016,7 +1016,7 @@ export function ClientDashboardPage() {
         })
       } else if (sp.get('invoice_cancel') === '1') {
         stripUrl = true
-        parts.push('Checkout was cancelled. You can open Pay again from your trip invoice card whenever you are ready.')
+        parts.push('Payment was cancelled. Open How to pay on your invoice whenever you are ready.')
         sp.delete('invoice_cancel')
       }
       if (sp.get('transfer_paid') === '1') {
@@ -2050,13 +2050,22 @@ export function ClientDashboardPage() {
     }
   }
 
+  const heroSubtitleParts = [
+    accountRefForUi.trim() ? `Ref ${accountRefForUi.trim()}` : null,
+    clientTripDatesLine
+  ].filter(Boolean) as string[]
+  const heroSubtitle =
+    heroSubtitleParts.length > 0
+      ? heroSubtitleParts.join(' · ')
+      : 'Your trip is the home page. Pay, message us, or show your pass from the menu.'
+
   return (
     <DashboardLayout
       clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
       clientFirstName={greetingFirst}
       clientTripDatesLine={clientTripDatesLine}
       kicker="Your trip desk"
-      subtitle="Your trip is the home page. Pay, message us, or show your pass from the menu."
+      subtitle={heroSubtitle}
       title={dashboardTitle}
       variant="client"
     >
@@ -2115,7 +2124,7 @@ export function ClientDashboardPage() {
               ) : null}
         </div>
 
-        <ClientPortalSectionGuide activeSection={activeClientSection} />
+        <ClientPortalSectionGuide activeSection={activeClientSection} clientFirstName={greetingFirst} />
 
         <ClientPortalSection activeSection={activeClientSection} section="home">
           <div className="space-y-10">
