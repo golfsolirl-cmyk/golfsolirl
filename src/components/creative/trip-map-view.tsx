@@ -10,10 +10,17 @@ import { COURSES } from '../../data/coastal-golf-data'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../lib/leaflet-scroll-guard'
 import {
   COURSE_TIER_LABEL,
-  formatHotelDistanceKm,
+  formatApproxDriveLabel,
+  MAP_PAIR_DRIVE_DISCLAIMER,
+  MAP_PAIR_RADIUS_MINUTES,
   matchHotelsForCourse,
   type MatchedHotelRecommendation
 } from '../../lib/course-hotel-tier-match'
+import {
+  matchCoursesForHotelByDrive,
+  type MatchedCourseByDrive
+} from '../../lib/map-drive-pairing'
+import { getUniqueMapHotels } from '../../lib/unique-map-hotels'
 import {
   buildTripMapPlaces,
   filterTripMapPlaces,
@@ -31,7 +38,7 @@ const FILTERS: { id: TripMapFilter; label: string }[] = [
   { id: 'hotels', label: 'Hotels' }
 ]
 
-type DetailTab = 'place' | 'accommodation'
+type DetailTab = 'place' | 'accommodation' | 'courses'
 
 /**
  * Esri Light Gray Canvas — muted out of the box (no CSS filter).
@@ -109,23 +116,35 @@ function SelectedDetail({
   detailTab,
   onDetailTab,
   hotelMatches,
+  courseMatches,
   selectedHotelId,
-  onSelectHotel
+  onSelectHotel,
+  onSelectCourse
 }: {
   readonly place: TripMapPlace
   readonly onClose: () => void
   readonly detailTab: DetailTab
   readonly onDetailTab: (tab: DetailTab) => void
   readonly hotelMatches: readonly MatchedHotelRecommendation[] | null
+  readonly courseMatches: readonly MatchedCourseByDrive[] | null
   readonly selectedHotelId: string | null
   readonly onSelectHotel: (id: string | null) => void
+  readonly onSelectCourse: (courseId: string) => void
 }) {
   const showAccommodation = place.kind === 'course'
+  const showCourses = place.kind === 'hotel'
   const course = showAccommodation ? COURSES.find((c) => c.id === place.id) : null
   const matchMeta = course ? matchHotelsForCourse(course) : null
   const selectedMatch =
     hotelMatches && selectedHotelId
       ? hotelMatches.find((m) => m.hotel.id === selectedHotelId) ?? null
+      : null
+  const hotelCourseMeta =
+    showCourses && courseMatches
+      ? {
+          usedNearestFallback: courseMatches.every((m) => m.scope === 'nearest_fallback'),
+          matches: courseMatches
+        }
       : null
 
   return (
@@ -163,13 +182,21 @@ function SelectedDetail({
         </button>
       </div>
 
-      {showAccommodation ? (
-        <div className="mx-2.5 mb-2 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Course or accommodation">
-          {(
-            [
-              { id: 'place' as const, label: 'Course' },
-              { id: 'accommodation' as const, label: 'Accommodation' }
-            ] as const
+      {showAccommodation || showCourses ? (
+        <div
+          className="mx-2.5 mb-2 flex rounded-xl bg-slate-100 p-1"
+          role="tablist"
+          aria-label={showAccommodation ? 'Course or accommodation' : 'Hotel or courses'}
+        >
+          {(showAccommodation
+            ? ([
+                { id: 'place' as const, label: 'Course' },
+                { id: 'accommodation' as const, label: 'Accommodation' }
+              ] as const)
+            : ([
+                { id: 'place' as const, label: 'Hotel' },
+                { id: 'courses' as const, label: 'Courses' }
+              ] as const)
           ).map(({ id, label }) => (
             <button
               key={id}
@@ -192,7 +219,12 @@ function SelectedDetail({
         <div className="max-h-[min(36vh,240px)] space-y-1.5 overflow-y-auto border-t border-gs-dark/8 px-2.5 py-2">
           <p className="font-ge text-[0.68rem] text-ge-gray600">
             Matching {COURSE_TIER_LABEL[course!.tier]} stay ({matchMeta.targetStars}★)
-            {matchMeta.usedFallback ? ' — adjacent tiers' : ''} · nearest first
+            {matchMeta.usedNearestFallback
+              ? ` — none within ~${MAP_PAIR_RADIUS_MINUTES} min; nearest 3`
+              : matchMeta.usedAdjacentTier
+                ? ' — adjacent tiers in range'
+                : ` within ~${MAP_PAIR_RADIUS_MINUTES} min`}
+            . Approx. drive.
           </p>
           {matchMeta.matches.length === 0 ? (
             <p className="py-2 text-center font-ge text-xs text-ge-gray500">No mapped hotels in this tier band.</p>
@@ -215,10 +247,11 @@ function SelectedDetail({
                     <span className="text-[0.65rem] text-ge-gray500">
                       {match.stars}★ · {match.tierLabel}
                       {match.matchKind === 'adjacent' ? ' · adjacent' : ''}
+                      {match.scope === 'nearest_fallback' ? ` · beyond ~${MAP_PAIR_RADIUS_MINUTES} min` : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 font-ge text-[0.65rem] font-bold text-brand-700">
-                    {formatHotelDistanceKm(match.distanceKm)}
+                  <span className="shrink-0 text-right font-ge text-[0.65rem] font-bold text-brand-700">
+                    {formatApproxDriveLabel(match.drive)}
                   </span>
                 </button>
               )
@@ -242,6 +275,38 @@ function SelectedDetail({
               Add hotel to my trip
             </GeButton>
           ) : null}
+        </div>
+      ) : showCourses && detailTab === 'courses' && hotelCourseMeta ? (
+        <div className="max-h-[min(36vh,240px)] space-y-1.5 overflow-y-auto border-t border-gs-dark/8 px-2.5 py-2">
+          <p className="font-ge text-[0.68rem] text-ge-gray600">
+            {hotelCourseMeta.usedNearestFallback
+              ? `None within ~${MAP_PAIR_RADIUS_MINUTES} min — nearest 3`
+              : `Within ~${MAP_PAIR_RADIUS_MINUTES} min`}
+            . {MAP_PAIR_DRIVE_DISCLAIMER}
+          </p>
+          {hotelCourseMeta.matches.length === 0 ? (
+            <p className="py-2 text-center font-ge text-xs text-ge-gray500">No mapped courses near this hotel.</p>
+          ) : (
+            hotelCourseMeta.matches.map((match) => (
+              <button
+                key={match.course.id}
+                type="button"
+                onClick={() => onSelectCourse(match.course.id)}
+                className="flex w-full min-h-10 items-center justify-between gap-2 rounded-lg bg-white px-2 py-1.5 text-left ring-1 ring-gs-dark/8 transition hover:ring-gs-dark/16"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-ge text-xs font-extrabold text-gs-dark">{match.course.name}</span>
+                  <span className="text-[0.65rem] text-ge-gray500">
+                    {match.course.region} · {COURSE_TIER_LABEL[match.course.tier]}
+                    {match.scope === 'nearest_fallback' ? ` · beyond ~${MAP_PAIR_RADIUS_MINUTES} min` : ''}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right font-ge text-[0.65rem] font-bold text-brand-700">
+                  {formatApproxDriveLabel(match.drive)}
+                </span>
+              </button>
+            ))
+          )}
         </div>
       ) : (
         <div className="relative flex gap-2 border-t border-gs-dark/8 px-2.5 py-2">
@@ -290,9 +355,19 @@ export function TripMapView() {
     [selected]
   )
 
+  const selectedMapHotel = useMemo(() => {
+    if (selected?.kind !== 'hotel') return null
+    return getUniqueMapHotels().find((h) => h.id === selected.id) ?? null
+  }, [selected])
+
   const hotelMatch = useMemo(
     () => (selectedCourse ? matchHotelsForCourse(selectedCourse) : null),
     [selectedCourse]
+  )
+
+  const courseMatch = useMemo(
+    () => (selectedMapHotel ? matchCoursesForHotelByDrive(selectedMapHotel) : null),
+    [selectedMapHotel]
   )
 
   const matchedHotelIds = useMemo(() => {
@@ -300,24 +375,44 @@ export function TripMapView() {
     return new Set(hotelMatch.matches.map((m) => m.hotel.id))
   }, [hotelMatch, detailTab])
 
+  const matchedCourseIds = useMemo(() => {
+    if (!courseMatch || detailTab !== 'courses') return null
+    return new Set(courseMatch.matches.map((m) => m.course.id))
+  }, [courseMatch, detailTab])
+
   const visible = useMemo(() => {
     const base = filterTripMapPlaces(allPlaces, filter)
-    if (!matchedHotelIds || !selectedCourse) return base
-    return base.filter(
-      (p) => p.kind === 'airport' || p.id === selectedCourse.id || (p.kind === 'hotel' && matchedHotelIds.has(p.id))
-    )
-  }, [allPlaces, filter, matchedHotelIds, selectedCourse])
+    if (matchedHotelIds && selectedCourse) {
+      return base.filter(
+        (p) => p.kind === 'airport' || p.id === selectedCourse.id || (p.kind === 'hotel' && matchedHotelIds.has(p.id))
+      )
+    }
+    if (matchedCourseIds && selectedMapHotel) {
+      return base.filter(
+        (p) =>
+          p.kind === 'airport' ||
+          p.id === selectedMapHotel.id ||
+          (p.kind === 'course' && matchedCourseIds.has(p.id))
+      )
+    }
+    return base
+  }, [allPlaces, filter, matchedHotelIds, selectedCourse, matchedCourseIds, selectedMapHotel])
 
   const listPlaces = useMemo(() => {
     if (selectedCourse && detailTab === 'accommodation' && hotelMatch) {
-      // Prefer matched hotels nearest-first in the side list while Accommodation is open.
       const byId = new Map(allPlaces.filter((p) => p.kind === 'hotel').map((p) => [p.id, p]))
       return hotelMatch.matches
         .map((m) => byId.get(m.hotel.id))
         .filter((p): p is TripMapPlace => Boolean(p))
     }
+    if (selectedMapHotel && detailTab === 'courses' && courseMatch) {
+      const byId = new Map(allPlaces.filter((p) => p.kind === 'course').map((p) => [p.id, p]))
+      return courseMatch.matches
+        .map((m) => byId.get(m.course.id))
+        .filter((p): p is TripMapPlace => Boolean(p))
+    }
     return visible.filter((p) => p.kind !== 'airport')
-  }, [selectedCourse, detailTab, hotelMatch, allPlaces, visible])
+  }, [selectedCourse, detailTab, hotelMatch, selectedMapHotel, courseMatch, allPlaces, visible])
 
   const selectPlace = useCallback((id: string | null) => {
     // Tapping a matched hotel while Accommodation is open keeps the course selected.
@@ -328,14 +423,27 @@ export function TripMapView() {
       matchedHotelIds?.has(id)
     ) {
       setSelectedHotelId(id)
-      if (id) setSheetOpen(false)
+      setSheetOpen(false)
       return
     }
+    // Tapping a matched course while Courses is open selects that course (syncs list).
+    if (id && detailTab === 'courses' && matchedCourseIds?.has(id)) {
+      setSelectedId(id)
+      setDetailTab('place')
+      setSelectedHotelId(null)
+      setSheetOpen(false)
+      return
+    }
+    const place = id ? allPlaces.find((p) => p.id === id) : null
     setSelectedId(id)
-    setDetailTab('place')
     setSelectedHotelId(null)
+    if (place?.kind === 'hotel') {
+      setDetailTab('courses')
+    } else {
+      setDetailTab('place')
+    }
     if (id) setSheetOpen(false)
-  }, [detailTab, selectedCourse, matchedHotelIds])
+  }, [detailTab, selectedCourse, matchedHotelIds, matchedCourseIds, allPlaces])
 
   const toggleFullscreen = useCallback(() => {
     setFullscreen((v) => !v)
@@ -480,14 +588,17 @@ export function TripMapView() {
       if (!marker) continue
       const matchedHotel =
         place.kind === 'hotel' && matchedHotelIds?.has(place.id) ? true : false
+      const matchedCourse =
+        place.kind === 'course' && matchedCourseIds?.has(place.id) ? true : false
       const active =
         place.id === selectedId ||
         place.id === hoveredId ||
         place.id === selectedHotelId ||
-        (matchedHotel && detailTab === 'accommodation')
+        (matchedHotel && detailTab === 'accommodation') ||
+        (matchedCourse && detailTab === 'courses')
       marker.setIcon(makePin(place.kind, active))
     }
-  }, [visible, mapReady, selectedId, hoveredId, selectedHotelId, matchedHotelIds, detailTab])
+  }, [visible, mapReady, selectedId, hoveredId, selectedHotelId, matchedHotelIds, matchedCourseIds, detailTab])
 
   useEffect(() => {
     if (!selectedId || !mapReady) return
@@ -609,8 +720,14 @@ export function TripMapView() {
                   detailTab={detailTab}
                   onDetailTab={setDetailTab}
                   hotelMatches={hotelMatch?.matches ?? null}
+                  courseMatches={courseMatch?.matches ?? null}
                   selectedHotelId={selectedHotelId}
                   onSelectHotel={setSelectedHotelId}
+                  onSelectCourse={(courseId) => {
+                    setSelectedId(courseId)
+                    setDetailTab('place')
+                    setSelectedHotelId(null)
+                  }}
                 />
               </div>
             </div>
