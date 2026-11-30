@@ -331,6 +331,11 @@ function resolvePage(): PageComponent {
     return ClientDashboardPage
   }
 
+  // DEV-only signed-in client desk fixture for local screenshots / visual QA.
+  if (import.meta.env.DEV && normalizedPath === '/dev/client-dashboard-fixture') {
+    return ClientDashboardPage
+  }
+
   if (normalizedPath === '/dashboard/admin') {
     return RedirectToAdminPage
   }

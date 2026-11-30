@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { PriceAcceptCard } from './price-accept-card'
 import type { PriceOfferAcceptCardOffer } from '../lib/price-offer'
 import { useAuth } from '../providers/auth-provider'
+import {
+  createClientDashboardDevFixturePriceOffers,
+  isClientDashboardDevFixtureActive
+} from '../dev/client-dashboard-dev-fixture'
 
 export function PortalPriceOffersSection() {
   const { session } = useAuth()
@@ -11,6 +15,12 @@ export function PortalPriceOffersSection() {
   const [tableMissing, setTableMissing] = useState(false)
 
   const load = useCallback(async () => {
+    if (import.meta.env.DEV && isClientDashboardDevFixtureActive()) {
+      setTableMissing(false)
+      setOffers(createClientDashboardDevFixturePriceOffers())
+      setLoading(false)
+      return
+    }
     if (!token) {
       setLoading(false)
       setOffers([])

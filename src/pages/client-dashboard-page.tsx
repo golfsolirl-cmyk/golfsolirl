@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { ChevronDown, MessageCircle, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { FocusTrapDialog } from '../components/focus-trap-dialog'
-import { ClientPortalIdentityHero, type ClientPortalTransferHeroRow } from '../components/client-portal-identity-hero'
+import { type ClientPortalTransferHeroRow } from '../components/client-portal-identity-hero'
 import { LockedContactValue } from '../components/locked-contact-value'
 import { BankTransferPayCard, type BankTransferPayEnquiryHint } from '../components/bank-transfer-pay-card'
 import { ClientPortalPaymentsDue } from '../components/client-portal-payments-due'
@@ -14,7 +14,15 @@ import {
   type ClientPortalSectionId
 } from '../components/client-portal-shell'
 import { PortalTransferServiceCard, type PortalTransferServiceCardModel } from '../components/portal-transfer-service-card'
-import { PortalAccountLoadingState } from '../components/portal-account-loading-state'
+import { GSOL_BUSINESS } from '../lib/business-details'
+import { clientTripDatesLineFromEnquiries } from '../lib/client-trip-dates-line'
+import {
+  fetchPortalDashboardBootstrap,
+  markPortalPerf,
+  measurePortalPerf,
+  readPortalBootstrapCache,
+  type PortalDashboardBootstrapPayload
+} from '../lib/portal-dashboard-bootstrap'
 import {
   PortalClientProposalsPdfViewer,
   type ProposalRowLite,
@@ -32,7 +40,7 @@ import { PortalPriceOffersSection } from '../components/portal-price-offers-sect
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
 import { PortalItineraryJourneySection } from '../components/portal-itinerary-journey-section'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
-import { DashboardLayout, DashboardLoadingShell } from '../components/dashboard-layout'
+import { DashboardLayout } from '../components/dashboard-layout'
 import {
   buildClientDataCardSections,
   buildClientSubmittedFormsSections,
@@ -73,6 +81,11 @@ import {
   type PortalInterestTicketMessageRow,
   type PortalInterestTicketRow
 } from '../lib/portal-interest-tickets'
+import {
+  createClientDashboardDevFixtureBootstrap,
+  isClientDashboardDevFixtureActive,
+  readClientDashboardDevFixtureSection
+} from '../dev/client-dashboard-dev-fixture'
 
 interface ProposalRow {
   id: string
@@ -233,12 +246,22 @@ type ClientPortalTransferBookingRow = {
 export function ClientDashboardPage() {
   const { session, profile, isLoading, refreshProfile } = useAuth()
   const contactSyncAttempted = useRef(false)
+  const [devFixtureActive] = useState(() =>
+    import.meta.env.DEV ? isClientDashboardDevFixtureActive() : false
+  )
   const [proposals, setProposals] = useState<ProposalRow[]>([])
   const [packageBuilds, setPackageBuilds] = useState<PackageBuildRow[]>([])
   const [proposalsError, setProposalsError] = useState<string | null>(null)
-  const [listLoading, setListLoading] = useState(true)
-  const [activeClientSection, setActiveClientSection] = useState<ClientPortalSectionId>('home')
-  const [teamMessagingOpen, setTeamMessagingOpen] = useState(false)
+  const [softRefreshing, setSoftRefreshing] = useState(false)
+  const [activeClientSection, setActiveClientSection] = useState<ClientPortalSectionId>(
+    () => (import.meta.env.DEV ? readClientDashboardDevFixtureSection() : null) ?? 'home'
+  )
+  const [teamMessagingOpen, setTeamMessagingOpen] = useState(
+    () =>
+      import.meta.env.DEV &&
+      isClientDashboardDevFixtureActive() &&
+      readClientDashboardDevFixtureSection() === 'messages'
+  )
   const [documentAccess, setDocumentAccess] = useState<{ terms: boolean; welcome: boolean }>({
     terms: false,
     welcome: false
@@ -273,25 +296,114 @@ export function ClientDashboardPage() {
   const [invoicePanelRefresh, setInvoicePanelRefresh] = useState(0)
   const [invoiceHighlightId, setInvoiceHighlightId] = useState<string | null>(null)
   const [transferPortalDocuments, setTransferPortalDocuments] = useState<TransferPortalDocumentRow[]>([])
-  const listDataInflightRef = useRef(0)
+  const portalContentMarkedRef = useRef(false)
 
-  const loadData = useCallback(async () => {
+  const markFirstPortalContent = useCallback(() => {
+    if (portalContentMarkedRef.current) {
+      return
+    }
+    portalContentMarkedRef.current = true
+    markPortalPerf('portal-dashboard-content')
+  }, [])
+
+  const resetTripShellAndModals = useCallback(() => {
+    clearTripWorkspaceDraft()
+    setTripDraft(null)
+    setTransferBuilderOpen(false)
+    setTeamMessagingOpen(false)
+    setInterestModalCategory(null)
+    setInterestDraftBody('')
+    setInterestSubmitError(null)
+    setInterestThreadTicketId(null)
+    setInterestFollowUp('')
+    setInterestFollowUpError(null)
+  }, [])
+
+  const applyBootstrapPayload = useCallback(
+    (payload: PortalDashboardBootstrapPayload) => {
+      setDocumentAccess(payload.documentAccess)
+      setTransferPortalDocuments((payload.transferPortalDocuments ?? []) as TransferPortalDocumentRow[])
+      setEnquiries((payload.enquiries ?? []) as unknown as ClientEnquiryRowLite[])
+
+      const dedupTb = new Map<string, ClientPortalTransferBookingRow>()
+      for (const r of (payload.transferBookings ?? []) as ClientPortalTransferBookingRow[]) {
+        dedupTb.set(r.id, r)
+      }
+      setTransferBookingsPortal([...dedupTb.values()])
+
+      if (payload.proposalsError) {
+        setProposalsError(payload.proposalsError)
+        setProposals([])
+      } else {
+        setProposalsError(null)
+        setProposals((payload.proposals ?? []) as unknown as ProposalRow[])
+      }
+
+      const rawBuilds = (payload.packageBuilds ?? []) as unknown as PackageBuildRow[]
+      setPackageBuilds(rawBuilds)
+      if (rawBuilds.length === 0) {
+        resetTripShellAndModals()
+      }
+
+      const interestErr = payload.interestTicketsError
+      if (interestErr && isMissingPortalInterestTicketsError({ message: interestErr })) {
+        setInterestTickets([])
+        setInterestTicketsError(null)
+        setInterestTicketLatestAdminAt({})
+      } else if (interestErr) {
+        setInterestTickets([])
+        setInterestTicketsError(interestErr)
+        setInterestTicketLatestAdminAt({})
+      } else {
+        setInterestTicketsError(null)
+        setInterestTickets((payload.interestTickets ?? []) as unknown as PortalInterestTicketRow[])
+        setInterestTicketLatestAdminAt({ ...payload.interestTicketLatestAdminAt })
+      }
+
+      markFirstPortalContent()
+    },
+    [markFirstPortalContent, resetTripShellAndModals]
+  )
+
+  const refreshInterestAdminTimes = useCallback(async (supabase: BrowserSupabase, rows: PortalInterestTicketRow[]) => {
+    const ids = rows.map((t) => t.id)
+    if (ids.length === 0) {
+      setInterestTicketLatestAdminAt({})
+      return
+    }
+
+    const { data: adminMsgs, error: adminErr } = await supabase
+      .from('portal_interest_ticket_messages')
+      .select('ticket_id, created_at')
+      .in('ticket_id', ids)
+      .eq('author_kind', 'admin')
+
+    if (adminErr || !adminMsgs) {
+      setInterestTicketLatestAdminAt({})
+      return
+    }
+
+    const latest: Record<string, string> = {}
+    for (const m of adminMsgs as { ticket_id: string; created_at: string }[]) {
+      const prev = latest[m.ticket_id]
+      if (!prev || new Date(m.created_at) > new Date(prev)) {
+        latest[m.ticket_id] = m.created_at
+      }
+    }
+    setInterestTicketLatestAdminAt(latest)
+  }, [])
+
+  const loadDataFallback = useCallback(async () => {
     if (!session?.user) {
       return
     }
 
     const supabase = getSupabaseBrowserClient()
     if (!supabase) {
-      setListLoading(false)
       setProposalsError('Supabase is not configured.')
       return
     }
 
-    listDataInflightRef.current += 1
-    if (listDataInflightRef.current === 1) {
-      setListLoading(true)
-    }
-    try {
     const [propRes, buildRes, docRes, enqRes, transferDocRes, deskDocRes] = await Promise.all([
       supabase.from('proposals').select('id, proposal_id, title, status, created_at, payload').order('created_at', { ascending: false }),
       fetchPackageBuildsClientList(supabase, 40),
@@ -404,19 +516,6 @@ export function ClientDashboardPage() {
       setProposals((propRes.data ?? []) as ProposalRow[])
     }
 
-    const resetTripShellAndModals = () => {
-      clearTripWorkspaceDraft()
-      setTripDraft(null)
-      setTransferBuilderOpen(false)
-      setTeamMessagingOpen(false)
-      setInterestModalCategory(null)
-      setInterestDraftBody('')
-      setInterestSubmitError(null)
-      setInterestThreadTicketId(null)
-      setInterestFollowUp('')
-      setInterestFollowUpError(null)
-    }
-
     if (buildRes.error) {
       setPackageBuilds([])
       resetTripShellAndModals()
@@ -454,44 +553,82 @@ export function ClientDashboardPage() {
         resetTripShellAndModals()
       }
     }
-    } finally {
-      listDataInflightRef.current -= 1
-      if (listDataInflightRef.current <= 0) {
-        listDataInflightRef.current = 0
-        setListLoading(false)
+
+    const { data: interestData, error: interestError } = await supabase
+      .from('portal_interest_tickets')
+      .select('*')
+      .eq('owner_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(40)
+
+    if (interestError) {
+      if (isMissingPortalInterestTicketsError(interestError)) {
+        setInterestTickets([])
+        setInterestTicketsError(null)
+        setInterestTicketLatestAdminAt({})
+      } else {
+        setInterestTickets([])
+        setInterestTicketsError(interestError.message)
+        setInterestTicketLatestAdminAt({})
       }
+    } else {
+      const rows = (interestData ?? []) as PortalInterestTicketRow[]
+      setInterestTicketsError(null)
+      setInterestTickets(rows)
+      await refreshInterestAdminTimes(supabase, rows)
     }
-  }, [session?.user?.id, session?.user?.email, profile?.account_reference_id])
+
+    markFirstPortalContent()
+  }, [
+    session?.user?.id,
+    session?.user?.email,
+    profile?.account_reference_id,
+    resetTripShellAndModals,
+    markFirstPortalContent,
+    refreshInterestAdminTimes
+  ])
+
+  const loadData = useCallback(async () => {
+    if (!session?.user?.id) {
+      return
+    }
+
+    if (devFixtureActive) {
+      applyBootstrapPayload(createClientDashboardDevFixtureBootstrap())
+      setSoftRefreshing(false)
+      return
+    }
+
+    const userId = session.user.id
+    const cached = readPortalBootstrapCache(userId)
+    const hadCache = Boolean(cached)
+    if (cached) {
+      applyBootstrapPayload(cached)
+    }
+
+    const accessToken = session.access_token
+    if (!accessToken) {
+      if (!hadCache) {
+        await loadDataFallback()
+      }
+      return
+    }
+
+    if (hadCache) {
+      setSoftRefreshing(true)
+    }
+
+    try {
+      const payload = await fetchPortalDashboardBootstrap(accessToken)
+      applyBootstrapPayload(payload)
+    } catch {
+      await loadDataFallback()
+    } finally {
+      setSoftRefreshing(false)
+    }
+  }, [devFixtureActive, session?.user?.id, session?.access_token, applyBootstrapPayload, loadDataFallback])
 
   const interestTicketsFetchSeq = useRef(0)
-
-  const refreshInterestAdminTimes = useCallback(async (supabase: BrowserSupabase, rows: PortalInterestTicketRow[]) => {
-    const ids = rows.map((t) => t.id)
-    if (ids.length === 0) {
-      setInterestTicketLatestAdminAt({})
-      return
-    }
-
-    const { data: adminMsgs, error: adminErr } = await supabase
-      .from('portal_interest_ticket_messages')
-      .select('ticket_id, created_at')
-      .in('ticket_id', ids)
-      .eq('author_kind', 'admin')
-
-    if (adminErr || !adminMsgs) {
-      setInterestTicketLatestAdminAt({})
-      return
-    }
-
-    const latest: Record<string, string> = {}
-    for (const m of adminMsgs as { ticket_id: string; created_at: string }[]) {
-      const prev = latest[m.ticket_id]
-      if (!prev || new Date(m.created_at) > new Date(prev)) {
-        latest[m.ticket_id] = m.created_at
-      }
-    }
-    setInterestTicketLatestAdminAt(latest)
-  }, [])
 
   const refreshInterestTickets = useCallback(async () => {
     const seq = ++interestTicketsFetchSeq.current
@@ -657,6 +794,9 @@ export function ClientDashboardPage() {
   }, [isLoading, session?.user?.id, refetchPortal])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading) {
       return
     }
@@ -689,10 +829,13 @@ export function ClientDashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [isLoading, session?.user?.id])
+  }, [devFixtureActive, isLoading, session?.user?.id])
 
   /** Operator magic links should land on admin — bounce off the client desk unless ?as=client. */
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading || !session?.user) {
       return
     }
@@ -707,7 +850,7 @@ export function ClientDashboardPage() {
     if (profile.role === 'admin' && isAllowedAdminLoginEmail(email)) {
       window.location.replace('/admin')
     }
-  }, [isLoading, session?.user?.id, session?.user?.email, profile])
+  }, [devFixtureActive, isLoading, session?.user?.id, session?.user?.email, profile])
 
   useEffect(() => {
     void loadData()
@@ -962,10 +1105,25 @@ export function ClientDashboardPage() {
 
   useEffect(() => {
     contactSyncAttempted.current = false
-    listDataInflightRef.current = 0
+    portalContentMarkedRef.current = false
   }, [session?.user?.id])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
+    if (isLoading) {
+      return
+    }
+    if (!session) {
+      window.location.replace('/portal')
+    }
+  }, [devFixtureActive, isLoading, session])
+
+  useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading || !session?.access_token) {
       return
     }
@@ -1157,7 +1315,7 @@ export function ClientDashboardPage() {
   }, [interestThreadTicketId, interestThreadLoading, session?.user?.id])
 
   useEffect(() => {
-    if (listLoading || typeof window === 'undefined') {
+    if (typeof window === 'undefined') {
       return
     }
     if (window.location.hash === '#portal-interest') {
@@ -1172,7 +1330,7 @@ export function ClientDashboardPage() {
         document.getElementById('request-transfer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     }
-  }, [listLoading])
+  }, [])
 
   useEffect(() => {
     if (isLoading || !session) {
@@ -1730,23 +1888,26 @@ export function ClientDashboardPage() {
     [transferBookingsPortal]
   )
 
-  const tripAddOnQuotes = useMemo(
-    () =>
-      interestTickets
-        .filter((t) => t.status !== 'closed')
-        .map((t) => {
-          const q = typeof t.admin_quote_eur === 'number' && Number.isFinite(t.admin_quote_eur) ? t.admin_quote_eur : 0
-          if (q <= 0) {
-            return null
-          }
-          return { id: t.id, label: PORTAL_INTEREST_LABELS[t.category], quoteEur: q }
-        })
-        .filter((row): row is { id: string; label: string; quoteEur: number } => row != null),
-    [interestTickets]
-  )
+  const clientTripDatesLine = clientTripDatesLineFromEnquiries(enquiries)
 
-  if (isLoading || !session) {
-    return <DashboardLoadingShell label="Loading your dashboard…" />
+  if (!session) {
+    return (
+      <DashboardLayout
+        clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
+        clientFirstName=""
+        clientTripDatesLine={clientTripDatesLine}
+        kicker="Your trip desk"
+        subtitle="Your trip is the home page. Pay, message us, or show your pass from the menu."
+        title="Your dashboard"
+        variant="client"
+      >
+        {isLoading ? (
+          <p className="text-sm text-forest-700" role="status">
+            Loading your dashboard…
+          </p>
+        ) : null}
+      </DashboardLayout>
+    )
   }
 
   const portalSupabase = getSupabaseBrowserClient()
@@ -1764,24 +1925,6 @@ export function ClientDashboardPage() {
   const clientDisplayFullName = resolveClientDisplayFullName(session, profile)
   const clientDisplayPhone = resolveClientPhone(session, profile)
   const accountRef = profile?.account_reference_id?.trim() ?? ''
-  const accountEmailForUi = (session.user.email ?? '').trim()
-  /** Identity hero “Signed in as …”: email until one-time contact saves a name; then saved full name (contact section edits update this too). */
-  let enquiryDisplayNameForGreeting = ''
-  for (const row of enquiries) {
-    const name = clientEnquiryDisplayFullName(row)
-    if (name) {
-      enquiryDisplayNameForGreeting = name
-      break
-    }
-  }
-
-  const signedInAsLine =
-    profile?.portal_contact_completed_at && profile?.full_name?.trim()
-      ? profile.full_name.trim()
-      : profile?.full_name?.trim() ||
-        enquiryDisplayNameForGreeting ||
-        accountEmailForUi ||
-        '—'
   const contactOnboardingDone = Boolean(profile?.portal_contact_completed_at)
   const hasImportedContactDetails =
     Boolean(profile?.full_name?.trim()) && Boolean(profile?.phone?.trim())
@@ -1804,24 +1947,19 @@ export function ClientDashboardPage() {
       ? illustrativeTripPriceRangeEur(tripDraft)
       : null
 
-  const interestHeroAdornment =
+  const unreadMessagesCue =
     hasUnreadInterestReplies ? (
       <button
-        className="ge-on-dark group relative flex max-w-full cursor-pointer items-center gap-3 rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-900/80 via-[#0c3d2c]/85 to-gs-green/90 px-4 py-2.5 text-left shadow-[0_0_0_1px_rgba(19, 96, 71,0.12),0_12px_40px_rgba(16,185,129,0.28)] ring-1 ring-white/10 transition duration-300 hover:-translate-y-0.5 hover:border-brand-700/50 hover:shadow-[0_0_0_1px_rgba(19, 96, 71,0.35),0_16px_48px_rgba(16,185,129,0.35)]"
+        className="w-full rounded-2xl border border-emerald-300/80 bg-fairway-50/95 px-4 py-3.5 text-left shadow-sm transition hover:border-fairway-400"
         onClick={() => openTeamMessagingAndScroll()}
         type="button"
       >
-        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-900">
-          <MessageCircle className="relative z-[1] h-5 w-5 text-fairway-50 drop-shadow-sm" aria-hidden />
-          <span className="pointer-events-none absolute inset-0 rounded-full bg-emerald-400/25 blur-md" aria-hidden />
-          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-chrome-300/90 opacity-80" />
-            <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-chrome-400 ring-2 ring-forest-950/80" />
+        <span className="flex items-center gap-3">
+          <MessageCircle className="h-5 w-5 shrink-0 text-emerald-800" aria-hidden />
+          <span>
+            <span className="block text-xs font-bold uppercase tracking-[0.14em] text-brand-700">New reply</span>
+            <span className="block text-sm font-semibold text-forest-950">We replied in your interest messages — open Requests</span>
           </span>
-        </span>
-        <span className="min-w-0 text-left">
-          <span className="block text-[0.62rem] font-extrabold uppercase tracking-[0.22em] text-emerald-100/95">New reply</span>
-          <span className="block truncate text-sm font-bold leading-snug text-white">In your interest messages</span>
         </span>
       </button>
     ) : null
@@ -1933,16 +2071,18 @@ export function ClientDashboardPage() {
 
   return (
     <DashboardLayout
+      clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
+      clientFirstName={greetingFirst}
+      clientTripDatesLine={clientTripDatesLine}
       kicker="Your trip desk"
       subtitle="Your trip is the home page. Pay, message us, or show your pass from the menu."
       title={dashboardTitle}
-      titleAdornment={interestHeroAdornment}
       variant="client"
     >
-      {listLoading ? (
-        <div className="fixed inset-0 z-[35] flex items-center justify-center overflow-y-auto overscroll-contain bg-offwhite supports-[]:bg-offwhite">
-          <PortalAccountLoadingState compact />
-        </div>
+      {softRefreshing ? (
+        <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.12em] text-forest-600" role="status">
+          Updating your trip desk…
+        </p>
       ) : null}
 
       <ClientPortalShell
@@ -1951,24 +2091,6 @@ export function ClientDashboardPage() {
         unreadMessages={hasUnreadInterestReplies}
       >
         <div className={dashboardPaymentBanner ? 'mb-8 space-y-3' : 'mb-8'}>
-          {activeClientSection === 'home' ? (
-          <ClientPortalIdentityHero
-            accountEmail={session.user.email ?? null}
-            accountPhone={clientDisplayPhone || null}
-            accountNumber={accountRefForUi.trim() ? accountRefForUi : null}
-            className={dashboardPaymentBanner ? '!mb-0' : undefined}
-            emphasizeTransferBookingId={stripePaidTransferBookingId}
-            firstName={greetingFirst}
-            signedInAs={signedInAsLine}
-            tripAddOnQuotes={tripAddOnQuotes}
-            onDownloadTransferQuotePdf={handleTransferQuotePdf}
-            onDownloadTransferPaidInvoicePdf={handleTransferPaidInvoicePdf}
-            paymentInvoices={transferPortalDocuments}
-            onPayTransfer={handlePayTransfer}
-            onViewTransferCard={(t) => setTransferServiceCardBookingId(t.id)}
-            transfers={transferBookingsPortal}
-          />
-          ) : null}
           {dashboardPaymentBanner ? (
                 <div
                   className="flex flex-col gap-3 rounded-2xl border border-emerald-300/80 bg-fairway-50/95 px-4 py-3.5 text-forest-950 shadow-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
@@ -2012,87 +2134,50 @@ export function ClientDashboardPage() {
               ) : null}
         </div>
 
-        {activeClientSection === 'home' ? (
-        <div className="mb-8 rounded-[2rem] border border-forest-100 bg-white px-5 py-5 shadow-soft sm:px-7">
-          <EnquiryTripStageStrip input={clientTripStageInput} variant="client" />
-          <p className="mt-3 font-ge text-sm leading-relaxed text-forest-800">
-            Form sent, then we price it, then you pay, then you travel.
-          </p>
-        </div>
-        ) : null}
-
-        {activeClientSection === 'home' ? (
-        <ClientPortalPaymentsDue
-          accessToken={session?.access_token ?? null}
-          anchorId="client-pay-now"
-          className="mb-10"
-          onGoToPaymentsTab={() => {
-            setActiveClientSection('payments')
-            window.requestAnimationFrame(() => {
-              document.getElementById('client-all-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            })
-          }}
-          onPayTransfer={handlePayTransfer}
-          onRebooked={(bookingId) => {
-            setTransferBookingsPortal((rows) =>
-              rows.map((row) =>
-                row.id === bookingId
-                  ? { ...row, status: 'pending', payment_status: 'unpaid', payment_attempt: 2, cancel_reason: null }
-                  : row
-              )
-            )
-          }}
-          onViewInvoice={(invoiceId) => {
-            setActiveClientSection('payments')
-            setInvoiceHighlightId(invoiceId)
-            setInvoicePanelRefresh((n) => n + 1)
-            window.requestAnimationFrame(() => {
-              document.getElementById('client-trip-invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            })
-          }}
-          showPaymentHistory={false}
-          supabase={getSupabaseBrowserClient()}
-          transfers={transferBookingsPortal}
-          userId={session.user.id}
-        />
-        ) : null}
-
         <ClientPortalSectionGuide activeSection={activeClientSection} />
 
         <ClientPortalSection activeSection={activeClientSection} section="home">
           <div className="space-y-10">
-            <PortalAddToYourTripStrip onSelect={openInterestModal} variant="page" />
-            <PortalItineraryJourneySection
-              enquiries={enquiries}
-              firstName={greetingFirst || null}
-            />
-            {accountCardSections.length > 0 ? <PortalClientDataCard sections={accountCardSections} /> : null}
-            <section aria-labelledby="client-submitted-forms-heading">
-              <div className="mb-5 max-w-2xl">
-                <h2
-                  id="client-submitted-forms-heading"
-                  className="font-display text-2xl font-semibold tracking-tight text-forest-950 sm:text-[1.65rem]"
-                >
-                  Forms you sent us
-                </h2>
-                <p className="mt-2 text-base leading-relaxed text-forest-700">
-                  Website quotes and requests from this login — transfers, golf, accommodation, and packages.
-                </p>
-              </div>
-              <PortalClientDataCard sections={submittedFormsSections} />
-            </section>
-            <PortalExtraTransferRequestPanel
-              accessToken={session.access_token}
-              context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
-              firstName={greetingFirst}
-            />
+            <div className="rounded-[2rem] border border-forest-100 bg-white px-5 py-5 shadow-soft sm:px-7">
+              <EnquiryTripStageStrip input={clientTripStageInput} variant="client" />
+              <p className="mt-3 font-ge text-sm leading-relaxed text-forest-800">
+                Form sent, then we price it, then you pay, then you travel.
+              </p>
+            </div>
             <PortalPriceOffersSection />
-            <PortalTransferRequestsSection
-              bookings={transferBookingsPortal}
-              enquiries={enquiries}
-              interestTickets={interestTickets}
-              packageBuilds={packageBuilds}
+            <ClientPortalPaymentsDue
+              accessToken={session?.access_token ?? null}
+              anchorId="client-pay-now"
+              onGoToPaymentsTab={() => {
+                setActiveClientSection('payments')
+                window.requestAnimationFrame(() => {
+                  document.getElementById('client-all-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                })
+              }}
+              onPayTransfer={handlePayTransfer}
+              onRebooked={(bookingId) => {
+                setTransferBookingsPortal((rows) =>
+                  rows.map((row) =>
+                    row.id === bookingId
+                      ? { ...row, status: 'pending', payment_status: 'unpaid', payment_attempt: 2, cancel_reason: null }
+                      : row
+                  )
+                )
+              }}
+              onViewInvoice={(invoiceId) => {
+                setActiveClientSection('payments')
+                setInvoiceHighlightId(invoiceId)
+                setInvoicePanelRefresh((n) => n + 1)
+                window.requestAnimationFrame(() => {
+                  document.getElementById('client-trip-invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                })
+              }}
+              showPaymentHistory={false}
+              supabase={getSupabaseBrowserClient()}
+              transfers={transferBookingsPortal}
+              userId={session.user.id}
             />
+            {unreadMessagesCue}
           </div>
         </ClientPortalSection>
 
@@ -2111,6 +2196,7 @@ export function ClientDashboardPage() {
         <ClientPortalSection activeSection={activeClientSection} section="payments">
           <div className="space-y-10">
             <BankTransferPayCard audience="client" enquiryHint={bankTransferEnquiryHint} />
+            <PortalPriceOffersSection />
             <ClientPortalPaymentsDue
               accessToken={session?.access_token ?? null}
               historyAnchorId="client-all-payments"
@@ -2150,7 +2236,30 @@ export function ClientDashboardPage() {
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="trip">
-      <div className="space-y-8">
+      <div className="space-y-10">
+        <PortalItineraryJourneySection enquiries={enquiries} firstName={greetingFirst || null} />
+        <PortalAddToYourTripStrip onSelect={openInterestModal} variant="page" />
+        {accountCardSections.length > 0 ? <PortalClientDataCard sections={accountCardSections} /> : null}
+        <section aria-labelledby="client-submitted-forms-heading">
+          <div className="mb-5 max-w-2xl">
+            <h2
+              id="client-submitted-forms-heading"
+              className="font-display text-2xl font-semibold tracking-tight text-forest-950 sm:text-[1.65rem]"
+            >
+              Forms you sent us
+            </h2>
+            <p className="mt-2 text-base leading-relaxed text-forest-700">
+              Website quotes and requests from this login — transfers, golf, accommodation, and packages.
+            </p>
+          </div>
+          <PortalClientDataCard sections={submittedFormsSections} />
+        </section>
+        <PortalTransferRequestsSection
+          bookings={transferBookingsPortal}
+          enquiries={enquiries}
+          interestTickets={interestTickets}
+          packageBuilds={packageBuilds}
+        />
         <PortalTripBuilderRequests
           onAdd={(category) => openInterestModal(category, { stayOnTrip: true })}
           onOpenThread={(ticketId) => {
@@ -2405,6 +2514,39 @@ export function ClientDashboardPage() {
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="contact">
+      <div className="space-y-8">
+      <section className="rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Golf Sol Ireland</p>
+        <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950 md:text-3xl">Contact our trip desk</h2>
+        <p className="mt-2 max-w-2xl text-base text-forest-700">
+          Call, WhatsApp, or email — we are on Ireland time and reply as soon as we can.
+        </p>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Phone (Ireland)</p>
+            <a className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50" href={`tel:${GSOL_BUSINESS.irishPhoneTel}`}>
+              {GSOL_BUSINESS.irishPhoneDisplay}
+            </a>
+          </li>
+          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">WhatsApp</p>
+            <a
+              className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50"
+              href={GSOL_BUSINESS.whatsappHref}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {GSOL_BUSINESS.whatsappDisplay}
+            </a>
+          </li>
+          <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Email</p>
+            <a className="mt-2 block text-lg font-semibold text-forest-950 underline decoration-fairway-500/50" href={`mailto:${GSOL_BUSINESS.email}`}>
+              {GSOL_BUSINESS.email}
+            </a>
+          </li>
+        </ul>
+      </section>
       <section className="relative rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Your details</p>
         <h2 className="font-display mt-2 text-3xl font-semibold text-forest-950 md:text-4xl">How we reach you</h2>
@@ -2567,9 +2709,16 @@ export function ClientDashboardPage() {
           </dl>
         )}
       </section>
+      </div>
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="messages">
+      <div className="space-y-8">
+        <PortalExtraTransferRequestPanel
+          accessToken={session.access_token}
+          context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
+          firstName={greetingFirst}
+        />
       <section className="relative rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div>
@@ -2665,6 +2814,7 @@ export function ClientDashboardPage() {
             </div>
           ) : null}
         </section>
+      </div>
         </ClientPortalSection>
 
         {interestThreadTicketId && selectedInterestThread ? (
@@ -2848,7 +2998,6 @@ export function ClientDashboardPage() {
         ) : null}
 
         <ClientPortalSection activeSection={activeClientSection} section="documents">
-      {!listLoading ? (
         <div className="space-y-8">
           <section className="rounded-[1.75rem] border border-forest-100 bg-white px-5 py-6 shadow-soft sm:px-7 sm:py-7">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Documents</p>
@@ -2919,7 +3068,6 @@ export function ClientDashboardPage() {
             </section>
           )}
         </div>
-      ) : null}
         </ClientPortalSection>
       </ClientPortalShell>
     </DashboardLayout>

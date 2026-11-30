@@ -5,6 +5,7 @@ import { GeFooter } from '../pages/golf-experience/sections/ge-footer'
 import { GeNavbar } from '../pages/golf-experience/sections/ge-navbar'
 import { isAllowedAdminLoginEmail } from '../lib/admin-login-email'
 import { AUTH_NEXT_STORAGE_KEY, isSafeInternalPath } from '../lib/internal-redirect'
+import { fetchPortalDashboardBootstrap } from '../lib/portal-dashboard-bootstrap'
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 
 const emailOtpTypes = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'] as const
@@ -90,6 +91,11 @@ export function AuthCallbackPage() {
 
     const redirectAfterSession = async (session: Session) => {
       await syncPortalProfileAfterLogin(session)
+      try {
+        await fetchPortalDashboardBootstrap(session.access_token)
+      } catch {
+        /* cache optional — dashboard falls back to client queries */
+      }
       const path = resolvePostLoginPath(search, session.user.email)
       replaceIfActive(path)
     }

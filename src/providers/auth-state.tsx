@@ -2,6 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js'
 import { IdleSessionLogout } from '../components/idle-session-logout'
 import { clearSupabaseBrowserAuthStorage } from '../lib/supabase-clear-storage'
+import {
+  createClientDashboardDevFixtureProfile,
+  createClientDashboardDevFixtureSession,
+  isClientDashboardDevFixtureActive,
+  seedClientDashboardDevFixtureCache
+} from '../dev/client-dashboard-dev-fixture'
 
 export type ProfileRole = 'client' | 'admin' | 'driver'
 
@@ -89,15 +95,29 @@ export function AuthProviderImpl({
   readonly supabase: SupabaseClient | null
   readonly children: ReactNode
 }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [devFixtureActive] = useState(() =>
+    import.meta.env.DEV ? isClientDashboardDevFixtureActive() : false
+  )
+  const [session, setSession] = useState<Session | null>(() => {
+    if (!(import.meta.env.DEV && isClientDashboardDevFixtureActive())) return null
+    seedClientDashboardDevFixtureCache()
+    return createClientDashboardDevFixtureSession()
+  })
+  const [profile, setProfile] = useState<Profile | null>(() =>
+    import.meta.env.DEV && isClientDashboardDevFixtureActive()
+      ? createClientDashboardDevFixtureProfile()
+      : null
+  )
+  const [isLoading, setIsLoading] = useState(
+    () => !(import.meta.env.DEV && isClientDashboardDevFixtureActive())
+  )
   const sessionUserId = session?.user?.id
 
   useEffect(() => {
+    if (devFixtureActive) return
     if (!supabase) return
     setIsLoading(true)
-  }, [supabase])
+  }, [supabase, devFixtureActive])
 
   const mapProfileRow = useCallback((row: Record<string, unknown>): Profile => {
     const rawRole = row.role
@@ -161,6 +181,9 @@ export function AuthProviderImpl({
   )
 
   const refreshProfile = useCallback(async () => {
+    if (devFixtureActive) {
+      return
+    }
     if (!supabase || !sessionUserId) {
       setProfile(null)
       return
@@ -168,9 +191,13 @@ export function AuthProviderImpl({
 
     const row = await fetchProfileRow(sessionUserId, session?.access_token)
     setProfile((prev) => (profilesEqual(prev, row) ? prev : row))
-  }, [sessionUserId, session?.access_token, supabase, fetchProfileRow])
+  }, [devFixtureActive, sessionUserId, session?.access_token, supabase, fetchProfileRow])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
+
     if (!supabase) {
       setIsLoading(false)
       return
@@ -260,7 +287,7 @@ export function AuthProviderImpl({
       cancelled = true
       subscription.unsubscribe()
     }
-  }, [supabase, fetchProfileRow])
+  }, [devFixtureActive, supabase, fetchProfileRow])
 
   const signInWithMagicLink = useCallback(
     async (

@@ -6,6 +6,8 @@ import { handleMagicLinkRequest } from './server/magic-link-service.mjs'
 import { handleSyncPortalProfile } from './server/sync-portal-profile-service.mjs'
 import { handleProfileMe } from './server/profile-me-service.mjs'
 import { handlePortalContactSetup } from './server/portal-contact-setup-service.mjs'
+import { handlePortalDashboardBootstrap } from './server/portal-dashboard-bootstrap-service.mjs'
+import { handlePortalForgotReference } from './server/portal-forgot-reference-service.mjs'
 import { handlePortalTripWorkspaceSave } from './server/portal-trip-workspace-save-service.mjs'
 import { handleSendClientPortalEmail } from './server/client-portal-email-service.mjs'
 import { handleSendWebsiteQuoteEmail } from './server/website-quote-email.mjs'
@@ -324,6 +326,67 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
         response.statusCode = statusCode
         response.setHeader('Content-Type', 'application/json')
         response.end(JSON.stringify({ message }))
+      }
+    })
+
+    server.middlewares.use('/api/portal-dashboard-bootstrap', async (request, response) => {
+      if (request.method !== 'GET') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+
+      try {
+        const authHeader = request.headers.authorization ?? ''
+        const result = await handlePortalDashboardBootstrap(
+          { ...process.env, ...serverEnv },
+          { authHeader }
+        )
+
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unable to load trip desk right now.'
+        const statusCode =
+          error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 500
+
+        response.statusCode = statusCode
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message }))
+      }
+    })
+
+    server.middlewares.use('/api/portal-forgot-reference', async (request, response) => {
+      if (request.method !== 'POST') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+
+      try {
+        const rawBody = await readRequestBody(request)
+        const payload = rawBody ? JSON.parse(rawBody) : {}
+        const forwarded = request.headers['x-forwarded-for']
+        const clientIp =
+          typeof forwarded === 'string' && forwarded.trim()
+            ? forwarded.split(',')[0]?.trim() ?? 'unknown'
+            : request.socket?.remoteAddress ?? 'unknown'
+        const result = await handlePortalForgotReference(payload, { ...process.env, ...serverEnv }, { clientIp })
+
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "If that email matches a booking, we've sent your reference number."
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message, ok: true }))
       }
     })
 

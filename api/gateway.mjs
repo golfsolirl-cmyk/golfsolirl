@@ -10,6 +10,8 @@ import { handleSyncPortalProfile } from '../server/sync-portal-profile-service.m
 import { handlePortalTripWorkspaceSave } from '../server/portal-trip-workspace-save-service.mjs'
 import { handleProfileMe } from '../server/profile-me-service.mjs'
 import { handlePortalContactSetup } from '../server/portal-contact-setup-service.mjs'
+import { handlePortalDashboardBootstrap } from '../server/portal-dashboard-bootstrap-service.mjs'
+import { handlePortalForgotReference } from '../server/portal-forgot-reference-service.mjs'
 import { handleSendClientPortalEmail } from '../server/client-portal-email-service.mjs'
 import { handleSendWebsiteQuoteEmail } from '../server/website-quote-email.mjs'
 import { handleSyncWebsiteQuotePortalPayment } from '../server/sync-website-quote-portal-payment.mjs'
@@ -265,6 +267,17 @@ export default async function handler(req, res) {
         const payload = raw ? JSON.parse(raw) : {}
         const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
         const result = await handlePortalContactSetup(payload, process.env, { authHeader })
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'portal-dashboard-bootstrap': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const result = await handlePortalDashboardBootstrap(process.env, { authHeader })
         jsonEnd(res, 200, result)
         return
       }
@@ -1201,6 +1214,18 @@ export default async function handler(req, res) {
         const result = await handlePortalLogin(payload, process.env, { clientIp: getClientIp(req) })
         const { setCookie, ...rest } = result
         jsonEnd(res, 200, rest, setCookie)
+        return
+      }
+
+      case 'portal-forgot-reference': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const result = await handlePortalForgotReference(payload, process.env, { clientIp: getClientIp(req) })
+        jsonEnd(res, 200, result)
         return
       }
 
