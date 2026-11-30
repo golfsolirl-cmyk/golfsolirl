@@ -2,15 +2,17 @@ import { useMemo } from 'react'
 import type { ClientEnquiryRowLite } from '../lib/client-data-card'
 import { parseClientEnquiryFormPayload } from '../lib/client-data-card'
 import { clientTripDatesLineFromEnquiries } from '../lib/client-trip-dates-line'
+import { PortalClickableCard } from './portal-clickable-card'
 
 type PortalOverviewTripSummaryProps = {
   readonly enquiries: readonly ClientEnquiryRowLite[]
+  readonly onOpenPlanner: () => void
 }
 
 /**
  * Compact trip snapshot for Overview — dates, hotel, courses only from stored enquiry fields.
  */
-export function PortalOverviewTripSummary({ enquiries }: PortalOverviewTripSummaryProps) {
+export function PortalOverviewTripSummary({ enquiries, onOpenPlanner }: PortalOverviewTripSummaryProps) {
   const summary = useMemo(() => {
     const dates = clientTripDatesLineFromEnquiries(enquiries)
     const latest = enquiries[0]
@@ -42,9 +44,8 @@ export function PortalOverviewTripSummary({ enquiries }: PortalOverviewTripSumma
   }
 
   return (
-    <section className="rounded-2xl border border-forest-100 bg-white px-5 py-5 shadow-soft" id="overview-trip-summary">
-      <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">Your trip</p>
-      <ul className="mt-3 space-y-2 font-ge text-sm text-forest-800">
+    <PortalClickableCard eyebrow="Your trip" id="overview-trip-summary" onActivate={onOpenPlanner} viewLabel="Planner">
+      <ul className="space-y-2 font-ge text-sm text-forest-800">
         {summary.dates ? (
           <li>
             <span className="font-semibold text-forest-950">Dates · </span>
@@ -64,6 +65,6 @@ export function PortalOverviewTripSummary({ enquiries }: PortalOverviewTripSumma
           </li>
         ) : null}
       </ul>
-    </section>
+    </PortalClickableCard>
   )
 }
