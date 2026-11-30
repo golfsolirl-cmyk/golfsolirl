@@ -284,6 +284,33 @@
   z-index: var(--z-base);
 }
 
+/*
+ * Map CSS/native fullscreen: untrap #main stacking so --z-fullscreen (200)
+ * covers the header (50), FABs (60), and cookie bar (70). Hide floating chrome
+ * so map controls stay tappable on mobile (iOS has no Fullscreen API on divs).
+ */
+html.gsol-map-fullscreen .ge-page > main,
+html.gsol-map-fullscreen #main {
+  isolation: auto;
+  z-index: auto;
+}
+
+html.gsol-map-fullscreen [data-floating-whatsapp],
+html.gsol-map-fullscreen [data-whatsapp-fab],
+html.gsol-map-fullscreen [data-captain-planner-cta],
+html.gsol-map-fullscreen .gsol-cookie-banner,
+html.gsol-map-fullscreen .gsol-preferred-name-prompt {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+/* Permanent AGP plane pin (outside clusters). */
+.gsol-agp-map-pin {
+  background: transparent !important;
+  border: none !important;
+}
+
 /* reCAPTCHA badge: never cover the sticky header. */
 .grecaptcha-badge {
   z-index: var(--z-sticky-inpage) !important;

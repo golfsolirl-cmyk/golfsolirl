@@ -9,6 +9,10 @@ import { COURSES, type CoastalCourse } from '../../../data/coastal-golf-data'
 import { MapTapToActivate } from '../../../components/map-tap-to-activate'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../../../lib/leaflet-scroll-guard'
 import {
+  ensureMalagaAirportMarker,
+  removeMalagaAirportMarker
+} from '../../../lib/malaga-airport-map-marker'
+import {
   COURSE_TIER_LABEL,
   formatApproxDriveLabel,
   MAP_PAIR_DRIVE_DISCLAIMER,
@@ -113,6 +117,7 @@ export function GeGolfMapSimple() {
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const markersRef = useRef<Record<string, Marker>>({})
   const hotelMarkersRef = useRef<Marker[]>([])
+  const airportMarkerRef = useRef<Marker | null>(null)
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
 
   const [area, setArea] = useState<AreaFilter>('all')
@@ -187,6 +192,7 @@ export function GeGolfMapSimple() {
     const destroyMap = () => {
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
+      removeMalagaAirportMarker(mapInstanceRef.current, airportMarkerRef)
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
@@ -224,6 +230,7 @@ export function GeGolfMapSimple() {
 
       scrollGuardRef.current = attachLeafletScrollGuard(map, mapRef.current, { initiallyActive: false })
       mapInstanceRef.current = map
+      ensureMalagaAirportMarker(map, airportMarkerRef)
       setMapReady(true)
       window.setTimeout(() => map.invalidateSize(), 40)
     }
@@ -281,6 +288,9 @@ export function GeGolfMapSimple() {
       marker.on('click', () => selectCourse(course.id))
       markersRef.current[course.id] = marker
     }
+
+    // Keep AGP pinned permanently (never clustered / never cleared with course filters).
+    ensureMalagaAirportMarker(map, airportMarkerRef)
 
     if (filtered.length > 0 && !selectedId) {
       const bounds = L.latLngBounds(filtered.map((c) => [c.lat, c.lng] as [number, number]))
