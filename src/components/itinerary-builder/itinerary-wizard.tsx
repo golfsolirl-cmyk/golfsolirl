@@ -62,7 +62,10 @@ import { cx } from '../../lib/utils'
 import { TripWeatherCard } from '../trip-weather-card'
 import { ChoiceTile } from './choice-tile'
 import { DayTimeline } from './day-timeline'
+import { ItineraryJourneyMapLazy } from './itinerary-journey-map-lazy'
+import { ItineraryJourneySummary } from './itinerary-journey-summary'
 import { ItineraryProgressBar } from './progress-bar'
+import { buildItineraryJourney } from '../../lib/itinerary-builder/journey'
 
 const labelClass = 'mb-1.5 block font-ge text-[0.72rem] font-bold uppercase tracking-[0.12em] text-forest-800'
 const inputClass =
@@ -99,6 +102,7 @@ export function ItineraryWizard() {
   const courses = useMemo(() => listItineraryCourses(), [])
   const hotels = useMemo(() => listItineraryHotels(), [])
   const days = useMemo(() => buildItineraryDays(plan), [plan])
+  const journeyDays = useMemo(() => buildItineraryJourney(plan, days), [plan, days])
   const monthOptions = useMemo(() => getTravelMonthOptions(), [])
   const stepMeta = ITINERARY_STEPS[stepIndex(step)]!
 
@@ -355,9 +359,15 @@ export function ItineraryWizard() {
             ) : null}
           </div>
         </div>
-        <div className="mt-6">
+        <div className="mt-6 space-y-5">
           <h3 className="font-ge text-lg font-extrabold text-gs-dark">Your trip at a glance</h3>
           <DayTimeline days={days} className="mt-3" />
+          <ItineraryJourneyMapLazy plan={plan} days={days} firstName={preferredFirstName} />
+          <ItineraryJourneySummary
+            days={journeyDays}
+            firstName={preferredFirstName}
+            className="print:block"
+          />
         </div>
         <div className="mt-6 flex flex-wrap gap-3 print:hidden">
           <a
@@ -867,6 +877,12 @@ export function ItineraryWizard() {
                 </p>
               </div>
               <DayTimeline days={days} />
+              <ItineraryJourneyMapLazy plan={plan} days={days} firstName={preferredFirstName} />
+              <ItineraryJourneySummary
+                days={journeyDays}
+                firstName={preferredFirstName}
+                className="hidden print:block"
+              />
               <div className="flex flex-wrap gap-2 print:hidden">
                 {(
                   [

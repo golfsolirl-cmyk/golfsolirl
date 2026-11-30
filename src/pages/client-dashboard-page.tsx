@@ -27,6 +27,7 @@ import { PortalInterestCategoryGlyph } from '../components/portal-interest-categ
 import { PortalClientDataCard } from '../components/portal-client-data-card'
 import { EnquiryTripStageStrip } from '../components/enquiry-trip-stage-strip'
 import { PortalTransferRequestsSection } from '../components/portal-transfer-requests-section'
+import { PortalItineraryJourneySection } from '../components/portal-itinerary-journey-section'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
 import { DashboardLayout, DashboardLoadingShell } from '../components/dashboard-layout'
 import {
@@ -2052,6 +2053,10 @@ export function ClientDashboardPage() {
         <ClientPortalSection activeSection={activeClientSection} section="home">
           <div className="space-y-10">
             <PortalAddToYourTripStrip onSelect={openInterestModal} variant="page" />
+            <PortalItineraryJourneySection
+              enquiries={enquiries}
+              firstName={greetingFirst || null}
+            />
             {accountCardSections.length > 0 ? <PortalClientDataCard sections={accountCardSections} /> : null}
             <section aria-labelledby="client-submitted-forms-heading">
               <div className="mb-5 max-w-2xl">

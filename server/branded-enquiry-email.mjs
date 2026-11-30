@@ -90,10 +90,28 @@ function itineraryDaysBodyHtml(payload) {
       : null
   const dayRows = extractItineraryDayRows(fields)
   if (dayRows.length === 0) return ''
+
+  const travelRaw = fields && typeof fields['Day-by-day travel'] === 'string' ? fields['Day-by-day travel'] : ''
+  const travelLines = travelRaw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const travelHtml =
+    travelLines.length > 0
+      ? `<div style="margin:14px 0 0;">
+      <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#0f4d38;">Day-by-day travel</p>
+      <ul style="margin:0;padding:0 0 0 18px;color:#1a2e24;font-size:14px;line-height:1.55;">
+        ${travelLines.map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`).join('')}
+      </ul>
+      <p style="margin:8px 0 0;font-size:12px;color:#6b7c72;">Drive times are estimates only — not live traffic.</p>
+    </div>`
+      : ''
+
   return `
     <div style="margin:8px 0 4px;">
       <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f4d38;">Your week at a glance</p>
       ${leanAnswerTableHtml(dayRows)}
+      ${travelHtml}
     </div>`
 }
 

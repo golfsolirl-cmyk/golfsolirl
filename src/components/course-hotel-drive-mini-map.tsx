@@ -10,6 +10,14 @@ import {
   type MatchedHotelByDrive
 } from '../lib/map-drive-pairing'
 import {
+  aboutDriveMinutesPhrase,
+  curvedLatLngs,
+  GSOL_LIGHT_GRAY_TILE_ATTR,
+  GSOL_LIGHT_GRAY_TILE_URL,
+  GSOL_ROUTE_COLOR_AIRPORT,
+  GSOL_ROUTE_COLOR_COURSE
+} from '../lib/map-simple-route'
+import {
   ensureMalagaAirportMarker,
   MALAGA_AIRPORT_PIN,
   removeMalagaAirportMarker
@@ -17,10 +25,6 @@ import {
 import type { MapHotelPin } from '../lib/unique-map-hotels'
 import { cx } from '../lib/utils'
 import { MapTapToActivate } from './map-tap-to-activate'
-
-const TILE_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
-const TILE_ATTR = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
 
 export type CourseHotelDriveMiniMapProps = {
   readonly selectedCourses: readonly CoastalCourse[]
@@ -43,31 +47,8 @@ function makeDotIcon(color: string, selected: boolean) {
   })
 }
 
-function curvedLatLngs(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-  steps = 16
-): LatLngExpression[] {
-  const midLat = (a.lat + b.lat) / 2
-  const midLng = (a.lng + b.lng) / 2
-  const dx = b.lng - a.lng
-  const dy = b.lat - a.lat
-  const ctrlLat = midLat + dx * 0.16
-  const ctrlLng = midLng - dy * 0.16
-  const pts: LatLngExpression[] = []
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps
-    const u = 1 - t
-    pts.push([
-      u * u * a.lat + 2 * u * t * ctrlLat + t * t * b.lat,
-      u * u * a.lng + 2 * u * t * ctrlLng + t * t * b.lng
-    ])
-  }
-  return pts
-}
-
 function aboutMinutes(drive: ApproxRoadDrive): string {
-  return `about ${drive.minutes} min`
+  return aboutDriveMinutesPhrase(drive.minutes)
 }
 
 function shortHotelName(name: string): string {
@@ -113,7 +94,7 @@ export function CourseHotelDriveMiniMap({
           key: 'agp-hotel',
           label: `Málaga Airport to ${shortHotelName(selectedHotel.name)}, ${aboutMinutes(drive)}`,
           path: curvedLatLngs(agp, selectedHotel),
-          color: '#c9a227'
+          color: GSOL_ROUTE_COLOR_AIRPORT
         })
       } else if (selectedCourses[0]) {
         const c = selectedCourses[0]
@@ -122,7 +103,7 @@ export function CourseHotelDriveMiniMap({
           key: 'agp-course',
           label: `Málaga Airport to ${c.name}, ${aboutMinutes(drive)}`,
           path: curvedLatLngs(agp, c),
-          color: '#c9a227'
+          color: GSOL_ROUTE_COLOR_AIRPORT
         })
       }
     }
@@ -138,7 +119,7 @@ export function CourseHotelDriveMiniMap({
           key: `hotel-${course.id}`,
           label: `${shortHotelName(selectedHotel.name)} to ${course.name}, ${aboutMinutes(drive)}`,
           path: curvedLatLngs(selectedHotel, course),
-          color: '#0b3b2c'
+          color: GSOL_ROUTE_COLOR_COURSE
         })
       }
     }
@@ -166,7 +147,10 @@ export function CourseHotelDriveMiniMap({
       touchZoom: false,
       doubleClickZoom: false
     })
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 16 }).addTo(map)
+    L.tileLayer(GSOL_LIGHT_GRAY_TILE_URL, {
+      attribution: GSOL_LIGHT_GRAY_TILE_ATTR,
+      maxZoom: 16
+    }).addTo(map)
     pinsRef.current = L.layerGroup().addTo(map)
     routeRef.current = L.layerGroup().addTo(map)
     ensureMalagaAirportMarker(map, airportRef, { interactive: false, zIndexOffset: 900 })

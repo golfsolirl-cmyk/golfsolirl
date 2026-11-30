@@ -21,6 +21,7 @@ import {
   needsMinibus,
   resolvePlanNights
 } from './build-days'
+import { buildItineraryJourney, formatJourneySummaryLines } from './journey'
 import type { ItineraryDay, ItineraryPlan } from './types'
 
 function labelOf<T extends string>(
@@ -143,6 +144,14 @@ export function buildItineraryEnquiryBody(args: {
   days.forEach((d) => {
     fields[`${d.label} (${d.weekdayHint})`] = d.summary
   })
+
+  const journeyLines = formatJourneySummaryLines(buildItineraryJourney(planClamped, days))
+  if (journeyLines.length > 0) {
+    const block = journeyLines.join('\n')
+    if (block.length <= 3500) {
+      fields['Day-by-day travel'] = block
+    }
+  }
 
   const daysJson = JSON.stringify(
     days.map((d) => ({ i: d.dayIndex, w: d.weekdayHint, k: d.kind, c: d.courseName, s: d.summary }))
