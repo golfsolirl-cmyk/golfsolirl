@@ -45,12 +45,18 @@ export const TRIP_TRACKER_STEPS = [
 export type TripStepId = (typeof TRIP_TRACKER_STEPS)[number]['id']
 export type TripStepStatus = 'todo' | 'doing' | 'done' | 'skip'
 
-export const TRIP_STEP_STATUSES: { id: TripStepStatus; label: string }[] = [
-  { id: 'todo', label: 'To do' },
-  { id: 'doing', label: 'Doing' },
-  { id: 'done', label: 'Done' },
-  { id: 'skip', label: 'Skip' }
+/** Plain-English labels — keep in sync with `shared/trip-tracker-steps.mjs`. */
+export const TRIP_STEP_STATUSES: { id: TripStepStatus; label: string; helper: string }[] = [
+  { id: 'todo', label: 'Not started', helper: 'You have not started this step yet.' },
+  { id: 'doing', label: 'In progress', helper: 'You are working on this now.' },
+  { id: 'done', label: 'Complete', helper: 'This step is finished for the trip.' },
+  { id: 'skip', label: 'Not needed', helper: 'This does not apply to this trip.' }
 ]
+
+export function tripStepStatusLabel(status: string | null | undefined): string {
+  const found = TRIP_STEP_STATUSES.find((s) => s.id === status)
+  return found?.label || 'Not started'
+}
 
 export const STATUS_BADGE_CLASS: Record<string, string> = {
   new: 'bg-emerald-100 text-emerald-900',

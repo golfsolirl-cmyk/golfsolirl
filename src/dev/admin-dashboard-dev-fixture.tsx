@@ -10,6 +10,8 @@ import {
 } from '../components/admin-portal-shell'
 import { AdminOperationsHubHero } from '../components/admin-operations-hub-hero'
 import { AdminOperationsSectionShell } from '../components/admin-operations-section-shell'
+import { TripTrackerPanel } from '../components/tow-admin/trip-tracker-panel'
+import { defaultTripTracker, type TripStepStatus } from '../lib/tow-admin-constants'
 import type { AdminPortalSectionId } from '../components/admin-sidebar'
 
 const FIXTURE_SECTION_IDS: readonly AdminPortalSectionId[] = [
@@ -43,6 +45,8 @@ function readAdminFixtureSection(): AdminPortalSectionId {
  */
 export function AdminDashboardDevFixturePage() {
   const [activeSection, setActiveSection] = useState<AdminPortalSectionId>(() => readAdminFixtureSection())
+  const [emailOnStep, setEmailOnStep] = useState(true)
+  const [tripTracker, setTripTracker] = useState<Record<string, TripStepStatus>>(() => defaultTripTracker())
 
   return (
     <DashboardLayout
@@ -81,12 +85,23 @@ export function AdminDashboardDevFixturePage() {
 
         <AdminPortalSection activeSection={activeSection} section="customers">
           <AdminOperationsSectionShell
-            description="Find a guest, then open quotes and payments."
+            description="Find a guest, then open quotes and payments. Trip tracker statuses below are a layout fixture."
             id="admin-hub-customers"
             kicker="Customers"
             title="Customer lookup"
           >
-            <p className="text-base text-forest-800">Fixture view — search and queues appear here in production.</p>
+            <p className="mb-4 text-base text-forest-800">Fixture view — search and queues appear here in production.</p>
+            <div data-testid="admin-trip-tracker-fixture">
+              <TripTrackerPanel
+                tripTracker={tripTracker}
+                emailOnStepChange={emailOnStep}
+                emailLog={[]}
+                onToggleEmail={setEmailOnStep}
+                onStepChange={(stepId, status) => {
+                  setTripTracker((prev) => ({ ...prev, [stepId]: status }))
+                }}
+              />
+            </div>
           </AdminOperationsSectionShell>
         </AdminPortalSection>
 
