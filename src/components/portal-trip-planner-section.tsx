@@ -141,13 +141,10 @@ export function PortalTripPlannerSection({
         <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-xl bg-forest-900 text-white">
           <CalendarDays aria-hidden className="h-5 w-5" />
         </span>
-        <h2
-          className="font-display mt-4 text-xl font-semibold text-forest-950"
-          id="client-trip-planner-heading"
-        >
+        <h2 className="sr-only" id="client-trip-planner-heading">
           Planner
         </h2>
-        <p className="mx-auto mt-2 max-w-md font-ge text-base leading-relaxed text-forest-700">
+        <p className="mx-auto mt-4 max-w-md font-ge text-base leading-relaxed text-forest-700">
           Your plan will appear here once your trip is confirmed.
         </p>
       </section>
@@ -158,14 +155,11 @@ export function PortalTripPlannerSection({
     <section aria-labelledby="client-trip-planner-heading" className="space-y-6" id="client-trip-planner">
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div className="max-w-2xl">
-          <h2
-            className="font-display text-xl font-semibold tracking-tight text-forest-950 sm:text-2xl"
-            id="client-trip-planner-heading"
-          >
+          <h2 className="sr-only" id="client-trip-planner-heading">
             {firstName?.trim() ? `${firstName.trim()}, your plan` : 'Your plan'}
           </h2>
-          <p className="mt-1 font-ge text-sm leading-relaxed text-forest-600">
-            Day by day from your enquiry and transfer bookings — tap a day or transfer for detail.
+          <p className="font-ge text-sm leading-relaxed text-forest-600">
+            Day by day — tap a day or transfer for detail.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

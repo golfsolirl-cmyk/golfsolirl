@@ -99,15 +99,12 @@ export function ClientTransferPassPanel({ guestName, transfers, onSelectUnpaid }
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[1.75rem] border border-forest-100 bg-gradient-to-br from-white via-fairway-50/40 to-white p-5 shadow-soft sm:p-7">
-        <p className="font-ge text-sm font-extrabold uppercase tracking-[0.18em] text-brand-600">Trip pass</p>
-        <h2 className="mt-2 font-display text-2xl font-bold leading-tight text-forest-950 sm:text-3xl">
+      <div className="rounded-[1.75rem] border border-forest-100 bg-[#ffffff] p-5 shadow-soft sm:p-6">
+        <h2 className="font-display text-xl font-semibold leading-tight text-forest-950 sm:text-2xl">
           Show your driver this QR code
         </h2>
-        <p className="mt-3 max-w-prose text-lg leading-relaxed text-forest-700">
-          After your transfer is <strong className="font-semibold text-forest-900">quoted and paid</strong> (deposit or
-          paid in full), your Costa del Sol trip pass activates here. Your driver scans the QR for live payment status
-          — like a golf-trip boarding pass.
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-forest-700">
+          After your transfer is quoted and paid, your trip pass activates here for the driver to scan.
         </p>
       </div>
 

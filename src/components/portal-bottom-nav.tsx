@@ -24,7 +24,7 @@ export function PortalBottomNav<T extends string>({
   return (
     <nav
       aria-label={ariaLabel}
-      className="portal-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t-2 border-forest-200 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_-6px_24px_rgba(6,32,22,0.07)] lg:hidden"
+      className="portal-bottom-nav fixed inset-x-0 bottom-0 z-[80] border-t border-forest-200 bg-[#ffffff] pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pt-1 shadow-[0_-6px_24px_rgba(6,32,22,0.07)] lg:hidden"
     >
       <ul
         className={cx(
@@ -44,7 +44,7 @@ export function PortalBottomNav<T extends string>({
               <button
                 aria-current={active ? 'page' : undefined}
                 className={cx(
-                  'relative flex w-full flex-col items-center gap-0.5 px-0.5 py-2 text-center transition duration-200 sm:gap-1 sm:px-1 sm:py-2.5',
+                  'relative flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center transition duration-200 sm:gap-1 sm:px-1 sm:py-2.5',
                   active
                     ? 'bg-fairway-50 text-brand-800'
                     : 'text-forest-800 hover:text-forest-950'

@@ -100,8 +100,8 @@ export function PortalTransfersTab({ bookings, guestFirstName }: PortalTransfers
             <Car aria-hidden className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="font-display text-2xl font-semibold text-forest-950">Your transfers</h2>
-            <p className="mt-2 max-w-xl text-base leading-relaxed text-forest-600">
+            <h2 className="sr-only">Your transfers</h2>
+            <p className="max-w-xl text-base leading-relaxed text-forest-600">
               When Golf Sol Ireland books a private transfer for your trip, the route map and pickup details will show
               here.
             </p>
@@ -113,13 +113,9 @@ export function PortalTransfersTab({ bookings, guestFirstName }: PortalTransfers
 
   return (
     <div className="min-w-0 space-y-6">
-      <section className="rounded-[1.75rem] border border-forest-100 bg-white px-5 py-6 shadow-soft sm:px-7">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Transfers</p>
-        <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950 sm:text-3xl">Your private rides</h2>
-        <p className="mt-2 max-w-2xl text-base text-forest-600">
-          Each booking shows the route map and pickup details. Driver contact appears after the booking is paid in full.
-        </p>
-      </section>
+      <p className="max-w-2xl text-sm leading-relaxed text-forest-600">
+        Route maps and pickup details. Driver contact appears after the booking is paid in full.
+      </p>
 
       <ul className="space-y-5">
         {rows.map((t) => {

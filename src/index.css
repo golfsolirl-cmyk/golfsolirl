@@ -52,6 +52,10 @@
      */
     --ge-fixed-header-h: 9.5rem;
 
+    /** Client desk app chrome — compact top bar + bottom tabs (no public navbar). */
+    --client-app-header-h: 3.75rem;
+    --client-bottom-nav-h: 5.25rem;
+
     /**
      * Site stacking scale — page content / maps must stay below the header.
      * Only chrome overlays (burger, modals, toasts, cookie, FABs) sit above it.
@@ -282,6 +286,15 @@
   position: relative;
   isolation: isolate;
   z-index: var(--z-base);
+}
+
+/*
+ * Client desk: float the cookie banner above the fixed bottom tabs so first-visit
+ * consent never hides primary navigation.
+ */
+body:has([data-dashboard-variant='client']) .gsol-cookie-banner {
+  bottom: calc(var(--client-bottom-nav-h));
+  padding-bottom: 0.75rem;
 }
 
 /*

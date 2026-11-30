@@ -7,6 +7,8 @@ import {
   MessageCircle,
   type LucideIcon
 } from 'lucide-react'
+import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { BrandLogoPicture } from './brand-logo-picture'
 import { GOLFSOL_BRAND_LOGO_INTRINSIC } from '../lib/brand-logo-assets'
 import { cx } from '../lib/utils'
@@ -74,6 +76,8 @@ type ClientSidebarProps = {
   readonly mobileOpen: boolean
   readonly onMobileClose: () => void
   readonly unreadMessages?: boolean
+  readonly onSignOut?: () => void | Promise<void>
+  readonly showAdminLink?: boolean
 }
 
 function NavButton({
@@ -92,10 +96,10 @@ function NavButton({
     <button
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'group relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
+        'group relative flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
         active
-          ? 'bg-fairway-50/90 ring-1 ring-fairway-200/80'
-          : 'hover:bg-forest-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-400'
+          ? 'bg-fairway-50 text-forest-950 ring-1 ring-fairway-400/80 shadow-sm'
+          : 'text-forest-900 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-400'
       )}
       onClick={onSelect}
       type="button"
@@ -106,7 +110,7 @@ function NavButton({
       <span
         className={cx(
           'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-          active ? 'bg-fairway-800 text-white' : 'bg-forest-100/80 text-forest-700 group-hover:bg-fairway-100'
+          active ? 'bg-fairway-800 text-white' : 'bg-forest-100 text-forest-700 group-hover:bg-fairway-100'
         )}
       >
         <Icon aria-hidden className="h-4 w-4" />
@@ -121,58 +125,166 @@ function NavButton({
   )
 }
 
-export function ClientSidebar({
-  activeSection,
-  onSectionChange,
-  mobileOpen,
-  onMobileClose,
-  unreadMessages = false
-}: ClientSidebarProps) {
-  const navActive = clientNavIdForSection(activeSection)
-
-  const select = (id: ClientPortalNavId) => {
-    onSectionChange(id)
-    onMobileClose()
-  }
-
+function SidebarBody({
+  navActive,
+  unreadMessages,
+  onSelect,
+  onSignOut,
+  showAdminLink,
+  showMobileBrand
+}: {
+  readonly navActive: ClientPortalNavId
+  readonly unreadMessages: boolean
+  readonly onSelect: (id: ClientPortalNavId) => void
+  readonly onSignOut?: () => void | Promise<void>
+  readonly showAdminLink: boolean
+  readonly showMobileBrand: boolean
+}) {
   return (
     <>
-      {mobileOpen ? (
-        <button
-          aria-label="Close menu"
-          className="fixed inset-0 z-40 bg-forest-950/40 lg:hidden"
-          onClick={onMobileClose}
-          type="button"
-        />
-      ) : null}
-
-      <aside
-        className={cx(
-          'fixed inset-y-0 left-0 z-50 flex w-[min(100vw-2.5rem,18rem)] flex-col border-r border-forest-100 bg-offwhite shadow-xl transition-transform duration-300 lg:sticky lg:top-6 lg:z-auto lg:max-h-[calc(100vh-3rem)] lg:w-[16rem] lg:shrink-0 lg:translate-x-0 lg:self-start lg:rounded-[1.75rem] lg:border lg:shadow-soft',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        )}
-      >
-        <div className="flex items-center gap-3 border-b border-forest-100 px-5 py-4">
+      {showMobileBrand ? (
+        <div className="flex items-center gap-3 border-b border-forest-100 bg-[#ffffff] px-5 py-4">
           <BrandLogoPicture
             alt="Golf Sol Ireland"
             className="h-9 w-auto object-contain"
             height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
             width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
           />
-          <p className="truncate text-sm font-bold text-forest-950">Trip desk</p>
+          <p className="truncate text-sm font-bold text-forest-950">Menu</p>
         </div>
-        <nav aria-label="Client portal sections" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-          {CLIENT_SIDEBAR_ITEMS.map((item) => (
-            <NavButton
-              active={navActive === item.id}
-              badge={item.id === 'messages' && unreadMessages}
-              item={item}
-              key={item.id}
-              onSelect={() => select(item.id)}
-            />
-          ))}
-        </nav>
+      ) : null}
+      <nav aria-label="Client portal sections" className="flex flex-1 flex-col gap-1 overflow-y-auto bg-[#ffffff] px-3 py-4">
+        {CLIENT_SIDEBAR_ITEMS.map((item) => (
+          <NavButton
+            active={navActive === item.id}
+            badge={item.id === 'messages' && unreadMessages}
+            item={item}
+            key={item.id}
+            onSelect={() => onSelect(item.id)}
+          />
+        ))}
+      </nav>
+      <div className="mt-auto space-y-2 border-t border-forest-100 bg-[#ffffff] px-3 py-4">
+        {showAdminLink ? (
+          <a
+            className="flex min-h-11 items-center justify-center rounded-xl border border-forest-200 px-3 text-sm font-semibold text-forest-900 hover:bg-forest-50"
+            href="/admin"
+          >
+            Admin dashboard
+          </a>
+        ) : null}
+        {onSignOut ? (
+          <button
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-forest-900 px-3 text-sm font-semibold text-white hover:bg-forest-800"
+            onClick={() => void onSignOut()}
+            type="button"
+          >
+            Sign out
+          </button>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
+export function ClientMobileMenuDrawer({
+  activeSection,
+  onSectionChange,
+  mobileOpen,
+  onMobileClose,
+  unreadMessages = false,
+  onSignOut,
+  showAdminLink = false
+}: ClientSidebarProps) {
+  const navActive = clientNavIdForSection(activeSection)
+  const select = (id: ClientPortalNavId) => {
+    onSectionChange(id)
+    onMobileClose()
+  }
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onMobileClose()
+    }
+    window.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [mobileOpen, onMobileClose])
+
+  const drawer = (
+    <>
+      {mobileOpen ? (
+        <button
+          aria-label="Dismiss menu"
+          className="client-portal-menu-backdrop fixed inset-x-0 bottom-0 z-[55] lg:hidden"
+          data-client-menu-backdrop=""
+          onClick={onMobileClose}
+          style={{
+            backgroundColor: 'rgba(6, 32, 22, 0.55)',
+            top: 'calc(var(--client-app-header-h) + env(safe-area-inset-top, 0px))'
+          }}
+          type="button"
+        />
+      ) : null}
+      <aside
+        aria-hidden={!mobileOpen}
+        className={cx(
+          // Sit below the fixed app header so drawer chrome never covers name/ref.
+          // Portal to body + solid fill so page content cannot show through.
+          'fixed bottom-0 left-0 z-[60] flex w-[min(100vw-2.5rem,18rem)] flex-col border-r border-forest-100 shadow-2xl transition-transform duration-300 lg:hidden',
+          'top-[calc(var(--client-app-header-h)+env(safe-area-inset-top,0px))]',
+          'isolate bg-[#ffffff]',
+          mobileOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full'
+        )}
+        data-client-menu-panel=""
+        style={{ backgroundColor: '#ffffff' }}
+      >
+        <SidebarBody
+          navActive={navActive}
+          onSelect={select}
+          onSignOut={onSignOut}
+          showAdminLink={showAdminLink}
+          showMobileBrand
+          unreadMessages={unreadMessages}
+        />
       </aside>
     </>
+  )
+
+  if (typeof document === 'undefined') return null
+  return createPortal(drawer, document.body)
+}
+
+/** Desktop sticky nav column — only rendered from lg up inside the content flex row. */
+export function ClientSidebar({
+  activeSection,
+  onSectionChange,
+  onMobileClose,
+  unreadMessages = false,
+  onSignOut,
+  showAdminLink = false
+}: ClientSidebarProps) {
+  const navActive = clientNavIdForSection(activeSection)
+  const select = (id: ClientPortalNavId) => {
+    onSectionChange(id)
+    onMobileClose()
+  }
+
+  return (
+    <aside className="sticky top-[calc(var(--client-app-header-h)+env(safe-area-inset-top,0px)+0.75rem)] z-auto hidden max-h-[calc(100vh-var(--client-app-header-h)-env(safe-area-inset-top,0px)-1.5rem)] w-[15.5rem] shrink-0 flex-col self-start rounded-2xl border border-forest-100 bg-[#ffffff] shadow-soft lg:flex">
+      <SidebarBody
+        navActive={navActive}
+        onSelect={select}
+        onSignOut={onSignOut}
+        showAdminLink={showAdminLink}
+        showMobileBrand={false}
+        unreadMessages={unreadMessages}
+      />
+    </aside>
   )
 }
