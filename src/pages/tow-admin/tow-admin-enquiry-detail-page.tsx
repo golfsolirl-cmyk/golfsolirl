@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdminPaymentRequestModeToggle } from '../../components/admin-payment-request-mode-toggle'
 import { TowAdminShell } from '../../components/tow-admin/tow-admin-bar'
+import { AdminCustomerEmailLink } from '../../components/tow-admin/admin-customer-email-link'
 import { TripTrackerPanel } from '../../components/tow-admin/trip-tracker-panel'
 import { ensureAdminSession, towAdmin } from '../../lib/tow-admin-api'
 import {
@@ -287,13 +288,7 @@ export function TowAdminEnquiryDetailPage() {
     ['Name', enq.name],
     [
       'Email',
-      enq.email ? (
-        <a key="e" href={`mailto:${enq.email}`} className="text-gs-green underline">
-          {enq.email}
-        </a>
-      ) : (
-        '—'
-      )
+      enq.email ? <AdminCustomerEmailLink key="e" email={enq.email} className="underline" /> : '—'
     ],
     ...(enq.phone
       ? ([

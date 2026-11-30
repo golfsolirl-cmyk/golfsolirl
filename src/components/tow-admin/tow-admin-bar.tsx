@@ -3,11 +3,12 @@ import { GOLFSOL_BRAND_LOGO_HEADER_SIZES, GOLFSOL_BRAND_LOGO_INTRINSIC } from '.
 import { BRAND_KIT_ADMIN_PATH } from '../../lib/brand-kit-catalog'
 import { cx } from '../../lib/utils'
 
-export type TowAdminTab = 'enquiries' | 'customers' | 'signature' | 'offer' | 'emails' | 'brand'
+export type TowAdminTab = 'enquiries' | 'customers' | 'lookup' | 'signature' | 'offer' | 'emails' | 'brand'
 
 const TABS: { id: TowAdminTab; label: string; href: string }[] = [
   { id: 'enquiries', label: 'Enquiries', href: '/admin' },
   { id: 'customers', label: 'Customers', href: '/admin/customers' },
+  { id: 'lookup', label: 'Customer lookup', href: '/admin/lookup' },
   { id: 'brand', label: 'Brand Kit', href: BRAND_KIT_ADMIN_PATH },
   { id: 'signature', label: 'Signature', href: '/admin/signature' },
   { id: 'offer', label: 'Offer', href: '/admin/offer' },

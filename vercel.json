@@ -193,6 +193,7 @@
     { "source": "/api/client-enquiry-document-docx", "destination": "/api/gateway?r=client-enquiry-document-docx" },
     { "source": "/api/admin-mail", "destination": "/api/gateway?r=admin-mail" },
     { "source": "/api/desk-customers", "destination": "/api/gateway?r=desk-customers" },
+    { "source": "/api/admin-customer-lookup", "destination": "/api/gateway?r=admin-customer-lookup" },
     { "source": "/api/desk-quote-decision", "destination": "/api/gateway?r=desk-quote-decision" },
     { "source": "/api/admin-login", "destination": "/api/gateway?r=admin-login" },
     { "source": "/api/admin-logout", "destination": "/api/gateway?r=admin-logout" },

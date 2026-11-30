@@ -139,6 +139,11 @@ const TowAdminOfferPage = lazy(() =>
 const TowAdminEmailsPage = lazy(() =>
   import('./pages/tow-admin/tow-admin-emails-page').then((m) => ({ default: m.TowAdminEmailsPage }))
 )
+const TowAdminCustomerLookupPage = lazy(() =>
+  import('./pages/tow-admin/tow-admin-customer-lookup-page').then((m) => ({
+    default: m.TowAdminCustomerLookupPage
+  }))
+)
 const TripMapPage = lazy(() =>
   import('./pages/golf-experience/trip-map-page').then((m) => ({ default: m.TripMapPage }))
 )
@@ -263,6 +268,10 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath === '/admin/customers') {
     return TowAdminCustomersPage
+  }
+
+  if (normalizedPath === '/admin/lookup') {
+    return TowAdminCustomerLookupPage
   }
 
   if (normalizedPath.startsWith('/admin/customers/')) {

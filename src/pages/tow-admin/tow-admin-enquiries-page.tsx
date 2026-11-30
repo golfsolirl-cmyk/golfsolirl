@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Search } from 'lucide-react'
 import { TowAdminShell } from '../../components/tow-admin/tow-admin-bar'
+import { AdminCustomerEmailLink } from '../../components/tow-admin/admin-customer-email-link'
 import { ensureAdminSession, towAdmin } from '../../lib/tow-admin-api'
 import {
   ENQUIRY_ADMIN_STATUSES,
@@ -170,17 +171,32 @@ export function TowAdminEnquiriesPage() {
         <Stat label="Paid" value={paidCount} tone="emerald" />
       </div>
 
-      <a
-        href="/admin/customers"
-        className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-2xl bg-gs-dark p-5 text-white hover:bg-[#0a2f24]"
-      >
-        <span className="font-ge font-bold">Customers →</span>
-        <span>
-          <span className="font-ge text-2xl font-extrabold text-brand-400">{customerCount}</span>{' '}
-          <span className="text-white/70">customers</span>
-        </span>
-        <span className="text-white/70">Trip desks & payments</span>
-      </a>
+      <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
+        <a
+          href="/admin/lookup"
+          className="flex flex-col justify-center gap-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-gs-green/40"
+        >
+          <span className="font-ge text-lg font-extrabold text-gs-dark">Find customer by email</span>
+          <span className="text-sm text-slate-500">
+            Search every form, quote, booking, payment, and portal account linked to one address.
+          </span>
+          <span className="mt-1 inline-flex w-fit items-center gap-2 rounded-xl bg-gs-green px-3.5 py-2 text-sm font-semibold text-white">
+            <Search className="h-4 w-4" />
+            Customer lookup
+          </span>
+        </a>
+        <a
+          href="/admin/customers"
+          className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-2xl bg-gs-dark p-5 text-white hover:bg-[#0a2f24]"
+        >
+          <span className="font-ge font-bold">Customers →</span>
+          <span>
+            <span className="font-ge text-2xl font-extrabold text-brand-400">{customerCount}</span>{' '}
+            <span className="text-white/70">customers</span>
+          </span>
+          <span className="text-white/70">Trip desks & payments</span>
+        </a>
+      </div>
 
       {sys ? (
         <div className="mt-4 grid gap-3 text-sm md:grid-cols-2 xl:grid-cols-4">
@@ -276,11 +292,7 @@ export function TowAdminEnquiriesPage() {
                     </td>
                     <td className="p-3">
                       <p className="font-semibold text-gs-dark">{r.name}</p>
-                      {r.email ? (
-                        <a href={`mailto:${r.email}`} className="text-gs-green hover:underline">
-                          {r.email}
-                        </a>
-                      ) : null}
+                      {r.email ? <AdminCustomerEmailLink email={r.email} /> : null}
                       {r.phone ? <p className="text-slate-500">{r.phone}</p> : null}
                     </td>
                     <td className="p-3">
