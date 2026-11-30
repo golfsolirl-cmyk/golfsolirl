@@ -1012,6 +1012,33 @@ export const handleDeskCustomers = async (body, env = process.env, meta = {}) =>
       }
     }
     const pdf = await pdfForRow(row, readSuppliedPdf(body))
+    if ((kind === 'quote' || kind === 'invoice') && row.amount_cents >= 50) {
+      try {
+        const { upsertPriceOfferFromSend } = await import('./price-offer-service.mjs')
+        let ownerId = row.profile_id || null
+        if (!ownerId && row.customer_email) {
+          const { data: prof } = await db
+            .from('profiles')
+            .select('id')
+            .ilike('email', String(row.customer_email).trim().toLowerCase())
+            .maybeSingle()
+          ownerId = prof?.id || null
+        }
+        if (ownerId) {
+          await upsertPriceOfferFromSend(db, {
+            kind: 'desk_quote',
+            sourceId: row.id,
+            ownerId,
+            title: row.title || (kind === 'invoice' ? 'Trip invoice' : 'Trip quote'),
+            summary: row.summary || row.reference_code || '',
+            amountEur: (Number(row.amount_cents) || 0) / 100,
+            paymentReference: row.reference_code || ''
+          })
+        }
+      } catch (e) {
+        console.warn('[desk-customers] price offer upsert', e instanceof Error ? e.message : e)
+      }
+    }
     if (kind === 'quote') {
       await emailQuoteChoice(env, row, pdf)
       return { ok: true, message: `Quote emailed to ${row.customer_email} with Accept and Decline, and the PDF attached.`, reference: row.reference_code }
@@ -1094,6 +1121,20 @@ export const handleDeskQuoteDecision = async (body, env = process.env) => {
       .from('desk_quotes')
       .update({ status: 'declined', decided_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', row.id)
+    try {
+      await db
+        .from('portal_price_offers')
+        .update({
+          status: 'declined',
+          question_message: 'Declined via quote email link',
+          updated_at: new Date().toISOString()
+        })
+        .eq('kind', 'desk_quote')
+        .eq('source_id', row.id)
+        .eq('status', 'priced')
+    } catch {
+      /* table may be missing */
+    }
     await emailWinBack(env, row, pdf)
     return {
       ok: true,
@@ -1135,6 +1176,23 @@ export const handleDeskQuoteDecision = async (body, env = process.env) => {
       .from('desk_quotes')
       .update({ status: 'accepted', decided_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', row.id)
+  }
+  const nowIso = new Date().toISOString()
+  try {
+    const acceptedEur = (Number(payRow.amount_cents) || Number(row.amount_cents) || 0) / 100
+    await db
+      .from('portal_price_offers')
+      .update({
+        status: 'accepted',
+        customer_accepted_at: nowIso,
+        accepted_amount_eur: acceptedEur,
+        updated_at: nowIso
+      })
+      .eq('kind', 'desk_quote')
+      .eq('source_id', row.id)
+      .eq('status', 'priced')
+  } catch {
+    /* table may be missing */
   }
   const pay = await openCheckout(env, db, payRow)
   await emailPayLink(env, payRow, pay.checkoutUrl, pdf)

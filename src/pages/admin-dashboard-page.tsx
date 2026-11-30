@@ -20,6 +20,7 @@ import { AdminDriverCalendarPanel } from '../components/admin-driver-calendar-pa
 import { AdminTransferPassScanPanel } from '../components/admin-transfer-pass-scan-panel'
 import { AdminTransferPipeline } from '../components/admin-transfer-pipeline'
 import { AdminExtraTransferRequestsPanel } from '../components/admin-extra-transfer-requests-panel'
+import { AdminPriceOffersPanel } from '../components/admin-price-offers-panel'
 import { AdminTestimonialsPanel } from '../components/admin-testimonials-panel'
 import { AdminDocumentSendDesk } from '../components/admin-document-send-desk'
 import { AdminEmailsCommsDesk } from '../components/admin-emails-comms-desk'
@@ -2799,23 +2800,70 @@ export function AdminDashboardPage() {
     }
     setAdminTicketQuoteBusy(true)
     try {
-      const { error } = await supabase
-        .from('portal_interest_tickets')
-        .update({
-          admin_quote_eur: parsed,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', selectedAdminTicketId)
+      const ticket = interestAdminTickets.find((t) => t.id === selectedAdminTicketId)
+      const nowIso = new Date().toISOString()
+      const patch: Record<string, unknown> = {
+        admin_quote_eur: parsed,
+        updated_at: nowIso
+      }
+      if (parsed != null && parsed >= 0.5) {
+        patch.client_quote_eur = parsed
+        patch.price_sent_at = nowIso
+        patch.price_offer_status = 'priced'
+        patch.customer_accepted_at = null
+        patch.accepted_amount_eur = null
+        patch.payment_reminder_sent_at = null
+        patch.price_paid_at = null
+        patch.price_paid_by = null
+        patch.price_cancelled_at = null
+      } else if (parsed == null) {
+        patch.client_quote_eur = null
+        patch.price_offer_status = null
+      }
+      const { error } = await supabase.from('portal_interest_tickets').update(patch).eq('id', selectedAdminTicketId)
       if (error) {
-        throw new Error(error.message)
+        // Columns from price-offer migration may be missing — fall back to admin_quote_eur only.
+        if (/client_quote_eur|price_offer_status|price_sent_at|schema cache|does not exist/i.test(error.message)) {
+          const { error: e2 } = await supabase
+            .from('portal_interest_tickets')
+            .update({ admin_quote_eur: parsed, updated_at: nowIso })
+            .eq('id', selectedAdminTicketId)
+          if (e2) throw new Error(e2.message)
+        } else {
+          throw new Error(error.message)
+        }
       }
       setInterestAdminTickets((prev) =>
         prev.map((t) =>
           t.id === selectedAdminTicketId ? { ...t, admin_quote_eur: parsed } : t
         )
       )
+      if (parsed != null && parsed >= 0.5 && ticket?.owner_id && session?.access_token) {
+        try {
+          await fetch('/api/price-offer', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({
+              action: 'admin_upsert_from_send',
+              kind: 'interest_ticket',
+              sourceId: selectedAdminTicketId,
+              ownerId: ticket.owner_id,
+              title: `Add-on · ${ticket.category || 'trip'}`,
+              summary: 'Trip desk add-on quote',
+              amountEur: parsed
+            })
+          })
+        } catch {
+          /* degrade */
+        }
+      }
       setAdminTicketReplyMessage(
-        parsed == null ? 'Price cleared for this request.' : `Saved quote €${parsed} — guest sees it on their trip desk.`
+        parsed == null
+          ? 'Price cleared for this request.'
+          : `Sent quote €${parsed} — guest can Accept this price in their portal.`
       )
     } catch (e) {
       setAdminTicketReplyMessage(e instanceof Error ? e.message : 'Could not save price.')
@@ -4514,6 +4562,10 @@ export function AdminDashboardPage() {
 
         <div className="mt-8">
           <AdminExtraTransferRequestsPanel />
+        </div>
+
+        <div className="mt-8">
+          <AdminPriceOffersPanel />
         </div>
 
         {listLoading ? null : (

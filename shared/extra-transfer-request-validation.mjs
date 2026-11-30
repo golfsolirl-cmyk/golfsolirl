@@ -36,7 +36,9 @@ export const EXTRA_TRANSFER_STATUSES = /** @type {const} */ ([
   'priced',
   'confirmed',
   'declined',
-  'paid'
+  'paid',
+  'refunded',
+  'cancelled_unpaid'
 ])
 
 export const FROM_EQUALS_TO_ERROR = 'Pickup and drop-off cannot be the same place.'

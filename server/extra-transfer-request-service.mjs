@@ -18,6 +18,8 @@ import {
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml, getGsolSiteUrl } from './email-layout.mjs'
 import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
 import { buildGsolCatalogEmail } from './gsol-transactional-catalog.mjs'
+import { amountsMatchEur, parseEurAmount } from '../shared/price-offer.mjs'
+import { upsertPriceOfferFromSend } from './price-offer-service.mjs'
 
 const TABLE = 'portal_extra_transfer_requests'
 
@@ -330,15 +332,42 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
     if (row.status !== 'priced' || row.client_price_eur == null) {
       throwStatus('This request is not ready to accept yet.', 400)
     }
+    const expected = parseEurAmount(payload.expectedAmountEur ?? payload.amountEur ?? row.client_price_eur)
+    if (expected == null || !amountsMatchEur(expected, row.client_price_eur)) {
+      throwStatus('The amount no longer matches the price we sent. Refresh and try again.', 400, {
+        code: 'AMOUNT_MISMATCH'
+      })
+    }
     const now = new Date().toISOString()
     const { data: updated, error: upErr } = await admin
       .from(TABLE)
-      .update({ status: 'confirmed', customer_accepted_at: now, updated_at: now })
+      .update({
+        status: 'confirmed',
+        customer_accepted_at: now,
+        accepted_amount_eur: expected,
+        updated_at: now
+      })
       .eq('id', id)
       .eq('owner_id', user.id)
       .select('*')
       .single()
     if (upErr) throwStatus(upErr.message, 500)
+
+    try {
+      await admin
+        .from('portal_price_offers')
+        .update({
+          status: 'accepted',
+          customer_accepted_at: now,
+          accepted_amount_eur: expected,
+          updated_at: now
+        })
+        .eq('kind', 'extra_transfer')
+        .eq('source_id', id)
+        .eq('status', 'priced')
+    } catch (e) {
+      console.warn('[extra-transfer-request] price offer sync on accept', e instanceof Error ? e.message : e)
+    }
 
     const first = firstNameOf(profile.full_name, profile.email)
     const subject = `${first}, you accepted the transfer price`
@@ -481,6 +510,15 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
         client_price_eur: price,
         status: 'priced',
         price_sent_at: now,
+        // Re-send / price change resets acceptance and pay timers.
+        customer_accepted_at: null,
+        accepted_amount_eur: null,
+        payment_reminder_sent_at: null,
+        paid_at: null,
+        paid_by: null,
+        cancelled_at: null,
+        refunded_at: null,
+        refunded_by: null,
         updated_at: now
       })
       .eq('id', id)
@@ -497,6 +535,20 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
     const to = String(owner?.email || '').trim()
     const first = firstNameOf(owner?.full_name, to)
     const payRef = paymentReferenceFor(updated, owner || {})
+
+    try {
+      await upsertPriceOfferFromSend(admin, {
+        kind: 'extra_transfer',
+        sourceId: id,
+        ownerId: row.owner_id,
+        title: `Extra transfer · ${placeDisplay(updated.from_kind, updated.from_label, updated.from_detail)} → ${placeDisplay(updated.to_kind, updated.to_label, updated.to_detail)}`,
+        summary: `${fmtDateIe(updated.transfer_date)} at ${fmtTime(updated.pickup_hour, updated.pickup_minute)} · ${updated.passengers} pax`,
+        amountEur: price,
+        paymentReference: payRef
+      })
+    } catch (e) {
+      console.warn('[extra-transfer-request] price offer upsert', e instanceof Error ? e.message : e)
+    }
     const bank = await loadSitePaymentForEmail(env)
     const payment = paymentBlockFromSettings(bank, {
       paymentReference: payRef,

@@ -22,7 +22,9 @@ export const EXTRA_TRANSFER_STATUSES = raw.EXTRA_TRANSFER_STATUSES as readonly [
   'priced',
   'confirmed',
   'declined',
-  'paid'
+  'paid',
+  'refunded',
+  'cancelled_unpaid'
 ]
 
 export const FROM_EQUALS_TO_ERROR = String(raw.FROM_EQUALS_TO_ERROR)
@@ -51,7 +53,14 @@ export const isMissingExtraTransferRequestsError = raw.isMissingExtraTransferReq
 
 export type ExtraTransferPlaceKind = 'hotel' | 'golf_course' | 'airport' | 'other'
 export type ExtraTransferReason = '' | 'night_out' | 'golf' | 'airport' | 'restaurant' | 'other'
-export type ExtraTransferStatus = 'new' | 'priced' | 'confirmed' | 'declined' | 'paid'
+export type ExtraTransferStatus =
+  | 'new'
+  | 'priced'
+  | 'confirmed'
+  | 'declined'
+  | 'paid'
+  | 'refunded'
+  | 'cancelled_unpaid'
 
 export type ExtraTransferRequestRow = {
   readonly id: string

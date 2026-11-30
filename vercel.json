@@ -77,6 +77,10 @@
     {
       "path": "/api/transfer-balance-reminder-sweep",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/price-offer-sweep",
+      "schedule": "0 * * * *"
     }
   ],
   "redirects": [
@@ -160,6 +164,8 @@
     { "source": "/api/transfer-balance-reminder-sweep", "destination": "/api/gateway?r=transfer-balance-reminder-sweep" },
     { "source": "/api/transfer-payment-admin", "destination": "/api/gateway?r=transfer-payment-admin" },
     { "source": "/api/extra-transfer-request", "destination": "/api/gateway?r=extra-transfer-request" },
+    { "source": "/api/price-offer", "destination": "/api/gateway?r=price-offer" },
+    { "source": "/api/price-offer-sweep", "destination": "/api/gateway?r=price-offer-sweep" },
     { "source": "/api/site-payment-settings", "destination": "/api/gateway?r=site-payment-settings" },
     { "source": "/api/brand-kit", "destination": "/api/gateway?r=brand-kit" },
     { "source": "/api/tow-admin", "destination": "/api/gateway?r=tow-admin" },
