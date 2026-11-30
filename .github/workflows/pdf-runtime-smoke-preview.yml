@@ -1,0 +1,66 @@
+name: PDF runtime smoke (preview)
+
+# Hits GET /api/pdf-runtime-smoke on the Vercel preview URL after deploy.
+# Requires repo secret VERCEL_AUTOMATION_BYPASS_SECRET (Protection Bypass for Automation).
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: Full preview origin (e.g. https://….vercel.app)
+        required: true
+
+jobs:
+  smoke:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Preview' &&
+       contains(github.event.deployment.ref, 'portal-docs-pass-itinerary'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call preview PDF smoke
+        env:
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DISPATCH_URL: ${{ inputs.preview_url }}
+          DEPLOY_URL: ${{ github.event.deployment_status.environment_url }}
+        run: |
+          set -euo pipefail
+          ORIGIN="${DISPATCH_URL:-${DEPLOY_URL:-}}"
+          ORIGIN="${ORIGIN%/}"
+          if [ -z "$ORIGIN" ]; then
+            echo "No preview URL"
+            exit 1
+          fi
+          URL="${ORIGIN}/api/pdf-runtime-smoke"
+          echo "GET $URL"
+          HDRS=(-H "Accept: application/json")
+          if [ -n "${BYPASS:-}" ]; then
+            HDRS+=(-H "x-vercel-protection-bypass: ${BYPASS}")
+          fi
+          CODE=$(curl -sS -o /tmp/pdf-smoke.json -w "%{http_code}" "${HDRS[@]}" "$URL" || true)
+          echo "HTTP $CODE"
+          cat /tmp/pdf-smoke.json || true
+          echo
+          if [ "$CODE" != "200" ]; then
+            echo "Smoke failed: expected HTTP 200"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json,sys
+          d=json.load(open("/tmp/pdf-smoke.json"))
+          print(json.dumps(d, indent=2))
+          assert d.get("ok") is True, d
+          assert d.get("bytes", 0) > 1000, d
+          assert "chromium" in str(d.get("engine","")).lower() or "puppeteer" in str(d.get("engine","")).lower(), d
+          PY
+
+      - name: Upload smoke JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-runtime-smoke-preview
+          path: /tmp/pdf-smoke.json
+          if-no-files-found: ignore

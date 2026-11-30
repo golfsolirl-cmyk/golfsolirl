@@ -46,7 +46,8 @@ async function generateMasterStationery() {
       accountRef: 'GSOL-SAMPLE-001',
       amountLabel: kind.includes('receipt') || kind === 'invoice' || kind === 'paid_in_full' ? 'Amount' : null,
       amountValue: kind.includes('receipt') || kind === 'invoice' || kind === 'paid_in_full' ? 'EUR 185.00' : null,
-      notes: 'This file is a layout sample. Live documents use the same letterhead with the customer trip details.'
+      notes: 'This file is a layout sample. Live documents use the same email-style shell with the customer trip details.',
+      localAssets: true
     })
     write('0-master-stationery', `golfsol-${kind.replace(/_/g, '-')}.pdf`, bytes)
   }
@@ -429,3 +430,6 @@ console.log('\n═════════════════════�
 console.log(` Done: ${success} categories generated, ${failed} failed`)
 console.log(` Output: public/pdf-samples/`)
 console.log('═══════════════════════════════════════════════════════════\n')
+
+const { closeGsolPdfBrowser } = await import('../server/gsol-email-html-to-pdf.mjs')
+await closeGsolPdfBrowser()

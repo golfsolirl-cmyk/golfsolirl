@@ -244,6 +244,7 @@ type ClientPortalTransferBookingRow = {
   updated_at?: string | null
   cancel_reason?: string | null
   payment_attempt?: number | null
+  driver_pass_token?: string | null
 }
 
 export function ClientDashboardPage() {
@@ -490,9 +491,9 @@ export function ClientDashboardPage() {
       }
     }
     const transferSelect =
-      'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt'
+      'id, pickup_label, dropoff_label, status, scheduled_at, admin_price_eur, admin_price_vat_treatment, deposit_percent, payment_status, amount_received_eur, next_available_driver, booking_source, package_build_id, enquiry_reference_id, created_at, updated_at, cancel_reason, payment_attempt, driver_pass_token'
     let tbRes = await supabase.from('transfer_bookings').select(transferSelect).or(orTransfer.join(',')).order('created_at', { ascending: false }).limit(80)
-    if (tbRes.error && /amount_received_eur|cancel_reason|payment_attempt/i.test(tbRes.error.message)) {
+    if (tbRes.error && /amount_received_eur|cancel_reason|payment_attempt|driver_pass_token/i.test(tbRes.error.message)) {
       tbRes = (await supabase
         .from('transfer_bookings')
         .select(
@@ -1997,6 +1998,12 @@ export function ClientDashboardPage() {
 
   const handleTransferPaidInvoicePdf = async (t: ClientPortalTransferHeroRow) => {
     try {
+      const pay = String(t.payment_status ?? '').toLowerCase()
+      if (pay === 'paid' || pay === 'deposit') {
+        const { portalDocumentPath } = await import('../lib/portal-document-routes')
+        window.location.assign(portalDocumentPath('receipt', t.id))
+        return
+      }
       const matches = transferPortalDocuments.filter(
         (doc) =>
           doc.transfer_booking_id === t.id &&
@@ -2108,7 +2115,10 @@ export function ClientDashboardPage() {
         <ClientPortalSection activeSection={activeClientSection} section="home">
           <div className="space-y-6">
             <PortalPriceOffersSection variant="next-step" />
-            <PortalOverviewTripSummary enquiries={enquiries} />
+            <PortalOverviewTripSummary
+              enquiries={enquiries}
+              onOpenPlanner={() => setActiveClientSection('trip')}
+            />
             <PortalOverviewPaymentStatus
               onOpenPayments={() => setActiveClientSection('payments')}
               transfers={transferBookingsPortal}
@@ -2148,10 +2158,8 @@ export function ClientDashboardPage() {
                 )
               }}
               onViewInvoice={(invoiceId) => {
-                setInvoiceHighlightId(invoiceId)
-                setInvoicePanelRefresh((n) => n + 1)
-                window.requestAnimationFrame(() => {
-                  document.getElementById('client-trip-invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                void import('../lib/portal-document-routes').then(({ portalDocumentPath }) => {
+                  window.location.assign(portalDocumentPath('invoice', invoiceId))
                 })
               }}
               showPaymentHistory

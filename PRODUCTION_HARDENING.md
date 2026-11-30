@@ -18,12 +18,11 @@
 The deployed policy allows:
 
 - **Supabase** REST + Realtime (`https://*.supabase.co`, `wss://*.supabase.co`)
-- **Stripe** Checkout / JS (`https://js.stripe.com`, `https://hooks.stripe.com`, `https://checkout.stripe.com`, `https://api.stripe.com`)
 - **OpenStreetMap** tiles (`https://*.tile.openstreetmap.org`)
 - **Bunny fonts** (`https://fonts.bunny.net`)
 - **`worker-src 'self' blob:`** for libraries that spawn workers
 
-**After deploy:** smoke-test maps, Stripe Checkout, magic-link callback, PDF flows, and any signed Supabase URLs in iframes. Tighten directives if you add new third-party origins.
+**After deploy:** smoke-test maps, magic-link callback, PDF flows, and any signed Supabase URLs in iframes. Tighten directives if you add new third-party origins.
 
 ---
 

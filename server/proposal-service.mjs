@@ -275,9 +275,15 @@ const drawInfoCardRow = ({
   return topY - rowH - rowGap
 }
 
-export const createProposalFilename = (proposalId) => `golf-sol-ireland-proposal-${slugify(proposalId)}.pdf`
+export { createProposalFilename } from './proposal-html-pdf.mjs'
 
 export const createProposalPdf = async (rawPayload = {}) => {
+  const { buildProposalEmailStylePdf } = await import('./proposal-html-pdf.mjs')
+  return buildProposalEmailStylePdf(rawPayload)
+}
+
+/** @deprecated pdf-lib proposal renderer — retained for reference only; customer PDFs use proposal-html-pdf.mjs */
+const _createProposalPdfLegacy = async (rawPayload = {}) => {
   const documentTemplate = buildProposalDocument(rawPayload)
   const proposal = documentTemplate.meta
   const pdfDocument = await PDFDocument.create()

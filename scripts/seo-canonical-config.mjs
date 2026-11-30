@@ -40,6 +40,7 @@ export const NOINDEX_PATHS = [
   '/login',
   '/logged-out',
   '/pay',
+  '/pass',
   '/brand',
   '/driver',
   '/dashboard',

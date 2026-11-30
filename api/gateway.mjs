@@ -58,6 +58,7 @@ import { handleBrandKit } from '../server/brand-kit-service.mjs'
 import { handleLaunchOfferPublic, handleTowAdmin } from '../server/tow-admin-service.mjs'
 import { handleEnquiryPaymentAdmin } from '../server/enquiry-payment-service.mjs'
 import { handleEnquiryTransferUpsellEmail } from '../server/enquiry-transfer-upsell-email.mjs'
+import { handleTransferDriverAssign } from '../server/transfer-driver-assign-service.mjs'
 import { handleAdminSendDocument } from '../server/admin-send-document-service.mjs'
 import { handleClientEnquiryDocument } from '../server/client-enquiry-document-service.mjs'
 import {
@@ -69,7 +70,12 @@ import { handleAdminMail, handleGmailOauthCallback } from '../server/admin-mail-
 import { handleDeskCustomers, handleDeskQuoteDecision } from '../server/desk-quote-service.mjs'
 import { handleAdminCustomerLookup } from '../server/admin-customer-lookup-service.mjs'
 import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
+import { handleDriverPassConfirmPickup, handleDriverPassLookup } from '../server/driver-pass-service.mjs'
+import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
+import { handlePortalDocumentView } from '../server/portal-document-view-service.mjs'
+import { handlePdfRuntimeSmoke } from '../server/pdf-runtime-smoke-service.mjs'
+import { resolveGsolChromiumPackUrl } from '../server/gsol-email-html-to-pdf.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
   handleAdminLogin,
@@ -233,6 +239,39 @@ export default async function handler(req, res) {
         } catch (e) {
           const message = e instanceof Error ? e.message : 'Bad request'
           jsonEnd(res, 400, { message })
+        }
+        return
+      }
+
+      case 'portal-document-view': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        try {
+          const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+          const result = await handlePortalDocumentView(req, process.env, { authHeader })
+          applyApiSecurityHeaders(res)
+          if (result.kind === 'pdf') {
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'application/pdf')
+            res.setHeader('Content-Disposition', `inline; filename="${result.filename}"`)
+            res.setHeader('Cache-Control', 'private, no-store')
+            res.end(Buffer.from(result.bytes))
+            return
+          }
+          if (result.kind === 'html') {
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.setHeader('Cache-Control', 'private, no-store')
+            res.end(result.html)
+            return
+          }
+          jsonEnd(res, 200, result)
+        } catch (e) {
+          const statusCode =
+            e && typeof e === 'object' && 'statusCode' in e ? Number(e.statusCode) || 400 : 400
+          jsonEnd(res, statusCode, { message: e instanceof Error ? e.message : 'Could not load document.' })
         }
         return
       }
@@ -746,6 +785,29 @@ export default async function handler(req, res) {
         return
       }
 
+      case 'transfer-driver-assign': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const cookieHeader = typeof req.headers?.cookie === 'string' ? req.headers.cookie : ''
+        try {
+          const result = await handleTransferDriverAssign(payload, process.env, { authHeader, cookieHeader })
+          jsonEnd(res, 200, result)
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Request failed.'
+          const statusCode =
+            error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+              ? error.statusCode
+              : 500
+          jsonEnd(res, statusCode, { message })
+        }
+        return
+      }
+
       case 'admin-revenue-stats': {
         if (req.method !== 'POST') {
           jsonEnd(res, 405, { message: 'Method not allowed' })
@@ -1172,6 +1234,80 @@ export default async function handler(req, res) {
         jsonEnd(res, 200, result)
         return
       }
+
+      case 'pdf-runtime-smoke': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        try {
+          const result = await handlePdfRuntimeSmoke(process.env)
+          jsonEnd(res, 200, result)
+        } catch (e) {
+          jsonEnd(res, 500, {
+            ok: false,
+            message: e instanceof Error ? e.message : 'PDF runtime smoke failed.',
+            vercel: Boolean(process.env.VERCEL),
+            chromiumPackUrl: resolveGsolChromiumPackUrl(process.env)
+          })
+        }
+        return
+      }
+
+      case 'driver-pass': {
+        if (req.method !== 'POST' && req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        let payload = {}
+        if (req.method === 'POST') {
+          const raw = await readIncomingMessageBodyUtf8(req)
+          payload = raw ? JSON.parse(raw) : {}
+        }
+        const urlObj = new URL(req.url || '/', 'http://localhost')
+        const query = Object.fromEntries(urlObj.searchParams.entries())
+        const action = String(payload.action || query.action || 'get').trim()
+        if (action === 'qr') {
+          const token = String(payload.token || query.token || '').trim()
+          const lookup = await handleDriverPassLookup(process.env, { token })
+          const passUrl = lookup.passUrl
+          const png = await generateDriverPassQrPng(passUrl)
+          applyApiSecurityHeaders(res)
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'image/png')
+          res.setHeader('Cache-Control', 'private, max-age=60')
+          res.end(png)
+          return
+        }
+        if (action === 'confirm-pickup') {
+          try {
+            const result = await handleDriverPassConfirmPickup(process.env, {
+              token: String(payload.token || query.token || '').trim() || undefined,
+              driverToken: String(payload.driverToken || query.driverToken || '').trim() || undefined
+            })
+            jsonEnd(res, 200, result)
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Request failed.'
+            const statusCode =
+              error && typeof error === 'object' && 'statusCode' in error && typeof error.statusCode === 'number'
+                ? error.statusCode
+                : 500
+            jsonEnd(res, statusCode, { message })
+          }
+          return
+        }
+        const token = String(payload.token || query.token || '').trim()
+        const rawScan = String(payload.rawScan || query.rawScan || '').trim()
+        const driverToken = String(payload.driverToken || query.driverToken || '').trim()
+        const result = await handleDriverPassLookup(process.env, {
+          token: token || undefined,
+          rawScan: rawScan || undefined,
+          driverToken: driverToken || undefined
+        })
+        jsonEnd(res, 200, result)
+        return
+      }
+
 
       case 'admin-login': {
         if (req.method !== 'POST') {

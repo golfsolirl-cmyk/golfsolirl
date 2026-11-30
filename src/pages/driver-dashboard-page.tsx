@@ -57,10 +57,10 @@ const viaLineDriver = (b: BookingRow) => {
 const DEFAULT_PREVIEW_DRIVER_ID = 'c0ffee00-0000-4000-8000-000000000001'
 
 const TRANSFER_BOOKINGS_SELECT_WITH_VIAS =
-  'id, status, client_display_name, client_phone, pickup_label, dropoff_label, scheduled_at, route_waypoints, client_timing_note, payment_status, deposit_percent, enquiry_reference_id, admin_price_eur'
+  'id, status, client_display_name, client_phone, pickup_label, dropoff_label, scheduled_at, route_waypoints, client_timing_note, payment_status, deposit_percent, enquiry_reference_id, admin_price_eur, driver_pass_token'
 
 const TRANSFER_BOOKINGS_SELECT_NO_VIAS =
-  'id, status, client_display_name, client_phone, pickup_label, dropoff_label, scheduled_at, client_timing_note, payment_status, deposit_percent, enquiry_reference_id, admin_price_eur'
+  'id, status, client_display_name, client_phone, pickup_label, dropoff_label, scheduled_at, client_timing_note, payment_status, deposit_percent, enquiry_reference_id, admin_price_eur, driver_pass_token'
 
 const isRouteWaypointsColumnError = (message: string) =>
   /route_waypoints|42703|does not exist|schema cache/i.test(message)

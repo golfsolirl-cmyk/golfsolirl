@@ -266,30 +266,58 @@ export function PortalInvoicesPanel(props: {
             <p className="mt-1 text-sm uppercase tracking-[0.14em] text-emerald-100/90">
               {selected.status.toLowerCase() === 'paid' ? 'Paid — thank you' : 'Payment due'}
             </p>
-            {selected.status.toLowerCase() !== 'paid' ? (
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <LuxuryButton
-                className="!mt-6 !w-full sm:!w-auto"
-                onClick={() =>
-                  props.onHowToPay?.({
-                    kind: 'invoice',
-                    id: selected.id,
-                    title: `Trip invoice ${selected.invoice_number}`,
-                    amountEur: selected.amount_cents / 100,
-                    paymentReference: selected.enquiry_reference_id,
-                    amountLabel: 'Invoice total'
+                className="!w-full sm:!w-auto"
+                onClick={() => {
+                  void import('../lib/portal-document-routes').then(({ portalDocumentPath }) => {
+                    window.location.assign(portalDocumentPath('invoice', selected.id))
                   })
-                }
+                }}
                 type="button"
-                variant="primary"
+                variant="outlineOnLight"
               >
-                How to pay
+                View invoice
               </LuxuryButton>
-            ) : (
-              <p className="mt-4 text-base text-emerald-200/90 md:text-lg">
-                Paid
-                {selected.paid_at ? ` on ${formatDateTimeDdMmYy(selected.paid_at)}` : ''}. Keep the PDF from your email for records.
-              </p>
-            )}
+              {selected.enquiry_id ? (
+                <LuxuryButton
+                  className="!w-full sm:!w-auto"
+                  onClick={() => {
+                    void import('../lib/portal-document-routes').then(({ portalDocumentPath }) => {
+                      window.location.assign(portalDocumentPath('itinerary', selected.enquiry_id!))
+                    })
+                  }}
+                  type="button"
+                  variant="outlineOnLight"
+                >
+                  Itinerary pass
+                </LuxuryButton>
+              ) : null}
+              {selected.status.toLowerCase() !== 'paid' ? (
+                <LuxuryButton
+                  className="!w-full sm:!w-auto"
+                  onClick={() =>
+                    props.onHowToPay?.({
+                      kind: 'invoice',
+                      id: selected.id,
+                      title: `Trip invoice ${selected.invoice_number}`,
+                      amountEur: selected.amount_cents / 100,
+                      paymentReference: selected.enquiry_reference_id,
+                      amountLabel: 'Invoice total'
+                    })
+                  }
+                  type="button"
+                  variant="primary"
+                >
+                  How to pay
+                </LuxuryButton>
+              ) : (
+                <p className="text-base text-emerald-200/90 md:text-lg">
+                  Paid
+                  {selected.paid_at ? ` on ${formatDateTimeDdMmYy(selected.paid_at)}` : ''}. Keep the PDF from your email for records.
+                </p>
+              )}
+            </div>
             <p className="mt-6 text-xs leading-relaxed text-white/80 sm:text-sm">
               A matching PDF was attached to your email. Totals are inclusive of the amount we quoted for this trip row.
               Pay by Monzo bank transfer using your GSI reference.

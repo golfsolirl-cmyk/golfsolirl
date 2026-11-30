@@ -4,6 +4,7 @@ import { COURSES } from '../data/coastal-golf-data'
 import { stripeCheckoutSessionDashboardUrl, stripePaymentDashboardUrl } from '../lib/stripe-dashboard-url'
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 import { MARTIN_KELLY_DRIVER, isMartinKellyDriverRow } from '../lib/operations-driver'
+import { AdminTransferDriverAssignModal } from './admin-transfer-driver-assign-modal'
 import { parseAnyPackageBuildRowConfig } from '../lib/package-build'
 import { parseClientEnquiryFormPayload } from '../lib/client-data-card'
 import { ENQUIRY_STRUCTURED_FIELD_KEYS } from '../lib/enquiry-form-registry'
@@ -105,6 +106,33 @@ const viaSummary = (b: TransferBookingRow) => {
 const payStatus = (b: TransferBookingRow) => String(b.payment_status ?? 'unpaid').toLowerCase()
 
 const isPaidInFull = (b: TransferBookingRow) => payStatus(b) === 'paid'
+
+const canEmailDriverPass = (b: TransferBookingRow) => {
+  const p = payStatus(b)
+  return p === 'paid' || p === 'deposit'
+}
+
+type DriverAssignmentHint = {
+  driver_email: string
+  driver_name: string | null
+  sent_at: string
+}
+
+type PickupConfirmHint = {
+  pickup_confirmed_at: string
+  driver_email: string
+  driver_name: string | null
+}
+
+const formatDublinPickup = (iso: string) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-IE', {
+    timeZone: 'Europe/Dublin',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  })
+}
 
 const hasQuotePrice = (b: TransferBookingRow) =>
   typeof b.admin_price_eur === 'number' && Number.isFinite(b.admin_price_eur) && b.admin_price_eur > 0
@@ -231,6 +259,10 @@ export function AdminTransferPipeline() {
   const [reviews, setReviews] = useState<
     { id: string; rating: number; comment: string; display_name: string | null; published_at: string | null; submitted_at: string }[]
   >([])
+  const [assignHintByBookingId, setAssignHintByBookingId] = useState<Record<string, DriverAssignmentHint>>({})
+  const [pickupHintByBookingId, setPickupHintByBookingId] = useState<Record<string, PickupConfirmHint>>({})
+  const [driverAssignRow, setDriverAssignRow] = useState<TransferBookingRow | null>(null)
+  const [adminAccessToken, setAdminAccessToken] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     if (!supabase) {
@@ -297,6 +329,62 @@ export function AdminTransferPipeline() {
           }
         }
         setTripByBookingId(ctx)
+
+        const payableIds = list.filter(canEmailDriverPass).map((b) => b.id)
+        const allIds = list.map((b) => b.id)
+        if (allIds.length) {
+          const { data: pickupRows } = await supabase
+            .from('transfer_pickup_confirmations')
+            .select('transfer_booking_id, pickup_confirmed_at, driver_email, driver_name')
+            .in('transfer_booking_id', allIds)
+          if (pickupRows?.length) {
+            const picks: Record<string, PickupConfirmHint> = {}
+            for (const row of pickupRows as {
+              transfer_booking_id: string
+              pickup_confirmed_at: string
+              driver_email: string
+              driver_name: string | null
+            }[]) {
+              picks[row.transfer_booking_id] = {
+                pickup_confirmed_at: row.pickup_confirmed_at,
+                driver_email: row.driver_email,
+                driver_name: row.driver_name
+              }
+            }
+            setPickupHintByBookingId(picks)
+          } else {
+            setPickupHintByBookingId({})
+          }
+        }
+        if (payableIds.length) {
+          const { data: assignRows, error: assignErr } = await supabase
+            .from('transfer_driver_assignments')
+            .select('transfer_booking_id, driver_email, driver_name, sent_at')
+            .in('transfer_booking_id', payableIds)
+            .order('sent_at', { ascending: false })
+          if (!assignErr && assignRows?.length) {
+            const hints: Record<string, DriverAssignmentHint> = {}
+            for (const row of assignRows as {
+              transfer_booking_id: string
+              driver_email: string
+              driver_name: string | null
+              sent_at: string
+            }[]) {
+              if (!hints[row.transfer_booking_id]) {
+                hints[row.transfer_booking_id] = {
+                  driver_email: row.driver_email,
+                  driver_name: row.driver_name,
+                  sent_at: row.sent_at
+                }
+              }
+            }
+            setAssignHintByBookingId(hints)
+          } else if (assignErr?.message?.includes('does not exist') || assignErr?.message?.includes('relation')) {
+            setAssignHintByBookingId({})
+          }
+        } else {
+          setAssignHintByBookingId({})
+        }
       }
       if (!dRes.error && dRes.data) {
         setDrivers(dRes.data as DriverRow[])
@@ -316,6 +404,15 @@ export function AdminTransferPipeline() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  useEffect(() => {
+    if (!supabase) {
+      return
+    }
+    void supabase.auth.getSession().then(({ data }) => {
+      setAdminAccessToken(data.session?.access_token ?? null)
+    })
+  }, [supabase])
 
   useEffect(() => {
     const onVisible = () => {
@@ -537,6 +634,9 @@ export function AdminTransferPipeline() {
     const guestName = (b.client_display_name ?? '').trim() || 'Guest'
     const phone = (b.client_phone ?? '').trim()
     const canDispatch = b.status === 'pending' && !b.assigned_driver_id
+    const emailPass = canEmailDriverPass(b)
+    const assignHint = assignHintByBookingId[b.id]
+    const pickupHint = pickupHintByBookingId[b.id]
 
     return (
       <li
@@ -672,7 +772,34 @@ export function AdminTransferPipeline() {
           </p>
         ) : null}
 
+        {assignHint ? (
+          <p className="mt-3 text-xs text-forest-700">
+            Driver: <strong className="text-forest-900">{assignHint.driver_name || assignHint.driver_email}</strong>
+            {assignHint.driver_name ? ` (${assignHint.driver_email})` : ''} · emailed{' '}
+            {new Date(assignHint.sent_at).toLocaleString()}
+          </p>
+        ) : null}
+        {pickupHint ? (
+          <p className="mt-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-950">
+            Pickup complete ✓ {formatDublinPickup(pickupHint.pickup_confirmed_at)}
+            {pickupHint.driver_name || pickupHint.driver_email
+              ? `, ${pickupHint.driver_name || pickupHint.driver_email}`
+              : ''}
+          </p>
+        ) : null}
+
         <div className="mt-4 flex flex-col gap-3 border-t border-forest-200/60 pt-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          {emailPass ? (
+            <LuxuryButton
+              className="!px-3 !py-2 !text-xs"
+              disabled={assigningId === b.id || deletingId === b.id}
+              onClick={() => setDriverAssignRow(b)}
+              type="button"
+              variant="secondary"
+            >
+              {assignHint ? 'Resend driver pass' : 'Assign driver'}
+            </LuxuryButton>
+          ) : null}
           {canDispatch ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
@@ -741,6 +868,28 @@ export function AdminTransferPipeline() {
   }
 
   return (
+    <>
+    <AdminTransferDriverAssignModal
+      accessToken={adminAccessToken}
+      defaultDriverEmail={MARTIN_KELLY_DRIVER.email}
+      onClose={() => setDriverAssignRow(null)}
+      onSent={(assignment) => {
+        if (!driverAssignRow) {
+          return
+        }
+        const sentAt = assignment.sent_at ?? new Date().toISOString()
+        const email = assignment.driver_email ?? MARTIN_KELLY_DRIVER.email
+        setAssignHintByBookingId((prev) => ({
+          ...prev,
+          [driverAssignRow.id]: {
+            driver_email: email,
+            driver_name: assignment.driver_name ?? null,
+            sent_at: sentAt
+          }
+        }))
+      }}
+      row={driverAssignRow}
+    />
     <section
       aria-label="Transfers and driver dispatch"
       className="overflow-hidden rounded-[2rem] border-2 border-fairway-600/25 bg-gradient-to-br from-white via-white to-fairway-50/30 p-6 shadow-[0_22px_56px_rgba(11,73,52,0.08)] ring-1 ring-forest-900/[0.06] sm:p-8"
@@ -858,5 +1007,6 @@ export function AdminTransferPipeline() {
         </details>
       ) : null}
     </section>
+    </>
   )
 }

@@ -5,7 +5,8 @@ import {
   buildPortalInvoicePaidThankYouEmail,
   buildTransferBalancePayNowEmail,
   buildTransferDepositThankYouEmail,
-  buildTransferFullPaymentThankYouEmail
+  buildTransferFullPaymentThankYouEmail,
+  GUEST_TRIP_PASS_QR_CONTENT_ID
 } from './branded-transfer-payment-email.mjs'
 import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
 import { loadPaymentTripRows, publishTransferPortalPaymentReceipt } from './transfer-portal-publish-payment-pdf.mjs'
@@ -14,6 +15,9 @@ import {
   depositAmountEur,
   normalizedDepositPercent
 } from './transfer-payment-amounts.mjs'
+import { ensureDriverPassToken } from './driver-pass-service.mjs'
+import { generateDriverPassQrPng } from './driver-pass-qr.mjs'
+import { getGsolSiteUrl } from './site-url.mjs'
 
 /**
  * @param {import('@supabase/supabase-js').SupabaseClient} admin
@@ -227,6 +231,34 @@ export const sendTransferPaymentCustomerEmails = async (admin, bookingId, opts, 
         ]
       : []
 
+  let passUrl = null
+  let qrPng = null
+  try {
+    const passToken = await ensureDriverPassToken(admin, id)
+    passUrl = `${getGsolSiteUrl().replace(/\/+$/, '')}/pass/${passToken}`
+    qrPng = await generateDriverPassQrPng(passUrl)
+  } catch (e) {
+    console.error('[transfer-payment-email] driver pass qr', e instanceof Error ? e.message : e)
+  }
+  const passAttachments = qrPng
+    ? [
+        {
+          filename: 'golf-sol-trip-pass-qr.png',
+          content: qrPng.toString('base64'),
+          contentType: 'image/png',
+          content_id: GUEST_TRIP_PASS_QR_CONTENT_ID,
+          disposition: 'inline'
+        },
+        {
+          filename: 'golf-sol-trip-pass-qr.png',
+          content: qrPng.toString('base64'),
+          contentType: 'image/png'
+        }
+      ]
+    : []
+  const thankYouAttachments = [...invoiceAttachments, ...passAttachments]
+  const qrImgSrc = qrPng ? `cid:${GUEST_TRIP_PASS_QR_CONTENT_ID}` : null
+
   if (paymentKind === 'deposit') {
     const thankYouAction = 'customer_email_deposit_thank_you'
     const balanceAction = 'customer_email_balance_pay_now'
@@ -238,9 +270,11 @@ export const sendTransferPaymentCustomerEmails = async (admin, bookingId, opts, 
       amountPaidEur: amounts.amountPaidEur,
       grossEur: amounts.grossEur,
       balanceEur: amounts.balanceEur,
-      tripRows
+      tripRows,
+      passUrl,
+      qrImgSrc
     })
-    const r1 = await sendBookingEmailHtml(admin, booking, thankYou, env, { attachments: invoiceAttachments })
+    const r1 = await sendBookingEmailHtml(admin, booking, thankYou, env, { attachments: thankYouAttachments })
     if (r1.ok) {
       sent.push('deposit_thank_you')
       await recordBookingEmailEvent(admin, id, thankYouAction, {
@@ -292,9 +326,11 @@ export const sendTransferPaymentCustomerEmails = async (admin, bookingId, opts, 
   const fullEmail = buildTransferFullPaymentThankYouEmail(booking, {
     amountPaidEur: amounts.amountPaidEur,
     grossEur: amounts.grossEur,
-    tripRows
+    tripRows,
+    passUrl,
+    qrImgSrc
   })
-  const r = await sendBookingEmailHtml(admin, booking, fullEmail, env, { attachments: invoiceAttachments })
+  const r = await sendBookingEmailHtml(admin, booking, fullEmail, env, { attachments: thankYouAttachments })
   if (r.ok) {
     sent.push(fullAction)
     await recordBookingEmailEvent(admin, id, fullAction, {

@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/gateway.mjs": {
+      "memory": 1024,
+      "maxDuration": 60
+    }
+  },
   "trailingSlash": false,
   "cleanUrls": true,
   "headers": [
@@ -91,7 +97,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; upgrade-insecure-requests; form-action 'self' https://checkout.stripe.com; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.arcgisonline.com https://*.arcgis.com https://www.gstatic.com https://www.google.com; font-src 'self' data: https://fonts.bunny.net; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://*.stripe.com https://fonts.bunny.net https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.supabase.co https://www.google.com/recaptcha/ https://recaptcha.google.com/; worker-src 'self' blob:"
+          "value": "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; upgrade-insecure-requests; form-action 'self'; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.arcgisonline.com https://*.arcgis.com https://www.gstatic.com https://www.google.com; font-src 'self' data: https://fonts.bunny.net; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.bunny.net https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src 'self' https://*.supabase.co https://www.google.com/recaptcha/ https://recaptcha.google.com/; worker-src 'self' blob:"
         }
       ]
     }
@@ -166,6 +172,7 @@
     { "source": "/api/terms-email", "destination": "/api/gateway?r=terms-email" },
     { "source": "/api/email-preview-html", "destination": "/api/gateway?r=email-preview-html" },
     { "source": "/api/sample-branded-document-html", "destination": "/api/gateway?r=sample-branded-document-html" },
+    { "source": "/api/portal-document-view", "destination": "/api/gateway?r=portal-document-view" },
     { "source": "/api/sync-portal-profile", "destination": "/api/gateway?r=sync-portal-profile" },
     { "source": "/api/profile-me", "destination": "/api/gateway?r=profile-me" },
     { "source": "/api/portal-contact-setup", "destination": "/api/gateway?r=portal-contact-setup" },
@@ -191,6 +198,7 @@
     { "source": "/api/transfer-rebook", "destination": "/api/gateway?r=transfer-rebook" },
     { "source": "/api/transfer-balance-reminder-sweep", "destination": "/api/gateway?r=transfer-balance-reminder-sweep" },
     { "source": "/api/transfer-payment-admin", "destination": "/api/gateway?r=transfer-payment-admin" },
+    { "source": "/api/transfer-driver-assign", "destination": "/api/gateway?r=transfer-driver-assign" },
     { "source": "/api/extra-transfer-request", "destination": "/api/gateway?r=extra-transfer-request" },
     { "source": "/api/price-offer", "destination": "/api/gateway?r=price-offer" },
     { "source": "/api/price-offer-sweep", "destination": "/api/gateway?r=price-offer-sweep" },
@@ -223,6 +231,9 @@
     { "source": "/api/desk-customers", "destination": "/api/gateway?r=desk-customers" },
     { "source": "/api/admin-customer-lookup", "destination": "/api/gateway?r=admin-customer-lookup" },
     { "source": "/api/desk-quote-decision", "destination": "/api/gateway?r=desk-quote-decision" },
+    { "source": "/api/monzo-pay", "destination": "/api/gateway?r=monzo-pay" },
+    { "source": "/api/driver-pass", "destination": "/api/gateway?r=driver-pass" },
+    { "source": "/api/pdf-runtime-smoke", "destination": "/api/gateway?r=pdf-runtime-smoke" },
     { "source": "/api/admin-login", "destination": "/api/gateway?r=admin-login" },
     { "source": "/api/admin-logout", "destination": "/api/gateway?r=admin-logout" },
     { "source": "/api/admin-session-check", "destination": "/api/gateway?r=admin-session-check" },

@@ -1,3 +1,9 @@
+/**
+ * Browser pdf-lib transfer VAT/receipt — legacy letterhead layout.
+ * For customer sends, prefer server email-style PDFs via portal document download
+ * (`/dashboard/documents` / API) so output matches transactional emails.
+ * Physical business-card PDFs (85×55 mm) intentionally remain pdf-lib in save-business-cards-pdf.ts.
+ */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import {
   buildWebsiteFormAdminQuote,

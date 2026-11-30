@@ -73,10 +73,35 @@ const refLineHtml = (booking) => {
   return `<p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:13px;line-height:1.6;color:#6b7280;">Reference: <strong style="color:${gs.text};">${esc(ref)}</strong></p>`
 }
 
+/** Inline QR for Resend (`cid:`) — guest trip pass for the driver. */
+export const GUEST_TRIP_PASS_QR_CONTENT_ID = 'gsol-guest-trip-pass-qr'
+
+/**
+ * @param {{ passUrl?: string | null, qrImgSrc?: string | null }} [opts]
+ */
+const driverPassBlockHtml = (opts = {}) => {
+  const passUrl = String(opts.passUrl ?? '').trim()
+  const qrSrc = String(opts.qrImgSrc ?? '').trim()
+  if (!passUrl) return ''
+  const qr = qrSrc
+    ? `<tr><td align="center" style="padding:0 0 12px 0;"><img src="${esc(qrSrc)}" alt="Show this to your driver" width="200" height="200" style="display:block;border:0;max-width:200px;height:auto;" /></td></tr>`
+    : ''
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0 0;border-collapse:collapse;background:${gs.rowA};border-radius:14px;border:1px solid rgba(13,61,46,0.12);">
+    <tr><td style="padding:18px 16px;text-align:center;">
+      <p style="margin:0 0 10px 0;font-family:${emailFonts.sans};font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:${gs.green};">Show this to your driver</p>
+      ${qr}
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px auto;border-collapse:collapse;">
+        <tr><td style="padding:0;"><a href="${esc(passUrl)}" style="${ctaGreen}">Open driver pass</a></td></tr>
+      </table>
+      <p style="margin:8px 0 0 0;font-family:${emailFonts.sans};font-size:12px;line-height:1.5;color:#6b7280;word-break:break-word;">${esc(passUrl)}</p>
+    </td></tr>
+  </table>`
+}
+
 /**
  * @param {Record<string, unknown>} booking
  * @param {number} depositPercent
- * @param {{ amountPaidEur?: number, grossEur?: number, balanceEur?: number, tripRows?: { label: string, value: string }[] }} [amounts]
+ * @param {{ amountPaidEur?: number, grossEur?: number, balanceEur?: number, tripRows?: { label: string, value: string }[], passUrl?: string | null, qrImgSrc?: string | null }} [amounts]
  */
 export const buildTransferDepositThankYouEmail = (booking, depositPercent, amounts = {}) => {
   const site = getGsolSiteUrl()
@@ -90,7 +115,8 @@ export const buildTransferDepositThankYouEmail = (booking, depositPercent, amoun
     ${tripRowsHtml(amounts.tripRows)}
     ${amountSummaryHtml({ ...amounts, labelPaid: 'Deposit received' })}
     <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};">The balance is still due. You will get a separate note with a link to pay it from your dashboard.</p>
-    <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
+    ${driverPassBlockHtml({ passUrl: amounts.passUrl, qrImgSrc: amounts.qrImgSrc })}
+    <p style="margin:14px 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
     ${buildCaptainContactBlockHtml()}`
 
   const htmlRaw = buildGsolTransactionalEmail({
@@ -116,7 +142,7 @@ export const buildTransferDepositThankYouEmail = (booking, depositPercent, amoun
 
 /**
  * @param {Record<string, unknown>} booking
- * @param {{ amountPaidEur?: number, grossEur?: number, tripRows?: { label: string, value: string }[] }} [amounts]
+ * @param {{ amountPaidEur?: number, grossEur?: number, tripRows?: { label: string, value: string }[], passUrl?: string | null, qrImgSrc?: string | null }} [amounts]
  */
 export const buildTransferFullPaymentThankYouEmail = (booking, amounts = {}) => {
   const site = getGsolSiteUrl()
@@ -132,7 +158,8 @@ export const buildTransferFullPaymentThankYouEmail = (booking, amounts = {}) => 
     ${tripRowsHtml(amounts.tripRows)}
     ${amountSummaryHtml({ ...amounts, balanceEur: 0, labelPaid: 'Amount received' })}
     <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};">Nothing further is due on this total. We will confirm pick-up details closer to travel.</p>
-    <p style="margin:0 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
+    ${driverPassBlockHtml({ passUrl: amounts.passUrl, qrImgSrc: amounts.qrImgSrc })}
+    <p style="margin:14px 0 14px 0;font-family:${emailFonts.sans};font-size:15px;line-height:1.75;color:${gs.text};"><a href="${site}/dashboard" style="color:${gs.green};font-weight:600;">Open your dashboard</a></p>
     ${buildCaptainContactBlockHtml()}`
 
   const htmlRaw = buildGsolTransactionalEmail({

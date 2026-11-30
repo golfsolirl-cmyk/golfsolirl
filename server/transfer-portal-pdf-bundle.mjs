@@ -22,7 +22,6 @@ import {
   estimateUnifiedKeyValueTableHeight,
   loadUnifiedPdfFonts
 } from './gsol-unified-pdf-template.mjs'
-import { buildGsolMasterDocumentPdf } from './gsol-master-document-pdf.mjs'
 import { loadSitePaymentForEmail } from './load-site-payment-for-email.mjs'
 
 const W = UNIFIED_PDF_LAYOUT.pageWidth
@@ -101,80 +100,56 @@ const drawFooterLine = (page, shell, text, pageInfo = null) => {
  * @param {{ booking: Record<string, unknown>, packageBuild: Record<string, unknown> | null, profileName: string, profileEmail: string }} ctx
  */
 export const createTransferFormSubmissionPdf = async (ctx) => {
-  const doc = await PDFDocument.create()
-  const shell = await loadPdfShell(doc)
+  const { buildGsolPortalDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { paymentBlockFromSettings } = await import('./load-site-payment-for-email.mjs')
   const bank = await loadSitePaymentForEmail(process.env)
   const b = ctx.booking
   const rows = []
 
-  rows.push(['Route', `${String(b.pickup_label ?? '')} → ${String(b.dropoff_label ?? '')}`])
+  rows.push({ label: 'Route', value: `${String(b.pickup_label ?? '')} → ${String(b.dropoff_label ?? '')}` })
   if (b.scheduled_at) {
-    rows.push(['Scheduled', new Date(String(b.scheduled_at)).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })])
+    rows.push({
+      label: 'Scheduled',
+      value: new Date(String(b.scheduled_at)).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })
+    })
   }
   if (String(b.client_timing_note ?? '').trim()) {
-    rows.push(['Timing note', String(b.client_timing_note).trim()])
+    rows.push({ label: 'Timing note', value: String(b.client_timing_note).trim() })
   }
   if (String(b.enquiry_reference_id ?? '').trim()) {
-    rows.push(['Enquiry reference', String(b.enquiry_reference_id).trim()])
+    rows.push({ label: 'Enquiry reference', value: String(b.enquiry_reference_id).trim() })
   }
-  rows.push(['Guest name', String(b.client_display_name ?? '').trim() || '—'])
-  rows.push(['Phone', String(b.client_phone ?? '').trim() || '—'])
-  rows.push(['Source', String(b.booking_source ?? '')])
+  rows.push({ label: 'Guest name', value: String(b.client_display_name ?? '').trim() || '—' })
+  rows.push({ label: 'Phone', value: String(b.client_phone ?? '').trim() || '—' })
+  rows.push({ label: 'Source', value: String(b.booking_source ?? '') })
 
   const pkg = ctx.packageBuild
   const cfg = pkg && typeof pkg.config === 'object' && pkg.config !== null ? pkg.config : null
   if (cfg && cfg.type === 'website_form' && cfg.fields && typeof cfg.fields === 'object') {
     for (const [k, v] of Object.entries(cfg.fields)) {
       const val = typeof v === 'string' || typeof v === 'number' ? String(v) : JSON.stringify(v)
-      rows.push([humanizeFieldKey(k), val.trim() || '—'])
+      rows.push({ label: humanizeFieldKey(k), value: val.trim() || '—' })
     }
   }
 
-  const tableRows = rows.map(([label, value]) => ({
-    label: String(label),
-    value: String(value ?? '—')
-  }))
-
-  let page = doc.addPage([W, H])
-  let y = drawHeaderBand(
-    page,
-    shell,
-    'Your original request (snapshot)',
-    'Submitted details as on file when Golf Sol Ireland quoted this transfer.'
-  )
-  y = drawUnifiedGoldRule(page, y)
-
-  for (let i = 0; i < tableRows.length; i += 1) {
-    const row = tableRows[i]
-    const rowH = estimateUnifiedKeyValueTableHeight(shell, [row])
-    if (y - rowH < FOOTER_SAFE) {
-      drawFooterLine(page, shell, 'Golf Sol Ireland · Continued on next page.')
-      page = doc.addPage([W, H])
-      y = drawHeaderBand(page, shell, 'Your original request (continued)')
-      y = drawUnifiedGoldRule(page, y)
-    }
-    y = drawUnifiedKeyValueTable(page, y, shell, [row])
-  }
-
-  ;({ page, y } = appendUnifiedHowToPay(
-    page,
-    y,
-    shell,
-    () => {
-      page = doc.addPage([W, H])
-      y = drawHeaderBand(page, shell, 'How to pay')
-      return { page, y }
-    },
-    bank
-  ))
-
-  drawFooterLine(
-    page,
-    shell,
-    'Golf Sol Ireland · This snapshot reflects the information supplied for this transfer. It is not a contract or invoice by itself.'
-  )
-
-  return doc.save()
+  const ref = String(b.enquiry_reference_id ?? b.id ?? 'transfer-form').trim()
+  const payment = paymentBlockFromSettings(bank, { paymentReference: ref })
+  const { bytes } = await buildGsolPortalDocumentPdf({
+    docType: 'transfer_form_snapshot',
+    ownerId: '',
+    pdfKind: 'transfer_form_snapshot',
+    kicker: 'Transfer',
+    title: 'Your original request (snapshot)',
+    lead: 'Submitted details as on file when Golf Sol Ireland quoted this transfer.',
+    reference: ref,
+    rows,
+    notes:
+      'This snapshot reflects the information supplied for this transfer. It is not a contract or invoice by itself.',
+    showPayment: true,
+    payment,
+    filename: `golfsol-transfer-form-${ref.replace(/[^\w.-]+/g, '-').slice(0, 40)}.pdf`
+  })
+  return bytes
 }
 
 /**
@@ -185,8 +160,11 @@ export const createTransferVatQuotePdf = async (ctx) => {
   if (!Number.isFinite(gross) || gross <= 0) {
     throw new Error('Missing admin price for VAT PDF')
   }
+  const { buildGsolPortalDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { paymentBlockFromSettings } = await import('./load-site-payment-for-email.mjs')
   const bank = await loadSitePaymentForEmail(process.env)
-  const treatment = String(ctx.booking.admin_price_vat_treatment ?? 'tourism').toLowerCase() === 'services' ? 'services' : 'tourism'
+  const treatment =
+    String(ctx.booking.admin_price_vat_treatment ?? 'tourism').toLowerCase() === 'services' ? 'services' : 'tourism'
   const { net, vat } = vatFromGross(gross, treatment)
   const pay = String(ctx.booking.payment_status ?? 'unpaid').toLowerCase()
   const fullUpfront = isTransferFullUpfront(ctx.booking)
@@ -201,152 +179,64 @@ export const createTransferVatQuotePdf = async (ctx) => {
           ? 'Outstanding — pay full quoted total'
           : `Outstanding — ${pct}% deposit due now (${formatEur(depositDue)})`
 
-  const doc = await PDFDocument.create()
-  const shell = await loadPdfShell(doc)
-  const font = shell.font
-  const fontBold = shell.fontBold
-  const t = pdfEmailTheme
-  let page = doc.addPage([W, H])
-  let y = drawHeaderBand(page, shell, 'Transfer quote & VAT summary')
-  page.drawText(sanitizeStandardFontText(`Bill to: ${ctx.profileName}`), { x: m, y, size: 11, font: fontBold, color: t.ink })
-  y -= 16
-  if (ctx.profileEmail?.trim()) {
-    page.drawText(sanitizeStandardFontText(ctx.profileEmail.trim()), { x: m, y, size: 10, font, color: t.muted })
-    y -= 14
-  }
-  if (ctx.accountRef?.trim()) {
-    page.drawText(sanitizeStandardFontText(`Account: ${ctx.accountRef.trim()}`), { x: m, y, size: 10, font, color: t.muted })
-    y -= 14
-  }
-  y -= 6
-  y = drawUnifiedGoldRule(page, y)
-
-  const innerW = W - 2 * m - 28
-  const route = `${String(ctx.booking.pickup_label)} → ${String(ctx.booking.dropoff_label)}`
-  const routeLines = wrapLines(route, font, 10, innerW)
-  const payLines = wrapLines(`Payment: ${payLine}`, font, 10, innerW)
-  const refLines = wrapLines(`Reference: ${String(ctx.booking.id)}`, font, 8, innerW)
-  const transferBoxH = 18 + 18 + routeLines.length * 12 + payLines.length * 12 + refLines.length * 11 + 20
-  page.drawRectangle({
-    x: m,
-    y: y - transferBoxH,
-    width: W - 2 * m,
-    height: transferBoxH,
-    color: t.white,
-    borderColor: t.sand,
-    borderWidth: 0.75
-  })
-  let ty = y - 18
-  page.drawText('TRANSFER DETAILS', { x: m + 14, y: ty, size: 8, font: fontBold, color: t.greenSoft })
-  ty -= 18
-  for (const ln of routeLines) {
-    page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: ty, size: 10, font, color: t.ink })
-    ty -= 12
-  }
-  for (const ln of payLines) {
-    page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: ty, size: 10, font, color: t.ink })
-    ty -= 12
-  }
-  for (const ln of refLines) {
-    page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: ty, size: 8, font, color: t.muted })
-    ty -= 11
-  }
-  y -= transferBoxH + 14
-
-  const showDepositDue = pay === 'unpaid' && !fullUpfront
   const rateLabel =
     treatment === 'services'
       ? `Standard rate (${(IRISH_VAT_STANDARD * 100).toFixed(0)}%) — services`
       : `Reduced tourism-related rate (${(IRISH_VAT_TOURISM * 100).toFixed(1)}%)`
-  const treatmentLines = wrapLines(`Treatment: ${rateLabel}`, font, 10, innerW)
-  const vatLines = [
-    { text: 'VAT summary (Irish VAT)', size: 11, bold: true, gap: 18 },
-    ...treatmentLines.map((ln) => ({ text: ln, size: 10, bold: false, gap: 12 })),
-    { text: 'Total quoted is VAT-inclusive (gross).', size: 10, bold: false, gap: 16 },
-    { text: `Net (ex VAT): ${formatEur(net)}`, size: 10, bold: false, gap: 14 },
+
+  const ref = String(ctx.booking.id ?? '')
+  const dash = `${String(ctx.siteOrigin || getGsolSiteUrl()).replace(/\/+$/, '')}/dashboard`
+  const rows = [
+    { label: 'Prepared for', value: ctx.profileName || 'Guest' },
+    ctx.profileEmail?.trim() ? { label: 'Email', value: ctx.profileEmail.trim() } : null,
+    ctx.accountRef?.trim() ? { label: 'Account', value: ctx.accountRef.trim() } : null,
+    { label: 'Route', value: `${String(ctx.booking.pickup_label)} → ${String(ctx.booking.dropoff_label)}` },
+    { label: 'Payment status', value: payLine },
+    { label: 'Reference', value: ref }
+  ].filter(Boolean)
+
+  const lineItems = [
+    { description: 'VAT summary (Irish VAT)', qty: '—', unit: '—', total: '—' },
+    { description: `Treatment: ${rateLabel}`, total: '—' },
+    { description: 'Net (ex VAT)', total: formatEur(net) },
     {
-      text: `VAT @ ${(treatment === 'services' ? IRISH_VAT_STANDARD : IRISH_VAT_TOURISM) * 100}%: ${formatEur(vat)}`,
-      size: 10,
-      bold: false,
-      gap: 14
+      description: `VAT @ ${(treatment === 'services' ? IRISH_VAT_STANDARD : IRISH_VAT_TOURISM) * 100}%`,
+      total: formatEur(vat)
     },
-    { text: `Total (incl. VAT): ${formatEur(gross)}`, size: 11, bold: true, gap: 14, color: t.goldDeep },
-    ...(showDepositDue
-      ? [{ text: `Due now (${pct}% deposit): ${formatEur(depositDue)}`, size: 10, bold: true, gap: 14 }]
-      : [])
+    { description: 'Total (incl. VAT)', total: formatEur(gross) }
   ]
-  const vatBoxH = 18 + vatLines.reduce((sum, line) => sum + line.gap, 0) + 8
-  page.drawRectangle({
-    x: m,
-    y: y - vatBoxH,
-    width: W - 2 * m,
-    height: vatBoxH,
-    color: t.paleGreen,
-    borderColor: t.sand,
-    borderWidth: 0.5
+  if (pay === 'unpaid' && !fullUpfront) {
+    lineItems.push({ description: `Due now (${pct}% deposit)`, total: formatEur(depositDue) })
+  }
+
+  const payment =
+    pay === 'unpaid'
+      ? paymentBlockFromSettings(bank, {
+          paymentReference: ref,
+          amountDueLabel: pay === 'unpaid' && !fullUpfront ? formatEur(depositDue) : formatEur(gross)
+        })
+      : null
+
+  const { bytes } = await buildGsolPortalDocumentPdf({
+    docType: 'quote',
+    ownerId: '',
+    pdfKind: 'transfer_vat_quote',
+    kicker: 'Quotation',
+    title: 'Transfer quote & VAT summary',
+    lead: 'VAT-transparent quote for this private transfer.',
+    reference: ref,
+    rows,
+    lineItems,
+    amountLabel: 'Total (incl. VAT)',
+    amountValue: formatEur(gross),
+    notes:
+      'VAT-transparent quote for this transfer. After payment, download your receipt from the same trip desk.',
+    showPayment: pay === 'unpaid',
+    payment,
+    cta: pay === 'unpaid' ? { href: dash, label: 'Open your trip desk' } : null,
+    filename: `golfsol-transfer-vat-${ref.replace(/[^\w.-]+/g, '-').slice(0, 40)}.pdf`
   })
-  let vy = y - 18
-  for (const line of vatLines) {
-    page.drawText(sanitizeStandardFontText(line.text), {
-      x: m + 14,
-      y: vy,
-      size: line.size,
-      font: line.bold ? fontBold : font,
-      color: line.color ?? t.ink
-    })
-    vy -= line.gap
-  }
-  y -= vatBoxH + 12
-
-  if (pay === 'unpaid') {
-    const dash = `${ctx.siteOrigin.replace(/\/+$/, '')}/dashboard`
-    const hint = wrapLines(
-      'Sign in to your trip desk and open How to pay for Monzo bank details.',
-      font,
-      10,
-      innerW
-    )
-    const urlLines = wrapLines(dash, font, 10, innerW)
-    const payBoxH = 18 + 16 + hint.length * 12 + 4 + urlLines.length * 12 + 20
-    page.drawRectangle({
-      x: m,
-      y: y - payBoxH,
-      width: W - 2 * m,
-      height: payBoxH,
-      color: t.paleGold,
-      borderColor: t.gold,
-      borderWidth: 0.6
-    })
-    let py = y - 18
-    page.drawText('How to pay (Monzo bank transfer)', { x: m + 14, y: py, size: 11, font: fontBold, color: t.ink })
-    py -= 16
-    for (const ln of hint) {
-      page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: py, size: 10, font, color: t.ink })
-      py -= 12
-    }
-    py -= 4
-    for (const ln of urlLines) {
-      page.drawText(sanitizeStandardFontText(ln), { x: m + 14, y: py, size: 10, font: fontBold, color: rgb(0, 0.4, 0.8) })
-      py -= 12
-    }
-    y -= payBoxH + 8
-  }
-
-  ;({ page, y } = appendUnifiedHowToPay(
-    page,
-    y,
-    shell,
-    () => {
-      page = doc.addPage([W, H])
-      y = drawHeaderBand(page, shell, 'How to pay')
-      return { page, y }
-    },
-    bank
-  ))
-
-  drawFooterLine(page, shell, 'Golf Sol Ireland · VAT-transparent quote for this transfer. After payment, download your paid invoice PDF from the same dashboard.')
-
-  return doc.save()
+  return bytes
 }
 
 /**
@@ -368,14 +258,11 @@ export const createTransferPaymentReceiptPdf = async (ctx) => {
   const gross = Number(ctx.booking.admin_price_eur)
   const pct = normalizedDepositPercent(ctx.booking.deposit_percent)
   const amt = round2(Number(ctx.amountChargedEur))
-  const kind = ctx.receiptType === 'deposit' ? 'deposit_receipt' : 'paid_in_full'
-  const manual = ctx.channel === 'manual'
   const marked = ctx.receiptType === 'deposit' ? 'Deposit received' : 'Paid in full'
-  const route = `${String(ctx.booking.pickup_label ?? '')} → ${String(ctx.booking.dropoff_label ?? '')}`
   const dash = `${getGsolSiteUrl().replace(/\/+$/, '')}/dashboard`
   const notes = []
   notes.push(`Payment marked: ${marked}.`)
-  notes.push(manual ? 'Recorded by Golf Sol Ireland.' : 'Paid by card through Stripe.')
+  notes.push('Recorded by Golf Sol Ireland.')
   if (Number.isFinite(gross) && gross > 0) {
     notes.push(`Trip total: ${formatEur(gross)}.`)
   }
@@ -385,34 +272,24 @@ export const createTransferPaymentReceiptPdf = async (ctx) => {
   } else if (ctx.receiptType === 'paid_in_full') {
     notes.push('Nothing further is due on this trip total.')
   }
-  const stripeBits = []
-  const cs = ctx.stripeSessionId ? String(ctx.stripeSessionId).trim() : ''
-  const pi = ctx.stripePaymentIntentId ? String(ctx.stripePaymentIntentId).trim() : ''
-  if (cs.startsWith('cs_')) stripeBits.push(`Stripe Checkout session …${cs.slice(-12)}`)
-  if (pi.startsWith('pi_')) stripeBits.push(`PaymentIntent …${pi.slice(-12)}`)
-  if (stripeBits.length) notes.push(stripeBits.join(' · '))
   notes.push(`Your dashboard: ${dash}`)
 
   const tripRows = Array.isArray(ctx.tripRows) ? ctx.tripRows : []
-  const { bytes } = await buildGsolMasterDocumentPdf({
-    kind,
-    subtitle: manual
-      ? `Invoice for your Costa del Sol trip. Payment marked: ${marked}.`
-      : `Invoice for your Costa del Sol trip. Card payment marked: ${marked}.`,
-    reference: String(ctx.booking.enquiry_reference_id || ctx.booking.id),
-    customerName: ctx.profileName,
-    customerEmail: ctx.profileEmail,
-    accountRef: ctx.accountRef,
-    rows: [
-      { label: 'Payment', value: marked },
-      { label: 'Transfer', value: route },
-      ...tripRows,
-      { label: 'Booking reference', value: String(ctx.booking.enquiry_reference_id || ctx.booking.id) }
-    ],
-    amountLabel: 'Amount received',
-    amountValue: formatEur(amt),
-    notes: notes.join('\n\n')
-  })
+  const { transferReceiptToModel, stripStripeAndCardProcessorCopy } = await import('./portal-document-models.mjs')
+  const { buildGsolPortalDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { encodeTransferPaymentPass } = await import('../shared/transfer-payment-pass.mjs')
+  const payStatus = ctx.receiptType === 'paid_in_full' ? 'paid' : 'deposit'
+  const model = transferReceiptToModel(
+    ctx.booking,
+    { full_name: ctx.profileName, email: ctx.profileEmail, account_reference_id: ctx.accountRef },
+    { tripRows, amountEur: amt, receiptType: ctx.receiptType }
+  )
+  if (payStatus === 'paid' && ctx.booking.id) {
+    model.qrPassPayload = encodeTransferPaymentPass(String(ctx.booking.id), 'paid')
+    model.qrCaption = 'Driver pass — show this QR at pickup'
+  }
+  model.notes = stripStripeAndCardProcessorCopy(notes.join('\n\n'))
+  const { bytes } = await buildGsolPortalDocumentPdf(model)
   return bytes
 }
 
@@ -427,40 +304,20 @@ const TERMS_SUMMARY_PARAS = [
 ]
 
 export const createTermsSummaryPdf = async () => {
-  const doc = await PDFDocument.create()
-  const shell = await loadPdfShell(doc)
+  const { buildGsolSectionsDocumentPdf } = await import('./gsol-portal-document-pdf.mjs')
+  const { paymentBlockFromSettings } = await import('./load-site-payment-for-email.mjs')
   const bank = await loadSitePaymentForEmail(process.env)
-  const font = shell.font
-  const t = pdfEmailTheme
-  let page = doc.addPage([W, H])
-  let y = drawHeaderBand(page, shell, 'Terms & conditions (summary)')
-  y = drawUnifiedGoldRule(page, y)
-  const maxW = W - 2 * m
-  for (const para of TERMS_SUMMARY_PARAS) {
-    const lines = wrapLines(para, font, 11, maxW)
-    for (const ln of lines) {
-      if (y < FOOTER_SAFE) {
-        drawFooterLine(page, shell, 'Golf Sol Ireland · Continued on next page.')
-        page = doc.addPage([W, H])
-        y = drawHeaderBand(page, shell, 'Terms & conditions (continued)')
-        y = drawUnifiedGoldRule(page, y)
-      }
-      page.drawText(sanitizeStandardFontText(ln), { x: m, y, size: 11, font, color: t.ink })
-      y -= 14
-    }
-    y -= 8
-  }
-  ;({ page, y } = appendUnifiedHowToPay(
-    page,
-    y,
-    shell,
-    () => {
-      page = doc.addPage([W, H])
-      y = drawHeaderBand(page, shell, 'How to pay')
-      return { page, y }
-    },
-    bank
-  ))
-  drawFooterLine(page, shell, `Golf Sol Ireland · Full terms: ${getGsolSiteUrl()}/documents/terms`)
-  return doc.save()
+  return buildGsolSectionsDocumentPdf({
+    title: 'Terms & conditions (summary)',
+    kicker: 'Terms',
+    lead: TERMS_SUMMARY_PARAS[0],
+    sections: TERMS_SUMMARY_PARAS.slice(1).map((body, index) => ({
+      title: `Clause ${index + 1}`,
+      body
+    })),
+    payment: paymentBlockFromSettings(bank, {}),
+    showPayment: true,
+    footerNote: `Golf Sol Ireland · Full terms: ${getGsolSiteUrl()}/documents/terms`,
+    filename: 'terms-summary.pdf'
+  })
 }

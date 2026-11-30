@@ -1,14 +1,8 @@
-type TransferPayLite = {
-  readonly id: string
-  readonly pickup_label: string
-  readonly dropoff_label: string
-  readonly payment_status?: string | null
-  readonly status?: string | null
-  readonly admin_price_eur?: number | null
-}
+import { PortalClickableCard } from './portal-clickable-card'
+import type { PortalPlannerTransferSlice } from '../lib/portal-planner-day-aggregate'
 
 type PortalOverviewPaymentStatusProps = {
-  readonly transfers: readonly TransferPayLite[]
+  readonly transfers: readonly PortalPlannerTransferSlice[]
   readonly onOpenPayments: () => void
 }
 
@@ -51,18 +45,18 @@ export function PortalOverviewPaymentStatus({ transfers, onOpenPayments }: Porta
   }
 
   return (
-    <section className="rounded-2xl border border-forest-100 bg-white px-5 py-5 shadow-soft" id="overview-payment-status">
-      <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">Payments</p>
-      <p className="mt-2 font-ge text-base text-forest-800">{line}</p>
+    <PortalClickableCard
+      eyebrow="Payments"
+      id="overview-payment-status"
+      onActivate={onOpenPayments}
+      viewLabel="Payments"
+    >
+      <p className="font-ge text-base text-forest-800">{line}</p>
       {due.length > 0 ? (
-        <button
-          className="mt-3 font-ge text-sm font-semibold text-fairway-800 underline decoration-fairway-600/50"
-          onClick={onOpenPayments}
-          type="button"
-        >
-          Open How to pay
-        </button>
+        <p className="mt-2 font-ge text-xs text-forest-600">
+          {due.length} transfer{due.length === 1 ? '' : 's'} awaiting payment.
+        </p>
       ) : null}
-    </section>
+    </PortalClickableCard>
   )
 }
