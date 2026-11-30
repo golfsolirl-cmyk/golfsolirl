@@ -28,9 +28,9 @@ export const contactInfo = {
 export const malagaHeroImageAlt =
   `GolfSol Ireland — From plane to fairway. Meet-and-greet at Malaga, golf-bag friendly private transfers, tee times pre-booked. Irish and Spanish phone lines: ${GSOL_BUSINESS.irishPhoneDisplay} and ${GSOL_BUSINESS.spanishPhoneDisplay}.` as const
 
-/** Alt for the transport-page hero variant (premium van, chauffeur, golf bags at airport). */
+/** Alt for the transport-page hero variant (real customer-trip van + group). */
 export const transportHeroImageAlt =
-  'GolfSol Ireland transport hero — premium people carrier at a Mediterranean airport arrivals curb, chauffeur beside the vehicle, golf bags and clubs being loaded, warm golden-hour light, forest green and gold brand atmosphere.' as const
+  'Irish golf group unloading bags from the Golf Sol Ireland transfer van onto a clubhouse buggy on the Costa del Sol.' as const
 
 export const heroCopy = {
   title: 'YOUR COSTA DEL SOL GOLF TRIP STARTS RIGHT HERE.',
