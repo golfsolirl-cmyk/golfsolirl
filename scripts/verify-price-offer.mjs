@@ -12,7 +12,10 @@ import {
   isPriceOfferExcludedFromPayTimers,
   isPriceOfferReminderDue,
   priceOfferAdminStatusLabel,
-  priceOfferStatusLabel
+  priceOfferHasSettledPayment,
+  priceOfferStatusLabel,
+  priceOfferTimerGuard,
+  sourceSettlementForPriceOffer
 } from '../shared/price-offer.mjs'
 
 assert.equal(PRICE_OFFER_REMINDER_HOURS, 48)
@@ -60,5 +63,32 @@ assert.equal(isPriceOfferExcludedFromPayTimers({ status: 'refunded' }), true)
 assert.equal(isPriceOfferReminderDue({ ...accepted49h, status: 'refunded' }), false)
 assert.equal(isPriceOfferCancelDue({ ...accepted73h, status: 'refunded' }), false)
 assert.equal(isPriceOfferReminderDue({ ...accepted49h, status: 'paid', paid_at: 'x' }), false)
+
+assert.equal(priceOfferHasSettledPayment({ status: 'paid' }), true)
+assert.equal(priceOfferHasSettledPayment({ status: 'accepted', paid_at: '2026-11-30T12:00:00.000Z' }), true)
+assert.equal(priceOfferHasSettledPayment({ status: 'refunded' }), true)
+assert.equal(priceOfferHasSettledPayment({ status: 'accepted' }), false)
+
+assert.equal(sourceSettlementForPriceOffer('transfer_booking', { payment_status: 'paid' }), 'paid')
+assert.equal(
+  sourceSettlementForPriceOffer('transfer_booking', { payment_status: 'deposit', amount_received_eur: 40 }),
+  'partial'
+)
+assert.equal(sourceSettlementForPriceOffer('transfer_booking', { payment_status: 'unpaid' }), 'open')
+assert.equal(sourceSettlementForPriceOffer('extra_transfer', { status: 'paid' }), 'paid')
+assert.equal(sourceSettlementForPriceOffer('extra_transfer', { status: 'refunded' }), 'refunded')
+assert.equal(sourceSettlementForPriceOffer('extra_transfer', { status: 'confirmed' }), 'open')
+assert.equal(sourceSettlementForPriceOffer('portal_invoice', { status: 'paid' }), 'paid')
+assert.equal(sourceSettlementForPriceOffer('desk_quote', { status: 'accepted', paid_at: null }), 'open')
+assert.equal(sourceSettlementForPriceOffer('desk_quote', { status: 'paid', paid_at: '2026-11-30' }), 'paid')
+
+const acceptedOffer = { status: 'accepted', customer_accepted_at: accepted73h.customer_accepted_at }
+assert.equal(priceOfferTimerGuard(acceptedOffer, 'paid'), 'reconcile_paid')
+assert.equal(priceOfferTimerGuard(acceptedOffer, 'partial'), 'hold')
+assert.equal(priceOfferTimerGuard(acceptedOffer, 'refunded'), 'hold')
+assert.equal(priceOfferTimerGuard(acceptedOffer, 'unknown'), 'hold')
+assert.equal(priceOfferTimerGuard(acceptedOffer, 'open'), 'run')
+assert.equal(priceOfferTimerGuard({ status: 'paid', paid_at: 'x' }, 'open'), 'skip')
+assert.equal(isPriceOfferCancelDue(accepted73h), true)
 
 console.log('verify-price-offer: ok')

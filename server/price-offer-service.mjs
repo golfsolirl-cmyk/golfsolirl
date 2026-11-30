@@ -12,7 +12,10 @@ import {
   isPriceOfferReminderDue,
   parseEurAmount,
   isPriceOfferKind,
-  priceOfferStatusLabel
+  priceOfferHasSettledPayment,
+  priceOfferStatusLabel,
+  priceOfferTimerGuard,
+  sourceSettlementForPriceOffer
 } from '../shared/price-offer.mjs'
 import { finalizeGsolEmailHtml } from './email-layout.mjs'
 import {
@@ -299,7 +302,7 @@ export const upsertPriceOfferFromSend = async (admin, input) => {
 
   const { data: existing, error: findErr } = await admin
     .from(TABLE)
-    .select('id')
+    .select('*')
     .eq('kind', kind)
     .eq('source_id', sourceId)
     .maybeSingle()
@@ -307,6 +310,16 @@ export const upsertPriceOfferFromSend = async (admin, input) => {
   if (findErr) {
     if (isMissingPriceOffersError(findErr)) return missingTableResult()
     throwStatus(findErr.message, 500)
+  }
+
+  if (existing && priceOfferHasSettledPayment(existing)) {
+    return { ok: true, offer: existing, preservedPayment: true }
+  }
+  if (existing) {
+    const settlement = await loadSourceSettlement(admin, existing)
+    if (settlement.level === 'paid' || settlement.level === 'partial' || settlement.level === 'refunded') {
+      return { ok: true, offer: existing, preservedPayment: true }
+    }
   }
 
   let offer
@@ -342,16 +355,97 @@ const loadOfferOrThrow = async (admin, offerId) => {
   return data
 }
 
+const SOURCE_SETTLEMENT_QUERY = {
+  extra_transfer: { table: 'portal_extra_transfer_requests', columns: 'status, paid_at, refunded_at' },
+  transfer_booking: { table: 'transfer_bookings', columns: 'payment_status, amount_received_eur' },
+  portal_invoice: { table: 'portal_invoices', columns: 'status, paid_at' },
+  interest_ticket: { table: 'portal_interest_tickets', columns: 'price_paid_at' },
+  desk_quote: { table: 'desk_quotes', columns: 'status, paid_at' },
+  package_build: { table: 'package_builds', columns: 'price_paid_at' }
+}
+
 /**
- * One offer: 48h reminder (once) then 72h cancel. Skips paid/refunded/cancelled.
+ * @param {import('@supabase/supabase-js').SupabaseClient} admin
+ * @param {Record<string, unknown>} offer
+ * @returns {Promise<{ level: 'paid' | 'partial' | 'refunded' | 'open' | 'unknown', paidAt: string | null }>}
+ */
+const loadSourceSettlement = async (admin, offer) => {
+  const kind = String(offer.kind || '')
+  const spec = SOURCE_SETTLEMENT_QUERY[kind]
+  const sourceId = String(offer.source_id || '').trim()
+  if (!spec || !sourceId) return { level: 'open', paidAt: null }
+  const { data, error } = await admin.from(spec.table).select(spec.columns).eq('id', sourceId).maybeSingle()
+  if (error) {
+    const msg = String(error.message || '')
+    if (/does not exist|schema cache|could not find/i.test(msg)) return { level: 'open', paidAt: null }
+    console.error('[price-offer] source settlement', kind, msg)
+    return { level: 'unknown', paidAt: null }
+  }
+  if (!data) return { level: 'open', paidAt: null }
+  const paidAt = data.paid_at || data.price_paid_at || null
+  return {
+    level: sourceSettlementForPriceOffer(kind, data),
+    paidAt: paidAt ? String(paidAt) : null
+  }
+}
+
+/**
+ * Source row is already paid, but the offer is still `accepted` (transfer "Paid in full"
+ * does not stamp portal_price_offers). Move it to paid so the 72h cancel cannot email.
+ * Does not send a receipt — the payment thank-you already went out.
+ */
+const reconcileAcceptedOfferPaid = async (admin, offer, paidAt) => {
+  const now = paidAt || new Date().toISOString()
+  const { data, error } = await admin
+    .from(TABLE)
+    .update({
+      status: 'paid',
+      paid_at: now,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', offer.id)
+    .eq('status', 'accepted')
+    .is('paid_at', null)
+    .is('refunded_at', null)
+    .select('*')
+    .maybeSingle()
+  if (error) {
+    console.error('[price-offer] reconcile paid', error.message)
+    return offer
+  }
+  if (!data) return offer
+  await syncSourceAfterOfferChange(admin, data)
+  return data
+}
+
+/**
+ * One offer: 48h reminder (once) then 72h cancel.
+ * Skips when the offer or its source row already has a payment, deposit, or refund.
  * @param {import('@supabase/supabase-js').SupabaseClient} admin
  * @param {NodeJS.ProcessEnv} env
  * @param {Record<string, unknown>} offer
  */
 export const processPriceOfferTimers = async (admin, env, offer) => {
-  const status = String(offer.status || '')
-  if (status !== 'accepted') {
+  const needsSource = String(offer?.status || '') === 'accepted' && !priceOfferHasSettledPayment(offer)
+  const source = needsSource ? await loadSourceSettlement(admin, offer) : { level: 'open', paidAt: null }
+  const guard = priceOfferTimerGuard(offer, source.level)
+  if (guard === 'skip') {
     return { offer, reminder: { skipped: true }, cancel: { skipped: true } }
+  }
+  if (guard === 'hold') {
+    return {
+      offer,
+      reminder: { skipped: true, reason: source.level },
+      cancel: { skipped: true, reason: source.level }
+    }
+  }
+  if (guard === 'reconcile_paid') {
+    const reconciled = await reconcileAcceptedOfferPaid(admin, offer, source.paidAt)
+    return {
+      offer: reconciled,
+      reminder: { skipped: true, reason: 'source_paid' },
+      cancel: { skipped: true, reason: 'source_paid' }
+    }
   }
 
   const now = new Date()

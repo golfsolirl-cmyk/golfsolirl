@@ -220,3 +220,73 @@ export const isPriceOfferExcludedFromPayTimers = (row) => {
   }
   return Boolean(row?.paid_at || row?.refunded_at)
 }
+
+/** True when this offer already has a payment or refund that a re-send must not clear. */
+export const priceOfferHasSettledPayment = (row) => {
+  const s = String(row?.status || '')
+  if (s === 'paid' || s === 'refunded') return true
+  return Boolean(row?.paid_at || row?.refunded_at)
+}
+
+/**
+ * Money already recorded on the originating row, even when portal_price_offers is still `accepted`.
+ * `paid` — settled in full. `partial` — deposit or some cash in. `refunded` — refund on the source.
+ * `open` — nothing recorded, so the 48h/72h timers may run.
+ * @param {string} kind
+ * @param {Record<string, unknown> | null | undefined} row
+ * @returns {'paid' | 'partial' | 'refunded' | 'open'}
+ */
+export const sourceSettlementForPriceOffer = (kind, row) => {
+  if (!row || typeof row !== 'object') return 'open'
+  const k = String(kind || '')
+
+  if (k === 'extra_transfer') {
+    const st = String(row.status || '').toLowerCase()
+    if (st === 'refunded' || row.refunded_at) return 'refunded'
+    if (st === 'paid' || row.paid_at) return 'paid'
+    return 'open'
+  }
+
+  if (k === 'transfer_booking') {
+    const pay = String(row.payment_status || '').toLowerCase()
+    if (pay === 'paid') return 'paid'
+    const received = Number(row.amount_received_eur)
+    if (pay === 'deposit' || (Number.isFinite(received) && received > 0)) return 'partial'
+    return 'open'
+  }
+
+  if (k === 'portal_invoice') {
+    const st = String(row.status || '').toLowerCase()
+    if (st === 'paid' || row.paid_at) return 'paid'
+    return 'open'
+  }
+
+  if (k === 'desk_quote') {
+    const st = String(row.status || '').toLowerCase()
+    if (st === 'paid' || row.paid_at) return 'paid'
+    return 'open'
+  }
+
+  if (k === 'interest_ticket' || k === 'package_build') {
+    if (row.price_paid_at) return 'paid'
+    return 'open'
+  }
+
+  return 'open'
+}
+
+/**
+ * What the pay timer may do. Source payment wins over the offer still saying `accepted`.
+ * `reconcile_paid` stamps the offer paid and does not email. `hold` skips reminder and cancel.
+ * `run` keeps the existing 48h reminder and 72h cancel.
+ * @param {Record<string, unknown>} offer
+ * @param {'paid' | 'partial' | 'refunded' | 'open' | 'unknown'} settlement
+ * @returns {'skip' | 'reconcile_paid' | 'hold' | 'run'}
+ */
+export const priceOfferTimerGuard = (offer, settlement) => {
+  if (String(offer?.status || '') !== 'accepted') return 'skip'
+  if (priceOfferHasSettledPayment(offer)) return 'skip'
+  if (settlement === 'paid') return 'reconcile_paid'
+  if (settlement === 'partial' || settlement === 'refunded' || settlement === 'unknown') return 'hold'
+  return 'run'
+}

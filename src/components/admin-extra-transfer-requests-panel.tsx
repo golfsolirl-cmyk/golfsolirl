@@ -309,8 +309,13 @@ export function AdminExtraTransferRequestsPanel() {
                     </button>
                     <button
                       className="rounded-xl bg-gs-green px-3 py-2 font-ge text-sm font-bold text-white disabled:opacity-60"
-                      disabled={busyId === r.id}
+                      disabled={busyId === r.id || r.status === 'paid' || r.status === 'refunded'}
                       onClick={() => void sendPrice(r.id)}
+                      title={
+                        r.status === 'paid' || r.status === 'refunded'
+                          ? 'Payment is already on file. Sending again would clear it.'
+                          : 'Email this price and open it in the customer portal'
+                      }
                       type="button"
                     >
                       {busyId === r.id ? 'Working…' : 'Send price to customer'}
