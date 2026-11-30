@@ -89,9 +89,6 @@ const UnifiedPdfSamplePage = lazy(() =>
 const HomepageBrandedPdfSamplePage = lazy(() =>
   import('./pages/homepage-branded-pdf-sample-page').then((m) => ({ default: m.HomepageBrandedPdfSamplePage }))
 )
-const PortalDocumentViewPage = lazy(() =>
-  import('./pages/portal-document-view-page').then((m) => ({ default: m.PortalDocumentViewPage }))
-)
 const DriverDashboardPage = lazy(() =>
   import('./pages/driver-dashboard-page').then((m) => ({ default: m.DriverDashboardPage }))
 )
@@ -335,14 +332,6 @@ function resolvePage(): PageComponent {
 
   if (normalizedPath.startsWith('/dashboard/quote/')) {
     return ClientQuotePreviewPage
-  }
-
-  if (/^\/dashboard\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
-    return PortalDocumentViewPage
-  }
-
-  if (/^\/admin\/documents\/[^/]+\/[^/]+$/.test(normalizedPath)) {
-    return PortalDocumentViewPage
   }
 
   if (normalizedPath === '/dashboard') {
