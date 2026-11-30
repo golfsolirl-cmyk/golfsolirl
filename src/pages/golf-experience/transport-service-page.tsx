@@ -14,6 +14,8 @@ import { WhatsAppBanner } from '../../components/whatsapp/WhatsAppBanner'
 import { GeFooter } from './sections/ge-footer'
 import { GeNavbar } from './sections/ge-navbar'
 import { transportHeroCopy } from './data/transport-service'
+import { useAuth } from '../../providers/auth-provider'
+import { AlreadyBookedPortalTransferLink } from '../../components/already-booked-portal-transfer-link'
 
 const POINTS = [
   { icon: ShieldCheck, label: 'Fully insured' },
@@ -26,6 +28,7 @@ const POINTS = [
  */
 export function TransportServicePage() {
   const { firstName } = usePreferredFirstName()
+  const { session, isLoading: authLoading } = useAuth()
   usePageMeta({
     title: 'Málaga Airport Golf Transfers | Meet & Greet by Irish Drivers | GolfSol Ireland',
     description:
@@ -95,6 +98,9 @@ export function TransportServicePage() {
             }}
             title={transportEnquireTitle(firstName)}
           />
+          {!authLoading ? (
+            <AlreadyBookedPortalTransferLink loggedIn={Boolean(session)} />
+          ) : null}
         </section>
       </main>
 

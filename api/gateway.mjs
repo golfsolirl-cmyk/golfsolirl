@@ -31,6 +31,7 @@ import {
 } from '../server/transfer-booking-no-driver-service.mjs'
 import { handleTransferRebook } from '../server/transfer-unpaid-cancel-service.mjs'
 import { handleTransferBalanceReminderSweep, handleTransferPaymentAdmin } from '../server/transfer-payment-service.mjs'
+import { handleExtraTransferRequest } from '../server/extra-transfer-request-service.mjs'
 import { handleAdminRevenueStats } from '../server/admin-revenue-stats-service.mjs'
 import { handleTransferRefund } from '../server/transfer-refund-service.mjs'
 import { handleRegeneratePortalPdfs } from '../server/transfer-portal-regenerate-pdfs.mjs'
@@ -542,6 +543,23 @@ export default async function handler(req, res) {
         const payload = raw ? JSON.parse(raw) : {}
         const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
         const result = await handleTransferPaymentAdmin(payload, process.env, { authHeader })
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'extra-transfer-request': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const result = await handleExtraTransferRequest(payload, process.env, { authHeader })
+        if (result && result.ok === false && result.code === 'TABLE_MISSING') {
+          jsonEnd(res, 503, result)
+          return
+        }
         jsonEnd(res, 200, result)
         return
       }
