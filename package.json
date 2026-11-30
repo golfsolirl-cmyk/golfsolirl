@@ -13,6 +13,8 @@
     "generate:unified-pdf-sample": "node scripts/generate-gsol-unified-pdf-sample.mjs",
     "generate:homepage-client-pdf": "node scripts/generate-homepage-branded-client-pdf.mjs",
     "verify:enquiry-pdf-exports": "node scripts/verify-enquiry-pdf-exports.mjs",
+    "verify:pdf-no-text-clipping": "node scripts/verify-pdf-no-text-clipping.mjs",
+    "render:pdf-fixture-pngs": "node scripts/render-pdf-fixture-pngs.mjs",
     "verify:time-of-day-field": "node scripts/verify-time-of-day-field.mjs",
     "generate:business-card-pngs": "node scripts/regenerate-business-card-pngs.mjs",
     "generate:blank-business-cards": "node scripts/generate-blank-business-card-templates.mjs",

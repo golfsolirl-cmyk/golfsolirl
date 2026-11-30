@@ -51,6 +51,7 @@ const slug = (value, fallback) =>
  *   cta?: { href: string, label?: string }
  *   heroImageUrl?: string
  *   localAssets?: boolean
+ *   assertNoClip?: boolean
  * }} input
  * @returns {Promise<{ filename: string, bytes: Uint8Array }>}
  */
@@ -110,5 +111,8 @@ export const buildGsolMasterDocumentPdf = async (input) => {
     filename: input.filename || `golfsol-${slug(kind, 'document')}.pdf`
   }
 
-  return buildGsolPortalDocumentPdf(model, { localAssets: Boolean(input.localAssets) })
+  return buildGsolPortalDocumentPdf(model, {
+    localAssets: Boolean(input.localAssets),
+    assertNoClip: Boolean(input.assertNoClip)
+  })
 }

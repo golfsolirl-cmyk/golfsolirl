@@ -40,23 +40,33 @@ export const GSOL_PORTAL_DOCUMENT_KINDS = [
 export const leanLineItemsTableHtml = (lineItems) => {
   const items = Array.isArray(lineItems) ? lineItems.filter((r) => r && String(r.description ?? '').trim()) : []
   if (!items.length) return ''
+  // Fixed numeric columns so long item descriptions never crush Qty/Unit/Total into
+  // single-character vertical stacks (Thomas: zero text clipping / cut-off).
   const head = `<tr style="background:${lean.forest};color:#fff;">
-    <th align="left" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Item</th>
-    <th align="right" style="padding:12px 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Qty</th>
-    <th align="right" style="padding:12px 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Unit</th>
-    <th align="right" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Total</th>
+    <th align="left" class="gsol-li-desc" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Item</th>
+    <th align="right" class="gsol-li-num" style="padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Qty</th>
+    <th align="right" class="gsol-li-num" style="padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Unit</th>
+    <th align="right" class="gsol-li-num" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Total</th>
   </tr>`
   const body = items
     .map(
       (row, i) => `<tr style="background:${i % 2 ? lean.rowAlt : lean.card};">
-      <td style="padding:12px 14px;font-size:15px;line-height:22px;color:${lean.ink};font-family:${leanFont};white-space:pre-wrap;word-break:break-word;vertical-align:top;">${escapeHtml(row.description)}</td>
-      <td style="padding:12px 10px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.qty || '—')}</td>
-      <td style="padding:12px 10px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.unit || '—')}</td>
-      <td style="padding:12px 14px;font-size:14px;font-weight:700;color:${lean.forest};font-family:${leanFont};text-align:right;vertical-align:top;">${escapeHtml(row.total || '—')}</td>
+      <td class="gsol-li-desc" style="padding:12px 14px;font-size:15px;line-height:22px;color:${lean.ink};font-family:${leanFont};white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;vertical-align:top;">${escapeHtml(row.description)}</td>
+      <td class="gsol-li-num" style="padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.qty || '—')}</td>
+      <td class="gsol-li-num" style="padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.unit || '—')}</td>
+      <td class="gsol-li-num" style="padding:12px 14px;font-size:14px;font-weight:700;color:${lean.forest};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.total || '—')}</td>
     </tr>`
     )
     .join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:collapse;border:1px solid ${lean.border};border-radius:14px;">${head}${body}</table>`
+  return `<table class="gsol-line-items" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:collapse;table-layout:fixed;width:100%;border:1px solid ${lean.border};border-radius:14px;">
+    <colgroup>
+      <col class="gsol-li-col-desc" style="width:auto;" />
+      <col class="gsol-li-col-num" style="width:72px;" />
+      <col class="gsol-li-col-num" style="width:96px;" />
+      <col class="gsol-li-col-num" style="width:104px;" />
+    </colgroup>
+    ${head}${body}
+  </table>`
 }
 
 /**

@@ -22,6 +22,31 @@ body, p, td, th, li, span, a, h1, h2, h3, h4, div {
   overflow: visible !important;
   max-width: 100% !important;
 }
+/* Numeric line-item cells must stay readable — never crush into vertical glyphs */
+table.gsol-line-items {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+table.gsol-line-items col.gsol-li-col-num {
+  width: 96px !important;
+}
+table.gsol-line-items col.gsol-li-col-desc {
+  width: auto !important;
+}
+td.gsol-li-num, th.gsol-li-num,
+.gsol-li-num {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+td.gsol-li-desc, th.gsol-li-desc,
+.gsol-li-desc {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
 pre, .mono, code {
   white-space: pre-wrap !important;
   overflow-wrap: anywhere !important;
@@ -34,8 +59,10 @@ img {
 table {
   width: 100% !important;
   max-width: 100% !important;
-  table-layout: auto !important;
   border-collapse: collapse !important;
+}
+table:not(.gsol-line-items) {
+  table-layout: auto !important;
 }
 thead { display: table-header-group !important; }
 tfoot { display: table-footer-group !important; }
@@ -161,6 +188,21 @@ export const assertNoTextClippingOnPage = async (page) => {
         })
         continue
       }
+      const compact = text.replace(/\s+/g, '')
+      // Crushed columns force single-glyph wrapping (e.g. "UNIT" stacked vertically)
+      if (
+        el.clientWidth > 0 &&
+        el.clientWidth < 36 &&
+        compact.length > 4 &&
+        (el.tagName === 'TD' || el.tagName === 'TH' || el.classList.contains('gsol-li-num'))
+      ) {
+        issues.push({
+          tag: el.tagName.toLowerCase(),
+          reason: `crushed-column clientWidth=${el.clientWidth}`,
+          snippet: text.slice(0, 80)
+        })
+        continue
+      }
       // Only flag when this element itself overflows (not ancestors with children)
       const childCount = el.childElementCount
       if (childCount === 0 || el.tagName === 'TD' || el.tagName === 'TH' || el.tagName === 'P') {
@@ -168,6 +210,13 @@ export const assertNoTextClippingOnPage = async (page) => {
           issues.push({
             tag: el.tagName.toLowerCase(),
             reason: `scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`,
+            snippet: text.slice(0, 80)
+          })
+        }
+        if (el.scrollHeight > el.clientHeight + 3 && style.overflow === 'hidden') {
+          issues.push({
+            tag: el.tagName.toLowerCase(),
+            reason: `vertical-clip scrollHeight ${el.scrollHeight} > clientHeight ${el.clientHeight}`,
             snippet: text.slice(0, 80)
           })
         }

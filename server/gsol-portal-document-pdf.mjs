@@ -32,7 +32,7 @@ export const buildDriverPassQrPngBytes = async (payload) => {
 
 /**
  * @param {object} model
- * @param {{ localAssets?: boolean }} [opts]
+ * @param {{ localAssets?: boolean, assertNoClip?: boolean }} [opts]
  * @returns {Promise<{ filename: string, bytes: Uint8Array }>}
  */
 export const buildGsolPortalDocumentPdf = async (model, opts = {}) => {
@@ -62,9 +62,12 @@ export const buildGsolPortalDocumentPdf = async (model, opts = {}) => {
 export const buildGsolSectionsDocumentPdf = async (opts) => {
   const html = buildGsolSectionsDocumentHtml(opts)
   const filename = String(opts.filename || 'golfsol-document.pdf')
+  const assertNoClip =
+    opts.assertNoClip === true || String(process.env.GSOL_PDF_ASSERT_NO_CLIP || '').trim() === '1'
   const { bytes } = await renderGsolEmailHtmlToPdf(html, {
     filename,
-    localAssets: Boolean(opts.localAssets)
+    localAssets: Boolean(opts.localAssets),
+    assertNoClip
   })
   return bytes
 }

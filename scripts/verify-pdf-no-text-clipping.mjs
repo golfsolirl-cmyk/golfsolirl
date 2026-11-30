@@ -17,6 +17,8 @@ const LONG =
   'Málaga Airport AGP private transfer with golf bags to Finca Cortesín Golf Club and Marbella Old Town hotel with an extremely long dispatch note for the captain covering every pickup window, bag count, and meet-and-greet instruction. '
 const long = (n = 12) => LONG.repeat(n).trim()
 
+process.env.GSOL_PDF_ASSERT_NO_CLIP = '1'
+
 const fixtures = [
   {
     id: 'invoice',
@@ -54,35 +56,40 @@ const fixtures = [
         amountValue: '€2,120.00',
         notes: long(10),
         showPayment: true,
-        filename: 'clipcheck-invoice.pdf'
+        filename: 'clipcheck-invoice.pdf',
+        localAssets: true,
+        assertNoClip: true
       })
   },
   {
     id: 'paid_in_full',
     run: () =>
-      buildGsolPortalDocumentPdf({
-        pdfKind: 'paid_in_full',
-        kicker: 'Receipt',
-        title: 'Paid in full',
-        lead: long(3),
-        reference: 'GSOL-CLIP-PAID-0001',
-        dateLabel: '30 November 2026',
-        rows: [
-          {
-            label: 'Prepared for',
-            value:
-              'Aoife Ní Bhraonáin of Killarney & District Golf Society with an unusually long account display name'
-          },
-          { label: 'Route', value: long(4) },
-          { label: 'Description', value: long(7) }
-        ],
-        amountLabel: 'Amount received',
-        amountValue: '€640.00',
-        notes: long(9),
-        qrPassPayload: 'https://www.golfsolirl.com/pass/' + 'a'.repeat(48),
-        qrCaption: 'Show this to your driver',
-        filename: 'clipcheck-paid-in-full.pdf'
-      })
+      buildGsolPortalDocumentPdf(
+        {
+          pdfKind: 'paid_in_full',
+          kicker: 'Receipt',
+          title: 'Paid in full',
+          lead: long(3),
+          reference: 'GSOL-CLIP-PAID-0001',
+          dateLabel: '30 November 2026',
+          rows: [
+            {
+              label: 'Prepared for',
+              value:
+                'Aoife Ní Bhraonáin of Killarney & District Golf Society with an unusually long account display name'
+            },
+            { label: 'Route', value: long(4) },
+            { label: 'Description', value: long(7) }
+          ],
+          amountLabel: 'Amount received',
+          amountValue: '€640.00',
+          notes: long(9),
+          qrPassPayload: 'https://www.golfsolirl.com/pass/' + 'a'.repeat(48),
+          qrCaption: 'Show this to your driver',
+          filename: 'clipcheck-paid-in-full.pdf'
+        },
+        { localAssets: true, assertNoClip: true }
+      )
   },
   {
     id: 'quotation',
@@ -104,7 +111,9 @@ const fixtures = [
         amountValue: '€3,564.00',
         notes: long(6),
         showPayment: true,
-        filename: 'clipcheck-quotation.pdf'
+        filename: 'clipcheck-quotation.pdf',
+        localAssets: true,
+        assertNoClip: true
       })
   },
   {
@@ -119,7 +128,9 @@ const fixtures = [
         amountLabel: 'Refunded',
         amountValue: '€185.00',
         notes: long(4),
-        filename: 'clipcheck-refund.pdf'
+        filename: 'clipcheck-refund.pdf',
+        localAssets: true,
+        assertNoClip: true
       })
   },
   {
@@ -134,7 +145,9 @@ const fixtures = [
         amountLabel: 'Deposit received',
         amountValue: '€128.00',
         notes: long(5),
-        filename: 'clipcheck-deposit.pdf'
+        filename: 'clipcheck-deposit.pdf',
+        localAssets: true,
+        assertNoClip: true
       })
   },
   {
@@ -150,7 +163,9 @@ const fixtures = [
           { label: 'Address', value: '6 Richmond Road, Drumcondra, Dublin 3, D03 C434, Ireland — plus hotel address: ' + long(3) }
         ],
         notes: long(5),
-        filename: 'clipcheck-booking.pdf'
+        filename: 'clipcheck-booking.pdf',
+        localAssets: true,
+        assertNoClip: true
       })
   },
   {
@@ -192,37 +207,7 @@ await mkdir(outDir, { recursive: true })
 try {
   for (const fx of fixtures) {
     try {
-      // Prefer assertNoClip on portal builder path via HTML render
-      let out
-      if (fx.id === 'itinerary') {
-        out = await fx.run()
-      } else {
-        // Rebuild through HTML with assert
-        const built = await fx.run()
-        // Re-render with clip assert using the same bytes path is already email HTML for master/portal
-        out = built
-        // Extra assert pass: rebuild HTML for invoice-like models when possible
-        if (fx.id === 'paid_in_full') {
-          const html = buildGsolPortalDocumentBodyHtml({
-            kicker: 'Receipt',
-            title: 'Paid in full',
-            lead: long(3),
-            reference: 'GSOL-CLIP-PAID-0001',
-            rows: [
-              { label: 'Prepared for', value: 'Aoife Ní Bhraonáin of Killarney & District Golf Society' },
-              { label: 'Route', value: long(4) }
-            ],
-            amountLabel: 'Amount received',
-            amountValue: '€640.00',
-            notes: long(9)
-          })
-          await renderGsolEmailHtmlToPdf(html, {
-            filename: 'clipcheck-assert-only.pdf',
-            assertNoClip: true,
-            localAssets: true
-          })
-        }
-      }
+      const out = await fx.run()
       const dest = join(outDir, out.filename)
       await writeFile(dest, out.bytes)
       results.push({ id: fx.id, ok: true, file: dest, bytes: out.bytes.length })

@@ -129,6 +129,33 @@ export function DriverPassPage() {
     setBusy(true)
     setError(null)
     try {
+      // DEV visual QA: /pass/demo-paid_in_full | demo-deposit_paid | demo-not_paid | demo-cancelled
+      if (import.meta.env.DEV && token.startsWith('demo-')) {
+        const bannerKey = token.slice('demo-'.length) as StatusBanner
+        const statusBanner = BANNER_COPY[bannerKey] ? bannerKey : 'paid_in_full'
+        const key = driverToken || readDriverModeToken()
+        setData({
+          ok: true,
+          statusBanner,
+          bookingRef: 'GSOL-DEMO-001',
+          leadName: 'Thomas O.',
+          passengers: 4,
+          nextTransfer: {
+            bookingId: 'demo-booking-1',
+            pickupLabel: 'Málaga Airport AGP',
+            dropoffLabel: 'Marbella',
+            scheduledAt: '2026-08-26T12:30:00.000Z',
+            timingNote: null
+          },
+          balanceDueEur: statusBanner === 'paid_in_full' ? 0 : statusBanner === 'deposit_paid' ? 320 : 640,
+          passUrl: `${window.location.origin}/pass/${token}`,
+          driverModeActive: Boolean(key),
+          canConfirmPickup: Boolean(key) && (statusBanner === 'paid_in_full' || statusBanner === 'deposit_paid'),
+          pickupConfirmed: null,
+          refreshedAt: new Date().toISOString()
+        })
+        return
+      }
       const key = driverToken || readDriverModeToken()
       const qs = new URLSearchParams({ token })
       if (key) qs.set('driverToken', key)

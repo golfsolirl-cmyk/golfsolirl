@@ -46,8 +46,9 @@ const summaryRows = (summary) => {
 
 /**
  * @param {Record<string, unknown>} rawPayload
+ * @param {{ assertNoClip?: boolean, localAssets?: boolean }} [opts]
  */
-export const buildProposalEmailStylePdf = async (rawPayload = {}) => {
+export const buildProposalEmailStylePdf = async (rawPayload = {}, opts = {}) => {
   const doc = buildProposalDocument(rawPayload)
   const proposal = doc.meta
   const hero = doc.hero
@@ -104,6 +105,12 @@ export const buildProposalEmailStylePdf = async (rawPayload = {}) => {
   })
 
   const filename = createProposalFilename(proposal.proposalId)
-  const { bytes } = await renderGsolEmailHtmlToPdf(html, { filename })
+  const assertNoClip =
+    opts?.assertNoClip === true || String(process.env.GSOL_PDF_ASSERT_NO_CLIP || '').trim() === '1'
+  const { bytes } = await renderGsolEmailHtmlToPdf(html, {
+    filename,
+    assertNoClip,
+    localAssets: Boolean(opts?.localAssets)
+  })
   return { pdfBytes: bytes, proposal: doc.meta }
 }
