@@ -8,16 +8,24 @@
  *   CourseTier `premium` → hotel 4★  → label "Premium"
  *   CourseTier `luxury`  → hotel 5★  → label "Luxury"
  *
- * If no hotel matches the exact star tier, fall back to adjacent stars (±1)
- * and label those rows as adjacent. Hotels and courses come only from repo
- * data (`COURSES`, `NEARBY_HOTELS`, verified `hotelsSpain` coords via
- * `getUniqueMapHotels`); nothing is invented.
+ * Drive window (see `map-drive-pairing.ts`):
+ *   roadKm ≈ haversine × 1.3 · minutes ≈ roadKm / 70 × 60 · radius 45 min
+ * Exact tier within radius first; else adjacent tiers within radius.
+ * If nothing is within ~45 min (or no tier match in radius), nearest 3 overall.
  */
 
 import { COURSES, type CoastalCourse, type CourseTier } from '../data/coastal-golf-data'
 import { hotelsSpain } from '../pages/golf-experience/data/hotels'
-import { haversineKm } from './approx-drive-minutes'
 import { getUniqueMapHotels, type MapHotelPin } from './unique-map-hotels'
+import {
+  approxRoadDriveBetween,
+  formatApproxDriveLabel,
+  MAP_PAIR_DRIVE_DISCLAIMER,
+  MAP_PAIR_FALLBACK_COUNT,
+  MAP_PAIR_RADIUS_MINUTES,
+  type ApproxRoadDrive,
+  type DrivePairScope
+} from './map-drive-pairing'
 
 export type StayTierLabel = 'Value' | 'Premium' | 'Luxury'
 
@@ -46,22 +54,23 @@ export type HotelMatchKind = 'exact' | 'adjacent'
 
 export interface MatchedHotelRecommendation {
   readonly hotel: MapHotelPin
-  /** Straight-line distance from the selected course (km). */
+  /** Straight-line km (legacy). Prefer `drive` for UI. */
   readonly distanceKm: number
+  readonly drive: ApproxRoadDrive
   readonly matchKind: HotelMatchKind
   readonly tierLabel: StayTierLabel
   readonly stars: HotelStars
+  readonly scope: DrivePairScope
 }
 
 export interface CourseHotelMatchResult {
   readonly targetStars: HotelStars
   readonly targetTierLabel: StayTierLabel
+  /** True when adjacent tiers or nearest-3 fallback was used. */
   readonly usedFallback: boolean
+  readonly usedAdjacentTier: boolean
+  readonly usedNearestFallback: boolean
   readonly matches: readonly MatchedHotelRecommendation[]
-}
-
-function isHotelStars(n: number): n is HotelStars {
-  return n === 3 || n === 4 || n === 5
 }
 
 /** Adjacent star bands for fallback when the exact tier has zero hotels. */
@@ -81,9 +90,20 @@ export function formatHotelDistanceKm(km: number): string {
   return `${roundKm(km)} km`
 }
 
+export { formatApproxDriveLabel, MAP_PAIR_DRIVE_DISCLAIMER, MAP_PAIR_RADIUS_MINUTES }
+
+function isHotelStars(n: number): n is HotelStars {
+  return n === 3 || n === 4 || n === 5
+}
+
+function tierKind(stars: HotelStars, target: HotelStars): HotelMatchKind {
+  if (stars === target) return 'exact'
+  if (adjacentStars(target).includes(stars)) return 'adjacent'
+  return 'exact'
+}
+
 /**
- * Rank hotels for a course by stay-tier match, then nearest-first haversine.
- * Exact star matches win; only when none exist do adjacent-star hotels appear.
+ * Rank hotels for a course by stay-tier + ~45 min drive window, nearest first.
  */
 export function matchHotelsForCourse(
   course: CoastalCourse,
@@ -92,61 +112,92 @@ export function matchHotelsForCourse(
   const targetStars = COURSE_TIER_TO_STARS[course.tier]
   const targetTierLabel = STARS_TO_TIER_LABEL[targetStars]
 
-  const withDistance = hotels
+  const ranked = hotels
     .filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && isHotelStars(h.stars))
-    .map((hotel) => ({
-      hotel,
-      distanceKm: roundKm(haversineKm(course.lat, course.lng, hotel.lat, hotel.lng)),
-      stars: hotel.stars as HotelStars
+    .map((hotel) => {
+      const drive = approxRoadDriveBetween(course.lat, course.lng, hotel.lat, hotel.lng)
+      const stars = hotel.stars as HotelStars
+      return {
+        hotel,
+        drive,
+        distanceKm: drive.straightKm,
+        stars,
+        matchKind: tierKind(stars, targetStars),
+        tierLabel: STARS_TO_TIER_LABEL[stars]
+      }
+    })
+    .sort(
+      (a, b) =>
+        a.drive.minutes - b.drive.minutes ||
+        a.drive.roadKm - b.drive.roadKm ||
+        a.hotel.name.localeCompare(b.hotel.name, 'en')
+    )
+
+  const toRec = (
+    rows: typeof ranked,
+    scope: DrivePairScope
+  ): MatchedHotelRecommendation[] =>
+    rows.map((h) => ({
+      hotel: h.hotel,
+      distanceKm: h.distanceKm,
+      drive: h.drive,
+      matchKind: h.matchKind,
+      tierLabel: h.tierLabel,
+      stars: h.stars,
+      scope
     }))
 
-  const exact = withDistance
-    .filter((h) => h.stars === targetStars)
-    .sort((a, b) => a.distanceKm - b.distanceKm || a.hotel.name.localeCompare(b.hotel.name, 'en'))
+  const within = ranked.filter((h) => h.drive.minutes <= MAP_PAIR_RADIUS_MINUTES)
 
+  if (within.length === 0) {
+    return {
+      targetStars,
+      targetTierLabel,
+      usedFallback: true,
+      usedAdjacentTier: false,
+      usedNearestFallback: true,
+      matches: toRec(ranked.slice(0, MAP_PAIR_FALLBACK_COUNT), 'nearest_fallback')
+    }
+  }
+
+  const exact = within.filter((h) => h.stars === targetStars)
   if (exact.length > 0) {
     return {
       targetStars,
       targetTierLabel,
       usedFallback: false,
-      matches: exact.map((h) => ({
-        hotel: h.hotel,
-        distanceKm: h.distanceKm,
-        matchKind: 'exact' as const,
-        tierLabel: STARS_TO_TIER_LABEL[h.stars],
-        stars: h.stars
-      }))
+      usedAdjacentTier: false,
+      usedNearestFallback: false,
+      matches: toRec(exact, 'within_radius')
     }
   }
 
-  const adj = new Set(adjacentStars(targetStars))
-  const fallback = withDistance
-    .filter((h) => adj.has(h.stars))
-    .sort((a, b) => a.distanceKm - b.distanceKm || a.hotel.name.localeCompare(b.hotel.name, 'en'))
+  const adjSet = new Set(adjacentStars(targetStars))
+  const adjacent = within.filter((h) => adjSet.has(h.stars))
+  if (adjacent.length > 0) {
+    return {
+      targetStars,
+      targetTierLabel,
+      usedFallback: true,
+      usedAdjacentTier: true,
+      usedNearestFallback: false,
+      matches: toRec(adjacent, 'within_radius')
+    }
+  }
 
   return {
     targetStars,
     targetTierLabel,
     usedFallback: true,
-    matches: fallback.map((h) => ({
-      hotel: h.hotel,
-      distanceKm: h.distanceKm,
-      matchKind: 'adjacent' as const,
-      tierLabel: STARS_TO_TIER_LABEL[h.stars],
-      stars: h.stars
-    }))
+    usedAdjacentTier: false,
+    usedNearestFallback: true,
+    matches: toRec(ranked.slice(0, MAP_PAIR_FALLBACK_COUNT), 'nearest_fallback')
   }
 }
 
 export interface CourseHotelTierAudit {
-  /** Every course currently has a `tier` — listed for transparency. */
   readonly coursesMissingTier: readonly string[]
-  /** Map hotels missing a 3/4/5 star value. */
   readonly mapHotelsMissingStars: readonly string[]
-  /**
-   * Marketing accommodation cards (`hotelsSpain`) still missing lat/lng —
-   * cannot be distance-ranked until verified coordinates are added.
-   */
   readonly marketingHotelsWithoutMapCoords: readonly string[]
 }
 

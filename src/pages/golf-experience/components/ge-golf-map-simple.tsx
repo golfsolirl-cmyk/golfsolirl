@@ -14,17 +14,23 @@ import {
 } from '../../../lib/malaga-airport-map-marker'
 import {
   COURSE_TIER_LABEL,
-  formatHotelDistanceKm,
+  formatApproxDriveLabel,
+  MAP_PAIR_DRIVE_DISCLAIMER,
+  MAP_PAIR_RADIUS_MINUTES,
   matchHotelsForCourse,
   type MatchedHotelRecommendation
 } from '../../../lib/course-hotel-tier-match'
+import {
+  matchCoursesForHotelByDrive,
+  type MatchedCourseByDrive
+} from '../../../lib/map-drive-pairing'
 import { buildTripQuoteHref } from '../../../lib/trip-quote-services'
 import { cx } from '../../../lib/utils'
 import { GOLF_COURSES_MAP_SECTION_ID } from './ge-courses-map-visibility'
 import { GeButton } from './ge-button'
 
 type MobilePane = 'list' | 'map'
-type DetailTab = 'course' | 'accommodation'
+type DetailTab = 'course' | 'accommodation' | 'courses'
 type AreaFilter = 'all' | 'east' | 'marbella' | 'west'
 
 const AREA_CHIPS: { id: AreaFilter; label: string }[] = [
@@ -98,7 +104,8 @@ function viewCourseHref(course: CoastalCourse): string {
  * Lean Costa golf map: list/map toggle on mobile, split on desktop, bottom sheet for selection.
  *
  * When a course is selected, Course | Accommodation tabs recommend stay-tier
- * hotels nearest-first (haversine). Hotel markers highlight on the map.
+ * hotels within ~45 min drive. Selecting a hotel opens Courses within ~45 min.
+ * Drive estimate: road km ≈ haversine × 1.3 at ~70 km/h.
  *
  * Important: mount ONE Leaflet host. The previous mobile/desktop split reused the same
  * MapPane element in two parents and initialized Leaflet inside a `display:none`
@@ -142,6 +149,11 @@ export function GeGolfMapSimple() {
     return hotelMatch.matches.find((m) => m.hotel.id === selectedHotelId) ?? null
   }, [hotelMatch, selectedHotelId])
 
+  const courseMatchForHotel = useMemo(
+    () => (selectedHotel ? matchCoursesForHotelByDrive(selectedHotel.hotel) : null),
+    [selectedHotel]
+  )
+
   const selectCourse = useCallback((id: string | null, opts?: { tab?: DetailTab }) => {
     setSelectedId(id)
     setDetailTab(opts?.tab ?? 'course')
@@ -150,6 +162,7 @@ export function GeGolfMapSimple() {
 
   const selectHotel = useCallback((match: MatchedHotelRecommendation | null) => {
     setSelectedHotelId(match?.hotel.id ?? null)
+    if (match) setDetailTab('courses')
   }, [])
 
   useEffect(() => {
@@ -292,12 +305,12 @@ export function GeGolfMapSimple() {
     for (const [id, marker] of Object.entries(markersRef.current)) {
       marker.setIcon(makeCoursePin(id === selected.id))
     }
-    if (detailTab !== 'accommodation') {
+    if (detailTab === 'course') {
       map.panTo([selected.lat, selected.lng], { animate: true })
     }
   }, [selected, detailTab])
 
-  // Hotel markers when Accommodation tab is active
+  // Hotel markers when Accommodation / Courses tabs are active
   useEffect(() => {
     const map = mapInstanceRef.current
     if (!map || !mapReady) return
@@ -305,7 +318,8 @@ export function GeGolfMapSimple() {
     hotelMarkersRef.current.forEach((m) => map.removeLayer(m))
     hotelMarkersRef.current = []
 
-    if (!selected || detailTab !== 'accommodation' || !hotelMatch) return
+    const showHotels = detailTab === 'accommodation' || detailTab === 'courses'
+    if (!selected || !showHotels || !hotelMatch) return
 
     const points: [number, number][] = [[selected.lat, selected.lng]]
 
@@ -317,16 +331,31 @@ export function GeGolfMapSimple() {
         zIndexOffset: isSel ? 500 : 120
       }).addTo(map)
       marker.on('click', () => {
-        setSelectedHotelId((prev) => (prev === match.hotel.id ? null : match.hotel.id))
+        setSelectedHotelId((prev) => {
+          if (prev === match.hotel.id) {
+            setDetailTab('accommodation')
+            return null
+          }
+          setDetailTab('courses')
+          return match.hotel.id
+        })
       })
       hotelMarkersRef.current.push(marker)
       points.push([match.hotel.lat, match.hotel.lng])
     }
 
+    if (detailTab === 'courses' && courseMatchForHotel) {
+      for (const m of courseMatchForHotel.matches) {
+        points.push([m.course.lat, m.course.lng])
+        const courseMarker = markersRef.current[m.course.id]
+        if (courseMarker) courseMarker.setIcon(makeCoursePin(m.course.id === selectedId))
+      }
+    }
+
     if (points.length > 1) {
       map.fitBounds(L.latLngBounds(points).pad(0.22), { animate: true, maxZoom: 12 })
     }
-  }, [selected, detailTab, hotelMatch, selectedHotelId, mapReady])
+  }, [selected, detailTab, hotelMatch, selectedHotelId, selectedId, courseMatchForHotel, mapReady])
 
   // When mobile switches to the map tab, force a Leaflet reflow.
   useEffect(() => {
@@ -357,7 +386,8 @@ export function GeGolfMapSimple() {
           <div>
             <h2 className="font-ge text-2xl font-extrabold text-gs-dark sm:text-3xl">Find a course</h2>
             <p className="mt-1 max-w-xl text-sm text-slate-600 sm:text-base">
-              Pick a course, then open Accommodation for stay-tier hotels nearest first — no public prices.
+              Pick a course for stay-tier hotels within ~{MAP_PAIR_RADIUS_MINUTES} min, or a hotel for nearby
+              courses — approximate drive times, no public prices.
             </p>
           </div>
 
@@ -557,11 +587,14 @@ export function GeGolfMapSimple() {
                 <DismissCloseButton onClick={() => selectCourse(null)} tone="light" />
               </div>
 
-              <div className="mb-4 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Course or accommodation">
+              <div className="mb-4 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Course, accommodation, or nearby courses">
                 {(
                   [
                     { id: 'course' as const, label: 'Course' },
-                    { id: 'accommodation' as const, label: 'Accommodation' }
+                    { id: 'accommodation' as const, label: 'Accommodation' },
+                    ...(selectedHotel
+                      ? ([{ id: 'courses' as const, label: 'Courses' }] as const)
+                      : [])
                   ] as const
                 ).map(({ id, label }) => (
                   <button
@@ -571,7 +604,7 @@ export function GeGolfMapSimple() {
                     aria-selected={detailTab === id}
                     onClick={() => {
                       setDetailTab(id)
-                      if (id === 'accommodation') setMobilePane('map')
+                      if (id === 'accommodation' || id === 'courses') setMobilePane('map')
                       if (id === 'course') setSelectedHotelId(null)
                     }}
                     className={cx(
@@ -589,8 +622,8 @@ export function GeGolfMapSimple() {
                 <>
                   <p className="text-sm text-slate-600">{shortLine(selected)}</p>
                   <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900 ring-1 ring-emerald-100">
-                    Next: open the trip builder with this course filled in — or check Accommodation for stay-tier
-                    hotels nearest this tee.
+                    Next: open the trip builder — or Accommodation for stay-tier hotels within about{' '}
+                    {MAP_PAIR_RADIUS_MINUTES} minutes.
                   </p>
                   <div className="mt-4 flex flex-col gap-2">
                     <GeButton
@@ -611,6 +644,29 @@ export function GeGolfMapSimple() {
                     </GeButton>
                   </div>
                 </>
+              ) : detailTab === 'courses' && selectedHotel && courseMatchForHotel ? (
+                <div className="space-y-3">
+                  <p className="font-ge text-xs text-slate-600">
+                    Courses near <span className="font-semibold text-gs-dark">{selectedHotel.hotel.name}</span>
+                    {courseMatchForHotel.usedNearestFallback
+                      ? ` — none within ~${MAP_PAIR_RADIUS_MINUTES} min; nearest 3`
+                      : ` within ~${MAP_PAIR_RADIUS_MINUTES} min`}
+                    . {MAP_PAIR_DRIVE_DISCLAIMER}
+                  </p>
+                  <HotelCoursesList
+                    matches={courseMatchForHotel.matches}
+                    activeCourseId={selectedId}
+                    onSelectCourse={(courseId) => selectCourse(courseId, { tab: 'course' })}
+                  />
+                  <GeButton
+                    href={planTripHref(selected, selectedHotel.hotel.name)}
+                    variant="gs-green"
+                    size="md"
+                    className="min-h-12 w-full !normal-case !tracking-normal"
+                  >
+                    Add hotel to my trip
+                  </GeButton>
+                </div>
               ) : hotelMatch ? (
                 <div className="space-y-3">
                   <AccommodationHotelList
@@ -626,16 +682,26 @@ export function GeGolfMapSimple() {
                       <p className="mt-0.5 text-xs text-slate-600">
                         {selectedHotel.stars}★ · {selectedHotel.tierLabel}
                         {selectedHotel.matchKind === 'adjacent' ? ' · adjacent tier' : ''} ·{' '}
-                        {formatHotelDistanceKm(selectedHotel.distanceKm)} from course
+                        {formatApproxDriveLabel(selectedHotel.drive)}
+                        {selectedHotel.scope === 'nearest_fallback' ? ' · beyond usual drive' : ''}
                       </p>
-                      <GeButton
-                        href={planTripHref(selected, selectedHotel.hotel.name)}
-                        variant="gs-green"
-                        size="md"
-                        className="mt-3 min-h-12 w-full !normal-case !tracking-normal"
-                      >
-                        Add to my trip
-                      </GeButton>
+                      <div className="mt-3 flex flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetailTab('courses')}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 font-ge text-sm font-bold text-gs-dark ring-1 ring-slate-200"
+                        >
+                          View nearby courses
+                        </button>
+                        <GeButton
+                          href={planTripHref(selected, selectedHotel.hotel.name)}
+                          variant="gs-green"
+                          size="md"
+                          className="min-h-12 w-full !normal-case !tracking-normal"
+                        >
+                          Add to my trip
+                        </GeButton>
+                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -666,10 +732,17 @@ function AccommodationHotelList({
       <p className={cx('font-ge text-slate-600', compact ? 'text-xs' : 'text-sm')}>
         Matching <span className="font-semibold text-gs-dark">{COURSE_TIER_LABEL[course.tier]}</span> stay
         ({result.targetStars}★)
-        {result.usedFallback ? (
-          <span className="text-amber-800"> — no exact match; showing adjacent tiers</span>
-        ) : null}
-        . Nearest first · straight-line km.
+        {result.usedNearestFallback ? (
+          <span className="text-amber-800">
+            {' '}
+            — none within ~{MAP_PAIR_RADIUS_MINUTES} min; nearest 3
+          </span>
+        ) : result.usedAdjacentTier ? (
+          <span className="text-amber-800"> — no exact tier in range; adjacent tiers</span>
+        ) : (
+          <> within ~{MAP_PAIR_RADIUS_MINUTES} min</>
+        )}
+        . Approx. drive · nearest first.
       </p>
       {result.matches.length === 0 ? (
         <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-sm text-slate-600">
@@ -703,10 +776,15 @@ function AccommodationHotelList({
                           Adjacent tier
                         </span>
                       ) : null}
+                      {match.scope === 'nearest_fallback' ? (
+                        <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                          Beyond ~{MAP_PAIR_RADIUS_MINUTES} min
+                        </span>
+                      ) : null}
                     </span>
                   </span>
-                  <span className="shrink-0 font-ge text-xs font-bold text-gs-green">
-                    {formatHotelDistanceKm(match.distanceKm)}
+                  <span className="shrink-0 text-right font-ge text-xs font-bold text-gs-green">
+                    {formatApproxDriveLabel(match.drive)}
                   </span>
                 </button>
               </li>
@@ -715,5 +793,60 @@ function AccommodationHotelList({
         </ul>
       )}
     </div>
+  )
+}
+
+function HotelCoursesList({
+  matches,
+  activeCourseId,
+  onSelectCourse
+}: {
+  readonly matches: readonly MatchedCourseByDrive[]
+  readonly activeCourseId: string | null
+  readonly onSelectCourse: (courseId: string) => void
+}) {
+  if (matches.length === 0) {
+    return (
+      <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-sm text-slate-600">
+        No mapped courses near this hotel yet.
+      </p>
+    )
+  }
+  return (
+    <ul className="m-0 list-none space-y-2 p-0">
+      {matches.map((match) => {
+        const active = match.course.id === activeCourseId
+        return (
+          <li key={match.course.id}>
+            <button
+              type="button"
+              onClick={() => onSelectCourse(match.course.id)}
+              aria-pressed={active}
+              className={cx(
+                'flex w-full min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-3 text-left ring-1 transition',
+                active ? 'bg-emerald-50 ring-2 ring-gs-green' : 'bg-white ring-slate-200 hover:ring-slate-300'
+              )}
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-ge text-sm font-extrabold text-gs-dark">
+                  {match.course.name}
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {match.course.region} · {COURSE_TIER_LABEL[match.course.tier]}
+                  {match.scope === 'nearest_fallback' ? (
+                    <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                      Beyond ~{MAP_PAIR_RADIUS_MINUTES} min
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+              <span className="shrink-0 text-right font-ge text-xs font-bold text-gs-green">
+                {formatApproxDriveLabel(match.drive)}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
