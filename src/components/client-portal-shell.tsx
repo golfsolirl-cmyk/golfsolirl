@@ -38,7 +38,7 @@ export function ClientPortalShell({
   )
 
   return (
-    <div className="portal-ui-root flex min-h-[min(70vh,900px)] gap-6 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:items-start lg:gap-8 lg:pb-4 xl:gap-10">
+    <div className="portal-ui-root flex min-h-[min(70vh,900px)] gap-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:items-start lg:gap-8 lg:pb-4 xl:gap-10">
       <ClientSidebar
         activeSection={activeSection}
         mobileOpen={mobileNavOpen}

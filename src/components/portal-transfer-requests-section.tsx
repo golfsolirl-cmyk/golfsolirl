@@ -288,7 +288,7 @@ export function PortalTransferRequestsSection(props: {
                   className="ge-on-dark border-t border-forest-100 bg-[linear-gradient(180deg,#0f3d24_0%,#0a2416_100%)] px-3 pb-4 pt-3 sm:px-4"
                 >
                   <div className="overflow-hidden rounded-2xl border border-brand-500/30 shadow-[0_12px_40px_rgba(0,0,0,0.35)] ring-1 ring-white/10">
-                    <div className="border-b border-white/10 bg-gradient-to-r from-forest-950/90 to-[#0c2810] px-4 py-3 sm:px-5">
+                    <div className="border-b border-white/10 bg-[linear-gradient(90deg,#062016_0%,#0c2810_100%)] px-4 py-3 sm:px-5">
                       <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-white">First submitted form</p>
                       <p className="mt-1 font-display text-sm font-semibold text-white sm:text-base">
                         {cardKicker(kickerBuild, ref || undefined, kickerEnquiry)}
@@ -315,7 +315,7 @@ export function PortalTransferRequestsSection(props: {
                       </p>
                     )}
 
-                    <div className="border-t border-white/10 bg-[#071910]/90 px-4 py-4 sm:px-5">
+                    <div className="border-t border-white/10 bg-[#071910] px-4 py-4 sm:px-5">
                       {siblingTransfers.length > 0 ? (
                         <div>
                           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white">
@@ -326,7 +326,7 @@ export function PortalTransferRequestsSection(props: {
                             {siblingTransfers.map((t) => (
                               <li
                                 key={t.id}
-                                className="rounded-xl border border-white/15 bg-forest-900/55 px-3 py-2 text-sm text-white/95"
+                                className="rounded-xl border border-white/15 bg-[rgba(6,32,22,0.55)] px-3 py-2 text-sm text-white/95"
                               >
                                 <span className="font-medium">{t.pickup_label}</span>
                                 <span className="text-emerald-200/80"> → </span>

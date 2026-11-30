@@ -557,6 +557,8 @@
     [class*='#0a2416'],
     [class*='#04140c'],
     [class*='#062016'],
+    [class*='#063b2a'],
+    [class*='#071910'],
     [class*='linear-gradient(180deg,#0f3d24']
   )
   :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, span, small, strong):not(
@@ -566,7 +568,11 @@
   color: #ffffff !important;
 }
 
-/* Nested light cards inside dark shells keep readable forest type. */
+/*
+ * Nested light cards inside dark shells keep readable forest type.
+ * Do NOT match translucent overlays like `bg-white/10` — bare `[class*='bg-white']`
+ * wrongly painted dark type on frosted chips inside dark panels (e.g. bank pay card).
+ */
 .ge-page :is(
     .bg-gs-dark,
     .bg-forest-900,
@@ -585,7 +591,7 @@
     .bg-white\/90,
     .bg-white\/92,
     .bg-white\/95,
-    [class*='bg-white'],
+    [class*='bg-white']:not([class*='bg-white/']),
     [class*='bg-offwhite'],
     [class*='bg-gs-bg'],
     [class*='bg-chrome'],
@@ -617,7 +623,7 @@
     .bg-white\/90,
     .bg-white\/92,
     .bg-white\/95,
-    [class*='bg-white'],
+    [class*='bg-white']:not([class*='bg-white/']),
     [class*='bg-offwhite'],
     [class*='bg-gs-bg'],
     [class*='bg-chrome'],
@@ -639,6 +645,15 @@
     [class*='bg-gs-bg'] :is(.text-brand-700, .text-brand-800, [class*='text-brand-7'], [class*='text-brand-8'])
   ) {
   color: #fbe8b5 !important;
+}
+
+/* Emerald / cream labels on dark trip-detail panels */
+.ge-page .ge-on-dark :is(.text-emerald-200, .text-emerald-100, [class*='text-emerald-1'], [class*='text-emerald-2']):not(
+  [class*='bg-white'] *,
+  [class*='bg-offwhite'] *
+) {
+  color: #a7f3d0 !important;
+  -webkit-text-fill-color: #a7f3d0;
 }
 
 /* Forest gradient CTAs must not use body-dark label colour */
@@ -1509,5 +1524,31 @@ body.site-readable .ge-page section.airport-poster-hero .airport-poster-price-ti
   background-color: #d4a843 !important;
   color: #062016 !important;
   -webkit-text-fill-color: #062016 !important;
+}
+
+/*
+ * Bank transfer “How to pay” card — last so it beats auto on-dark / nested remaps.
+ * Cream labels & body; white headings and values.
+ * Do not set -webkit-text-fill-color on the section shell (it inherits and locks children).
+ */
+.ge-page .gsol-bank-pay-card.ge-on-dark {
+  color: #f7f3ea !important;
+}
+
+.ge-page .gsol-bank-pay-card.ge-on-dark :is(h1, h2, h3, h4, h5, h6, dd > span, .font-mono) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
+.ge-page .gsol-bank-pay-card.ge-on-dark p {
+  color: #f7f3ea !important;
+  -webkit-text-fill-color: #f7f3ea;
+}
+
+.ge-page .gsol-bank-pay-card.ge-on-dark :is(dt, .gsol-bank-pay-label),
+.ge-page .gsol-bank-pay-card.ge-on-dark button,
+.ge-page .gsol-bank-pay-card.ge-on-dark p.gsol-bank-pay-label {
+  color: #f3e6c4 !important;
+  -webkit-text-fill-color: #f3e6c4;
 }
 

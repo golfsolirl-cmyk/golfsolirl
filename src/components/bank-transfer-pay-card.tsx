@@ -79,9 +79,12 @@ export function BankTransferPayCard({ audience, enquiryHint, settingsOverride }:
   return (
     <section
       aria-labelledby="bank-transfer-pay-heading"
-      className="rounded-[2rem] border border-[#d4a843]/45 bg-[#063b2a] p-5 text-white shadow-[0_16px_40px_rgba(6,32,22,0.22)] sm:p-7"
+      className="gsol-bank-pay-card ge-on-dark rounded-[2rem] border border-[#d4a843]/45 bg-[#063b2a] p-5 text-white shadow-[0_16px_40px_rgba(6,32,22,0.22)] sm:p-7"
+      data-testid="bank-transfer-pay-card"
     >
-      <p className="font-ge text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#f3e6c4]">How to pay</p>
+      <p className="gsol-bank-pay-label font-ge text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#f3e6c4]">
+        How to pay
+      </p>
       <h3 className="font-display mt-1 text-xl font-semibold text-white sm:text-2xl" id="bank-transfer-pay-heading">
         Bank transfer in euro
       </h3>
@@ -91,16 +94,16 @@ export function BankTransferPayCard({ audience, enquiryHint, settingsOverride }:
           : CLIENT_BANK_HOW_TO_PAY_INTRO}
       </p>
       {reference || (typeof amountDue === 'number' && amountDue > 0) ? (
-        <dl className="mt-4 grid gap-3 rounded-2xl bg-white/10 px-4 py-4 ring-1 ring-white/10 sm:grid-cols-2">
+        <dl className="mt-4 grid gap-3 rounded-2xl bg-[rgba(255,255,255,0.1)] px-4 py-4 ring-1 ring-[rgba(255,255,255,0.1)] sm:grid-cols-2">
           {reference ? (
             <div>
-              <dt className="font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
+              <dt className="gsol-bank-pay-label font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
                 Payment reference
               </dt>
-              <dd className="mt-1 flex items-start justify-between gap-3">
+              <dd className="mt-1 flex items-start justify-between gap-3 text-white">
                 <span className="font-mono text-base font-semibold text-white">{reference}</span>
                 <button
-                  className="shrink-0 rounded-full border border-[#f3e6c4]/50 px-3 py-1 font-ge text-[11px] font-bold uppercase tracking-[0.12em] text-[#f3e6c4] hover:bg-white/10"
+                  className="gsol-bank-pay-label shrink-0 rounded-full border border-[#f3e6c4]/50 px-3 py-1 font-ge text-[11px] font-bold uppercase tracking-[0.12em] text-[#f3e6c4] hover:bg-[rgba(255,255,255,0.1)]"
                   onClick={() => void copyValue('Payment reference', reference)}
                   type="button"
                 >
@@ -111,13 +114,15 @@ export function BankTransferPayCard({ audience, enquiryHint, settingsOverride }:
           ) : null}
           {typeof amountDue === 'number' && amountDue > 0 ? (
             <div>
-              <dt className="font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">Amount due</dt>
+              <dt className="gsol-bank-pay-label font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
+                Amount due
+              </dt>
               <dd className="mt-1 font-ge text-base font-semibold text-white">{formatEur(amountDue)}</dd>
             </div>
           ) : null}
           {typeof outstanding === 'number' && outstanding > 0.009 ? (
             <div className="sm:col-span-2">
-              <dt className="font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
+              <dt className="gsol-bank-pay-label font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
                 Outstanding balance
               </dt>
               <dd className="mt-1 font-ge text-base font-semibold text-[#f3e6c4]">{formatEur(outstanding)}</dd>
@@ -127,12 +132,17 @@ export function BankTransferPayCard({ audience, enquiryHint, settingsOverride }:
       ) : null}
       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
         {details.map((row) => (
-          <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10" key={row.label}>
-            <dt className="font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">{row.label}</dt>
-            <dd className="mt-1 flex items-start justify-between gap-3">
+          <div
+            className="rounded-2xl bg-[rgba(255,255,255,0.1)] px-4 py-3 ring-1 ring-[rgba(255,255,255,0.1)]"
+            key={row.label}
+          >
+            <dt className="gsol-bank-pay-label font-ge text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f3e6c4]">
+              {row.label}
+            </dt>
+            <dd className="mt-1 flex items-start justify-between gap-3 text-white">
               <span className="font-ge text-base font-semibold tracking-wide text-white">{row.value}</span>
               <button
-                className="shrink-0 rounded-full border border-[#f3e6c4]/50 px-3 py-1 font-ge text-[11px] font-bold uppercase tracking-[0.12em] text-[#f3e6c4] hover:bg-white/10"
+                className="gsol-bank-pay-label shrink-0 rounded-full border border-[#f3e6c4]/50 px-3 py-1 font-ge text-[11px] font-bold uppercase tracking-[0.12em] text-[#f3e6c4] hover:bg-[rgba(255,255,255,0.1)]"
                 onClick={() => void copyValue(row.label, row.copy)}
                 type="button"
               >

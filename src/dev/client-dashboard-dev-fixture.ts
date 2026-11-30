@@ -149,10 +149,47 @@ export function createClientDashboardDevFixturePriceOffers(): PriceOfferAcceptCa
   ]
 }
 
+/** Booking payment states for contrast / layout QA (`?gsol_booking_state=`). */
+export type ClientDashboardDevFixtureBookingState =
+  | 'enquiry'
+  | 'quoted'
+  | 'deposit'
+  | 'paid'
+  | 'with_transfers'
+
+export function readClientDashboardDevFixtureBookingState(): ClientDashboardDevFixtureBookingState {
+  if (!isClientDashboardDevFixtureActive()) return 'quoted'
+  const raw = new URLSearchParams(window.location.search).get('gsol_booking_state')?.trim()
+  const allowed: readonly ClientDashboardDevFixtureBookingState[] = [
+    'enquiry',
+    'quoted',
+    'deposit',
+    'paid',
+    'with_transfers'
+  ]
+  if (raw && (allowed as readonly string[]).includes(raw)) {
+    return raw as ClientDashboardDevFixtureBookingState
+  }
+  return 'quoted'
+}
+
 export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBootstrapPayload {
   const userId = CLIENT_DASHBOARD_DEV_FIXTURE_USER_ID
   const enquiryId = 'enq-dev-fixture-1'
   const ticketId = 'ticket-dev-fixture-transfers'
+  const bookingState = readClientDashboardDevFixtureBookingState()
+
+  const paymentByState: Record<
+    ClientDashboardDevFixtureBookingState,
+    { amount_due_eur: number | null; deposit_eur: number | null; amount_received_eur: number; payment_status: string }
+  > = {
+    enquiry: { amount_due_eur: null, deposit_eur: null, amount_received_eur: 0, payment_status: 'unpaid' },
+    quoted: { amount_due_eur: 2140, deposit_eur: 642, amount_received_eur: 0, payment_status: 'unpaid' },
+    deposit: { amount_due_eur: 2140, deposit_eur: 642, amount_received_eur: 642, payment_status: 'deposit' },
+    paid: { amount_due_eur: 2140, deposit_eur: 642, amount_received_eur: 2140, payment_status: 'paid' },
+    with_transfers: { amount_due_eur: 2140, deposit_eur: 642, amount_received_eur: 0, payment_status: 'unpaid' }
+  }
+  const pay = paymentByState[bookingState]
 
   return {
     fetchedAt: NOW,
@@ -169,11 +206,11 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         created_at: '2026-11-15T16:20:00.000Z',
         email: FIXTURE_EMAIL,
         full_name: 'Aoife Murphy',
-        amount_due_eur: 2140,
-        deposit_eur: 642,
-        amount_received_eur: 0,
+        amount_due_eur: pay.amount_due_eur,
+        deposit_eur: pay.deposit_eur,
+        amount_received_eur: pay.amount_received_eur,
         payment_reference: `${FIXTURE_REF}-PKG`,
-        payment_status: 'unpaid',
+        payment_status: pay.payment_status,
         form_payload: {
           form: 'itinerary_builder',
           fields: {
