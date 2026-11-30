@@ -27,6 +27,8 @@ import { PortalInterestCategoryGlyph } from '../components/portal-interest-categ
 import { PortalClientDataCard } from '../components/portal-client-data-card'
 import { EnquiryTripStageStrip } from '../components/enquiry-trip-stage-strip'
 import { PortalTransferRequestsSection } from '../components/portal-transfer-requests-section'
+import { PortalExtraTransferRequestPanel } from '../components/portal-extra-transfer-request-form'
+import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
 import { PortalItineraryJourneySection } from '../components/portal-itinerary-journey-section'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
 import { DashboardLayout, DashboardLoadingShell } from '../components/dashboard-layout'
@@ -1157,12 +1159,18 @@ export function ClientDashboardPage() {
     if (listLoading || typeof window === 'undefined') {
       return
     }
-    if (window.location.hash !== '#portal-interest') {
+    if (window.location.hash === '#portal-interest') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('portal-interest')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
       return
     }
-    window.requestAnimationFrame(() => {
-      document.getElementById('portal-interest')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
+    if (window.location.hash === '#request-transfer') {
+      setActiveClientSection('home')
+      window.requestAnimationFrame(() => {
+        document.getElementById('request-transfer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
   }, [listLoading])
 
   useEffect(() => {
@@ -2072,6 +2080,11 @@ export function ClientDashboardPage() {
               </div>
               <PortalClientDataCard sections={submittedFormsSections} />
             </section>
+            <PortalExtraTransferRequestPanel
+              accessToken={session.access_token}
+              context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
+              firstName={greetingFirst}
+            />
             <PortalTransferRequestsSection
               bookings={transferBookingsPortal}
               enquiries={enquiries}

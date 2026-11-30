@@ -19,6 +19,7 @@ import {
 import { AdminDriverCalendarPanel } from '../components/admin-driver-calendar-panel'
 import { AdminTransferPassScanPanel } from '../components/admin-transfer-pass-scan-panel'
 import { AdminTransferPipeline } from '../components/admin-transfer-pipeline'
+import { AdminExtraTransferRequestsPanel } from '../components/admin-extra-transfer-requests-panel'
 import { AdminTestimonialsPanel } from '../components/admin-testimonials-panel'
 import { AdminDocumentSendDesk } from '../components/admin-document-send-desk'
 import { AdminEmailsCommsDesk } from '../components/admin-emails-comms-desk'
@@ -4510,6 +4511,10 @@ export function AdminDashboardPage() {
           accountLookupSeed={accountLookupSeedFromTable}
           onAccountLookupSeedApplied={() => setAccountLookupSeedFromTable(null)}
         />
+
+        <div className="mt-8">
+          <AdminExtraTransferRequestsPanel />
+        </div>
 
         {listLoading ? null : (
             <div className="scroll-mt-28" id="admin-transfer-pipeline">

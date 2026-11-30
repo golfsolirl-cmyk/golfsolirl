@@ -159,6 +159,7 @@
     { "source": "/api/transfer-rebook", "destination": "/api/gateway?r=transfer-rebook" },
     { "source": "/api/transfer-balance-reminder-sweep", "destination": "/api/gateway?r=transfer-balance-reminder-sweep" },
     { "source": "/api/transfer-payment-admin", "destination": "/api/gateway?r=transfer-payment-admin" },
+    { "source": "/api/extra-transfer-request", "destination": "/api/gateway?r=extra-transfer-request" },
     { "source": "/api/site-payment-settings", "destination": "/api/gateway?r=site-payment-settings" },
     { "source": "/api/brand-kit", "destination": "/api/gateway?r=brand-kit" },
     { "source": "/api/tow-admin", "destination": "/api/gateway?r=tow-admin" },
