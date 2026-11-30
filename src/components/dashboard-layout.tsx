@@ -82,7 +82,7 @@ export function DashboardLayout({
     <div
       className={
         isClient
-          ? 'ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark [scroll-padding-top:calc(var(--ge-fixed-header-h)+0.75rem)] [scroll-padding-bottom:calc(5.75rem+env(safe-area-inset-bottom,0px))]'
+          ? 'ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark [scroll-padding-top:calc(var(--ge-fixed-header-h)+0.75rem)] [scroll-padding-bottom:calc(7rem+env(safe-area-inset-bottom,0px))]'
           : 'ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark [scroll-padding-top:calc(var(--ge-fixed-header-h)+0.75rem)]'
       }
       data-dashboard-variant={variant}

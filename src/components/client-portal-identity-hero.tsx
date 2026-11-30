@@ -133,9 +133,9 @@ export function ClientPortalIdentityHero(props: {
               </p>
 
               {emailDisplay ? (
-                <div className="rounded-[1.5rem] border border-white/25 bg-white/[0.09] px-6 py-6 sm:px-7 sm:py-7">
+                <div className="rounded-[1.5rem] border border-white/25 bg-[rgba(255,255,255,0.09)] px-6 py-6 sm:px-7 sm:py-7">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-white ring-1 ring-white/25">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,255,255,0.12)] text-white ring-1 ring-white/25">
                       <Mail className="h-5 w-5" aria-hidden />
                     </span>
                     <div>
@@ -152,9 +152,9 @@ export function ClientPortalIdentityHero(props: {
               ) : null}
 
               {phoneDisplay ? (
-                <div className="rounded-[1.5rem] border border-white/25 bg-white/[0.09] px-6 py-6 sm:px-7 sm:py-7">
+                <div className="rounded-[1.5rem] border border-white/25 bg-[rgba(255,255,255,0.09)] px-6 py-6 sm:px-7 sm:py-7">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-white ring-1 ring-white/25">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,255,255,0.12)] text-white ring-1 ring-white/25">
                       <Phone className="h-5 w-5" aria-hidden />
                     </span>
                     <div>
@@ -169,9 +169,9 @@ export function ClientPortalIdentityHero(props: {
               ) : null}
 
               {ref ? (
-                <div className="rounded-[1.5rem] border border-white/25 bg-white/[0.09] px-6 py-6 sm:px-7 sm:py-7">
+                <div className="rounded-[1.5rem] border border-white/25 bg-[rgba(255,255,255,0.09)] px-6 py-6 sm:px-7 sm:py-7">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-white ring-1 ring-white/25">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,255,255,0.12)] text-white ring-1 ring-white/25">
                       <Hash className="h-5 w-5" aria-hidden />
                     </span>
                     <div>
