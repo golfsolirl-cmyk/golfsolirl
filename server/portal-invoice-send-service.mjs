@@ -1,8 +1,9 @@
-import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
 import { handleSendClientPortalEmail } from './client-portal-email-service.mjs'
 import { buildPortalInvoicePdfBytes } from './portal-invoice-pdf.mjs'
+import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
+import { formatIbanGroupsOf4 } from '../shared/format-iban.mjs'
 
 const throwStatus = (message, statusCode) => {
   const err = new Error(message)
@@ -27,39 +28,19 @@ const getSiteOrigin = (env) => {
   return 'http://localhost:5173'
 }
 
-/** Prefer TRANSFER_CHECKOUT_ORIGIN so local Stripe returns land on localhost while SITE_URL stays production. */
-const getCheckoutReturnOrigin = (env) => {
-  const raw = env.TRANSFER_CHECKOUT_ORIGIN?.trim() || env.TRANSFER_CHECKOUT_SITE_URL?.trim()
-  if (raw) {
-    try {
-      return new URL(raw.startsWith('http') ? raw : `https://${raw}`).origin
-    } catch {
-      /* fall through */
-    }
-  }
-  return getSiteOrigin(env)
-}
-
 const fmtEur = (n) =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(
     Number(n) || 0
   )
 
 /**
- * Admin: price an enquiry → Stripe Checkout + portal row + branded email with invoice PDF.
- * @param {unknown} body
- * @param {NodeJS.ProcessEnv} env
- * @param {{ authHeader?: string }} meta
+ * Admin: price an enquiry → portal invoice row + branded email with invoice PDF + Monzo how-to-pay.
+ * Stripe Checkout is intentionally not created for customers (bank transfer only).
  */
 export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}) => {
   const auth = await requireAdminFromBearer(meta.authHeader, env)
   if (!auth.ok) {
     throwStatus(auth.message, auth.statusCode)
-  }
-
-  const stripeKey = env.STRIPE_SECRET_KEY?.trim()
-  if (!stripeKey) {
-    throwStatus('STRIPE_SECRET_KEY is not set.', 500)
   }
 
   const url = env.SUPABASE_URL?.trim()
@@ -142,59 +123,8 @@ export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}
   }
 
   const invoiceRowId = inserted.id
-  const origin = getCheckoutReturnOrigin(env)
-  const successUrl = `${origin}/dashboard?invoice_paid=1&checkout_session_id={CHECKOUT_SESSION_ID}`
-  const cancelUrl = `${origin}/dashboard?invoice_cancel=1`
-
-  const stripe = new Stripe(stripeKey)
-  let session
-  try {
-    session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      customer_email: enquiryEmail,
-      client_reference_id: invoiceRowId,
-      metadata: { portal_invoice_id: invoiceRowId },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'eur',
-            unit_amount: amountCents,
-            product_data: {
-              name: `Golf Sol trip — ${referenceId || 'enquiry'}`,
-              description: `Invoice ${invoiceNumber}`
-            }
-          }
-        }
-      ],
-      success_url: successUrl,
-      cancel_url: cancelUrl
-    })
-  } catch (e) {
-    await supabase.from('portal_invoices').delete().eq('id', invoiceRowId)
-    const msg = e instanceof Error ? e.message : 'Stripe Checkout failed.'
-    throwStatus(msg, 502)
-  }
-
-  const checkoutUrl = session.url
-  const sessionId = session.id
-  if (!checkoutUrl || !sessionId) {
-    await supabase.from('portal_invoices').delete().eq('id', invoiceRowId)
-    throwStatus('Stripe did not return a checkout URL.', 502)
-  }
-
-  const { error: upErr } = await supabase
-    .from('portal_invoices')
-    .update({
-      stripe_checkout_session_id: sessionId,
-      stripe_checkout_url: checkoutUrl
-    })
-    .eq('id', invoiceRowId)
-
-  if (upErr) {
-    await supabase.from('portal_invoices').delete().eq('id', invoiceRowId)
-    throwStatus(upErr.message, 500)
-  }
+  const origin = getSiteOrigin(env)
+  const dashboardUrl = `${origin}/dashboard`
 
   const pdfBytes = await buildPortalInvoicePdfBytes({
     invoiceNumber,
@@ -209,15 +139,38 @@ export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}
   const filename = `golf-sol-invoice-${invoiceNumber.replace(/[^\w.-]+/g, '-')}.pdf`
   const contentBase64 = Buffer.from(pdfBytes).toString('base64')
 
+  const payRef = referenceId || invoiceNumber
+  const bank = await loadSitePaymentForEmail(env)
+  const pay = paymentBlockFromSettings(bank, { paymentReference: payRef, amountDueEur: amountEur })
+  const ibanLine = pay ? formatIbanGroupsOf4(pay.ibanDisplay || pay.iban) : null
+
+  const monzoLines = pay
+    ? [
+        'How to pay — Monzo bank transfer (Ireland):',
+        `Account name: ${pay.accountName}`,
+        `Bank: ${pay.bankName}`,
+        `IBAN: ${ibanLine}`,
+        `BIC: ${pay.bic}`,
+        `Payment reference (use exactly): ${payRef}`,
+        `Amount: ${fmtEur(amountEur)}`
+      ]
+    : [
+        'How to pay: open your client dashboard for Monzo bank details, or WhatsApp the desk quoting your reference.',
+        `Payment reference: ${payRef}`,
+        `Amount: ${fmtEur(amountEur)}`
+      ]
+
   const subject = `Your trip invoice — ${referenceId || invoiceNumber}`
   const message = [
     `We have prepared your trip invoice (${invoiceNumber}) for ${fmtEur(amountEur)}.`,
     '',
     `Your account reference on file: ${accountRef}.`,
     '',
-    'Sign in to your client dashboard to review your submitted itinerary and pay securely with Pay now (Stripe).',
+    ...monzoLines,
     '',
-    `If the button in the portal does not open, use this checkout link once: ${checkoutUrl}`
+    `Sign in to your client dashboard to review your itinerary and tap How to pay / I’ve paid: ${dashboardUrl}`,
+    '',
+    'Golf Sol does not take card payments on the portal — bank transfer only.'
   ].join('\n')
 
   const emailResult = await handleSendClientPortalEmail(
@@ -242,7 +195,7 @@ export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}
         title: `Trip invoice ${invoiceNumber}`,
         summary: referenceId || invoiceNumber,
         amountEur,
-        paymentReference: referenceId || invoiceNumber
+        paymentReference: payRef
       })
     }
   } catch (e) {
@@ -253,7 +206,8 @@ export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}
     ok: true,
     invoiceId: invoiceRowId,
     invoiceNumber,
-    checkoutUrl,
+    checkoutUrl: null,
+    payUrl: dashboardUrl,
     email: emailResult
   }
 }

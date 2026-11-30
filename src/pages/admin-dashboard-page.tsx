@@ -3420,7 +3420,7 @@ export function AdminDashboardPage() {
         return
       }
       setPortalInvoiceSendMessage(
-        `Sent invoice ${data.invoiceNumber ?? ''} — client emailed with PDF and Stripe checkout. They pay from /dashboard.`
+        `Sent invoice ${data.invoiceNumber ?? ''} — client emailed with PDF and Monzo how-to-pay. They pay from /dashboard.`
       )
       setPortalInvoiceAmountInput('')
     } catch (e) {

@@ -69,6 +69,7 @@ import { handleAdminMail, handleGmailOauthCallback } from '../server/admin-mail-
 import { handleDeskCustomers, handleDeskQuoteDecision } from '../server/desk-quote-service.mjs'
 import { handleAdminCustomerLookup } from '../server/admin-customer-lookup-service.mjs'
 import { handleMonzoPay } from '../server/monzo-pay-service.mjs'
+import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
   handleAdminLogin,
@@ -1225,6 +1226,20 @@ export default async function handler(req, res) {
         const raw = await readIncomingMessageBodyUtf8(req)
         const payload = raw ? JSON.parse(raw) : {}
         const result = await handlePortalForgotReference(payload, process.env, { clientIp: getClientIp(req) })
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'portal-report-paid': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const result = await handlePortalReportPaid(payload, process.env, {
+          authHeader: req.headers.authorization
+        })
         jsonEnd(res, 200, result)
         return
       }

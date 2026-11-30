@@ -38,6 +38,10 @@ export type ClientPortalTransferHeroRow = {
   readonly payment_attempt?: number | null
 }
 
+/**
+ * @deprecated Not mounted on `/dashboard` (admin-style trip desk). Kept for type exports and
+ * historical reference. Do not re-wire Stripe Pay deposit / hero image into the signed-in route.
+ */
 export function ClientPortalIdentityHero(props: {
   readonly firstName: string
   /** Used in “Hello, …” — profile display name, else first name from the first website enquiry for this login email. */

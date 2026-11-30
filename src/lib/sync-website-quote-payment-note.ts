@@ -24,16 +24,16 @@ export const syncWebsiteQuotePaymentNote = async (
       return ` Payment link not updated: ${data.message ?? res.statusText}.`
     }
     if (data.mode === 'transfer') {
-      return ' Pay deposit or balance is now live on their dashboard (Pay for your trip).'
+      return ' Pay deposit or balance is now live on their trip desk (How to pay — Monzo).'
     }
     if (data.mode === 'portal_invoice') {
-      return ' Pay now (invoice) is on their dashboard under Payments.'
+      return ' How to pay (invoice) is on their trip desk under Payments.'
     }
     if (data.reason === 'already_paid') {
       return ' Transfer is already marked paid — no new payment buttons.'
     }
     if (data.reason === 'no_stripe') {
-      return ' STRIPE_SECRET_KEY is missing — quote saved but no Stripe checkout link.'
+      return ' Quote saved; open How to pay on their trip desk for Monzo bank transfer.'
     }
     if (data.mode === 'quote_only') {
       return ' Quote saved on the package; no transfer or invoice row was linked (check enquiry reference).'

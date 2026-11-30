@@ -1,6 +1,7 @@
-import { CreditCard, FileText } from 'lucide-react'
+import { Building2, FileText } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { HowToPayTarget } from './how-to-pay-modal'
 import {
   balanceAmountEur,
   clientTransferOperationalStatusLabel,
@@ -82,10 +83,8 @@ export function ClientPortalPaymentsDue(props: {
   readonly transfers: readonly ClientPortalTransferHeroRow[]
   readonly supabase: SupabaseClient | null
   readonly userId: string | null
-  readonly onPayTransfer?: (
-    transfer: ClientPortalTransferHeroRow,
-    phase: 'deposit' | 'balance' | 'full'
-  ) => void | Promise<void>
+  /** Opens Monzo How to pay panel (replaces Stripe Checkout redirects). */
+  readonly onHowToPay?: (target: HowToPayTarget) => void
   readonly onGoToPaymentsTab?: () => void
   readonly onViewInvoice?: (invoiceId: string) => void
   readonly onDownloadTransferReceipt?: (transfer: ClientPortalTransferHeroRow) => void | Promise<void>
@@ -100,8 +99,6 @@ export function ClientPortalPaymentsDue(props: {
   readonly onRebooked?: (bookingId: string) => void
 }) {
   const [invoices, setInvoices] = useState<InvoiceDueRow[]>([])
-  const [payBusyId, setPayBusyId] = useState<string | null>(null)
-  const [payBusyPhase, setPayBusyPhase] = useState<'deposit' | 'balance' | 'full' | null>(null)
   const [rebookBusyId, setRebookBusyId] = useState<string | null>(null)
   const [rebookMessage, setRebookMessage] = useState<string | null>(null)
 
@@ -198,12 +195,29 @@ export function ClientPortalPaymentsDue(props: {
   }
 
   const unpaidInvoices = useMemo(
-    () =>
-      invoices.filter(
-        (row) => row.status.toLowerCase() !== 'paid' && row.stripe_checkout_url
-      ),
+    () => invoices.filter((row) => row.status.toLowerCase() !== 'paid'),
     [invoices]
   )
+
+  const openTransferPay = (t: ClientPortalTransferHeroRow, phase: 'deposit' | 'balance' | 'full') => {
+    if (!props.onHowToPay) return
+    const gross =
+      typeof t.admin_price_eur === 'number' && Number.isFinite(t.admin_price_eur) ? t.admin_price_eur : 0
+    const pct = normalizedDepositPercent(t.deposit_percent)
+    const dep = depositAmountEur(gross, pct)
+    const bal = balanceAmountEur(gross, pct)
+    const amount = phase === 'full' ? gross : phase === 'deposit' ? dep : bal
+    const amountLabel =
+      phase === 'full' ? 'Pay in full' : phase === 'deposit' ? 'Deposit due now' : 'Balance due now'
+    props.onHowToPay({
+      kind: 'transfer',
+      id: t.id,
+      title: `${t.pickup_label} → ${t.dropoff_label}`,
+      amountEur: amount,
+      paymentReference: (t.enquiry_reference_id || t.id).trim(),
+      amountLabel
+    })
+  }
 
   const paidInvoices = useMemo(
     () => invoices.filter((row) => row.status.toLowerCase() === 'paid'),
@@ -278,7 +292,7 @@ export function ClientPortalPaymentsDue(props: {
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-600">Pay</p>
           <h2 className="font-display mt-1 text-2xl font-semibold text-forest-950 sm:text-3xl">What’s due</h2>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-forest-700">
-            Pay transfers and trip invoices by card. Finished payments stay under{' '}
+            Pay by Monzo bank transfer using your GSI reference. Finished payments stay under{' '}
             <strong className="font-semibold text-forest-900">All payments</strong>.
           </p>
         </div>
@@ -336,7 +350,6 @@ export function ClientPortalPaymentsDue(props: {
             const depEur = depositAmountEur(gross, pct)
             const balEur = balanceAmountEur(gross, pct)
             const dueLine = !fullUpfront ? formatBalanceDueLine(t.scheduled_at) : null
-            const payBusy = payBusyId === t.id
 
             return (
               <li
@@ -377,65 +390,35 @@ export function ClientPortalPaymentsDue(props: {
                     {fullUpfront ? (
                       <LuxuryButton
                         className="!px-5 !py-2.5"
-                        disabled={payBusy || !props.onPayTransfer}
-                        onClick={() => {
-                          if (!props.onPayTransfer) {
-                            return
-                          }
-                          setPayBusyId(t.id)
-                          setPayBusyPhase('full')
-                          void Promise.resolve(props.onPayTransfer(t, 'full')).finally(() => {
-                            setPayBusyId(null)
-                            setPayBusyPhase(null)
-                          })
-                        }}
+                        disabled={!props.onHowToPay}
+                        onClick={() => openTransferPay(t, 'full')}
                         type="button"
                         variant="primary"
                       >
-                        <CreditCard className="mr-2 h-4 w-4" aria-hidden />
-                        {payBusy && payBusyPhase === 'full' ? 'Redirecting…' : `Pay in full ${formatEurInline(gross)}`}
+                        <Building2 className="mr-2 h-4 w-4" aria-hidden />
+                        How to pay {formatEurInline(gross)}
                       </LuxuryButton>
                     ) : pay === 'unpaid' ? (
                       <LuxuryButton
                         className="!px-5 !py-2.5"
-                        disabled={payBusy || !props.onPayTransfer}
-                        onClick={() => {
-                          if (!props.onPayTransfer) {
-                            return
-                          }
-                          setPayBusyId(t.id)
-                          setPayBusyPhase('deposit')
-                          void Promise.resolve(props.onPayTransfer(t, 'deposit')).finally(() => {
-                            setPayBusyId(null)
-                            setPayBusyPhase(null)
-                          })
-                        }}
+                        disabled={!props.onHowToPay}
+                        onClick={() => openTransferPay(t, 'deposit')}
                         type="button"
                         variant="primary"
                       >
-                        <CreditCard className="mr-2 h-4 w-4" aria-hidden />
-                        {payBusy && payBusyPhase === 'deposit' ? 'Redirecting…' : `Pay deposit ${formatEurInline(depEur)}`}
+                        <Building2 className="mr-2 h-4 w-4" aria-hidden />
+                        How to pay deposit {formatEurInline(depEur)}
                       </LuxuryButton>
                     ) : (
                       <LuxuryButton
                         className="!px-5 !py-2.5"
-                        disabled={payBusy || !props.onPayTransfer}
-                        onClick={() => {
-                          if (!props.onPayTransfer) {
-                            return
-                          }
-                          setPayBusyId(t.id)
-                          setPayBusyPhase('balance')
-                          void Promise.resolve(props.onPayTransfer(t, 'balance')).finally(() => {
-                            setPayBusyId(null)
-                            setPayBusyPhase(null)
-                          })
-                        }}
+                        disabled={!props.onHowToPay}
+                        onClick={() => openTransferPay(t, 'balance')}
                         type="button"
                         variant="primary"
                       >
-                        <CreditCard className="mr-2 h-4 w-4" aria-hidden />
-                        {payBusy && payBusyPhase === 'balance' ? 'Redirecting…' : `Pay balance ${formatEurInline(balEur)}`}
+                        <Building2 className="mr-2 h-4 w-4" aria-hidden />
+                        How to pay balance {formatEurInline(balEur)}
                       </LuxuryButton>
                     )}
                   </div>
@@ -460,13 +443,22 @@ export function ClientPortalPaymentsDue(props: {
                 </div>
                 <LuxuryButton
                   className="shrink-0 !px-6 !py-2.5"
-                  href={row.stripe_checkout_url!}
-                  rel="noopener noreferrer"
-                  target="_blank"
+                  disabled={!props.onHowToPay}
+                  onClick={() =>
+                    props.onHowToPay?.({
+                      kind: 'invoice',
+                      id: row.id,
+                      title: `Trip invoice ${row.invoice_number}`,
+                      amountEur: row.amount_cents / 100,
+                      paymentReference: row.enquiry_reference_id,
+                      amountLabel: 'Invoice total'
+                    })
+                  }
+                  type="button"
                   variant="primary"
                 >
-                  <CreditCard className="mr-2 h-4 w-4" aria-hidden />
-                  Pay invoice
+                  <Building2 className="mr-2 h-4 w-4" aria-hidden />
+                  How to pay
                 </LuxuryButton>
               </div>
             </li>
@@ -495,7 +487,7 @@ export function ClientPortalPaymentsDue(props: {
                 All payments
               </h3>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-forest-600">
-                Every card payment recorded on your account — deposits, balances, full transfers, and trip invoices.
+                Payments recorded on your account — deposits, balances, full transfers, and trip invoices.
               </p>
             </div>
           </div>
@@ -563,7 +555,7 @@ export function ClientPortalPaymentsDue(props: {
           className={cx(hasPayActions ? 'mt-8 border-t border-forest-200/80 pt-8' : 'mt-6')}
           id={props.historyAnchorId ?? 'client-all-payments'}
         >
-          <p className="text-sm text-forest-600">No completed payments yet — they will appear here after your first Stripe checkout.</p>
+          <p className="text-sm text-forest-600">No completed payments yet — they will appear here after your first Monzo transfer is matched.</p>
         </section>
       ) : null}
 

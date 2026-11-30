@@ -291,13 +291,13 @@ export const buildTransferPaymentRequestEmail = (booking, payment = null) => {
     lead,
     rows,
     payment,
-    cta: { href: payHref, label: fullUpfront ? 'Open trip desk' : 'Pay deposit on trip desk' },
-    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;">Prefer card? Sign in with this email and use <strong>${fullUpfront ? 'Pay now' : 'Pay deposit'}</strong> on your dashboard.</p>`,
+    cta: { href: payHref, label: 'Open trip desk — How to pay' },
+    bodyHtml: `<p style="margin:0;font-size:15px;line-height:22px;color:#66726b;">Pay by <strong>Monzo bank transfer</strong> using your GSI reference. On your trip desk, open <strong>How to pay</strong> for IBAN details and tap <strong>I’ve paid</strong> when the transfer is sent.</p>`,
     checklistHtml: buildCaptainChecklistHtml({
       title: "Captain's checklist — how to pay",
       steps: [
-        'Use the payment reference so we can match your transfer.',
-        'Pay by bank transfer (details below) or from your trip desk.',
+        'Use the payment reference so we can match your Monzo transfer.',
+        'Pay by bank transfer (details below) — Golf Sol does not take card on the portal.',
         'We email confirmation once payment lands.'
       ]
     }),

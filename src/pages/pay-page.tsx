@@ -126,7 +126,7 @@ export function PayPage() {
         <h1 className="mt-1 font-ge text-3xl font-extrabold text-gs-dark">How to pay</h1>
         {paidParam ? (
           <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            If your card payment went through, your receipt is on its way by email.
+            If your bank transfer has landed, the desk will confirm by email.
           </p>
         ) : null}
         {error ? <p className="mt-4 text-rose-700">{error}</p> : null}
@@ -194,23 +194,6 @@ export function PayPage() {
                 Monzo details are not configured yet. WhatsApp the desk and quote reference {data.reference}.
               </p>
             )}
-
-            {data.secondary?.revolutUrl ? (
-              <a
-                href={data.secondary.revolutUrl}
-                className="block rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-semibold text-gs-dark"
-              >
-                Pay with Revolut (optional)
-              </a>
-            ) : null}
-            {data.stripeCheckoutUrl ? (
-              <a
-                href={data.stripeCheckoutUrl}
-                className="block rounded-xl bg-gs-dark px-4 py-3 text-center font-semibold text-white"
-              >
-                Pay by card (optional)
-              </a>
-            ) : null}
 
             <div className="flex flex-col gap-2">
               <button

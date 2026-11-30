@@ -144,7 +144,8 @@ export function BankTransferPayCard({ audience, enquiryHint, settingsOverride }:
       </dl>
       {audience === 'client' ? (
         <p className="mt-4 text-sm leading-relaxed text-[#f7f3ea]">
-          Card payment stays available on this page when a quote is ready to pay.
+          Use your GSI / invoice reference exactly so we can match your Monzo transfer. Tap I’ve paid next to any amount due
+          once you’ve sent the funds.
         </p>
       ) : null}
     </section>

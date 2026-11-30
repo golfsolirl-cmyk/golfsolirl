@@ -6,6 +6,7 @@ import { type ClientPortalTransferHeroRow } from '../components/client-portal-id
 import { LockedContactValue } from '../components/locked-contact-value'
 import { BankTransferPayCard, type BankTransferPayEnquiryHint } from '../components/bank-transfer-pay-card'
 import { ClientPortalPaymentsDue } from '../components/client-portal-payments-due'
+import { HowToPayModal, type HowToPayTarget } from '../components/how-to-pay-modal'
 import { ClientTransferPassPanel } from '../components/client-transfer-pass-panel'
 import { PortalPerksPanel } from '../components/portal-perks-panel'
 import {
@@ -296,6 +297,7 @@ export function ClientDashboardPage() {
   const [invoicePanelRefresh, setInvoicePanelRefresh] = useState(0)
   const [invoiceHighlightId, setInvoiceHighlightId] = useState<string | null>(null)
   const [transferPortalDocuments, setTransferPortalDocuments] = useState<TransferPortalDocumentRow[]>([])
+  const [howToPayTarget, setHowToPayTarget] = useState<HowToPayTarget | null>(null)
   const portalContentMarkedRef = useRef(false)
 
   const markFirstPortalContent = useCallback(() => {
@@ -1051,7 +1053,7 @@ export function ClientDashboardPage() {
         })
       } else if (sp.get('transfer_pay_cancel') === '1') {
         stripUrl = true
-        parts.push('Checkout was cancelled. You can use Pay now on your transfer when you are ready.')
+        parts.push('Payment was cancelled. Open How to pay on your transfer when you are ready.')
         sp.delete('transfer_pay_cancel')
         sp.delete('transfer_booking_id')
         sp.delete('checkout_session_id')
@@ -1890,6 +1892,10 @@ export function ClientDashboardPage() {
 
   const clientTripDatesLine = clientTripDatesLineFromEnquiries(enquiries)
 
+  const openHowToPay = useCallback((target: HowToPayTarget) => {
+    setHowToPayTarget(target)
+  }, [])
+
   if (!session) {
     return (
       <DashboardLayout
@@ -1916,6 +1922,7 @@ export function ClientDashboardPage() {
       <PortalInvoicesPanel
         accountReferenceLabel={accountRefForUi.trim() ? accountRefForUi : null}
         highlightInvoiceId={invoiceHighlightId}
+        onHowToPay={openHowToPay}
         refreshTrigger={invoicePanelRefresh}
         supabase={portalSupabase}
         userId={session.user.id}
@@ -2043,32 +2050,6 @@ export function ClientDashboardPage() {
     }
   }
 
-  const handlePayTransfer = async (t: ClientPortalTransferHeroRow, phase: 'deposit' | 'balance' | 'full') => {
-    if (!session.access_token) {
-      window.alert('Sign in again to pay.')
-      return
-    }
-    try {
-      const res = await fetch('/api/transfer-checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({ bookingId: t.id, paymentPhase: phase })
-      })
-      const data = (await res.json().catch(() => ({}))) as { message?: string; url?: string }
-      if (!res.ok) {
-        throw new Error(data.message || 'Could not start checkout.')
-      }
-      if (data.url) {
-        window.location.assign(data.url)
-      }
-    } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Payment could not start.')
-    }
-  }
-
   return (
     <DashboardLayout
       clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
@@ -2154,7 +2135,7 @@ export function ClientDashboardPage() {
                   document.getElementById('client-all-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 })
               }}
-              onPayTransfer={handlePayTransfer}
+              onHowToPay={openHowToPay}
               onRebooked={(bookingId) => {
                 setTransferBookingsPortal((rows) =>
                   rows.map((row) =>
@@ -2201,7 +2182,7 @@ export function ClientDashboardPage() {
               accessToken={session?.access_token ?? null}
               historyAnchorId="client-all-payments"
               onDownloadTransferReceipt={handleTransferPaidInvoicePdf}
-              onPayTransfer={handlePayTransfer}
+              onHowToPay={openHowToPay}
               onRebooked={(bookingId) => {
                 setTransferBookingsPortal((rows) =>
                   rows.map((row) =>
@@ -2228,7 +2209,7 @@ export function ClientDashboardPage() {
                 <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Pay</p>
                 <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950">Invoices &amp; receipts</h2>
                 <p className="mt-2 max-w-2xl text-base text-forest-700">
-                  Trip invoices appear here when we send them. Transfer card payments are in the section above.
+                  Trip invoices appear here when we send them. Transfer payments are in the section above — pay by Monzo bank transfer.
                 </p>
               </section>
             )}
@@ -3070,6 +3051,11 @@ export function ClientDashboardPage() {
         </div>
         </ClientPortalSection>
       </ClientPortalShell>
+      <HowToPayModal
+        onClose={() => setHowToPayTarget(null)}
+        open={Boolean(howToPayTarget)}
+        target={howToPayTarget}
+      />
     </DashboardLayout>
   )
 }

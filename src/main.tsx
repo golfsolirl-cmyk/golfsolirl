@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom/client'
 import { lazy, Suspense, type LazyExoticComponent, type ComponentType } from 'react'
 import { AppErrorBoundary } from './components/app-error-boundary'
 import { pathnameNeedsImmediateSupabaseHydration } from './lib/auth-bootstrap-path'
+import { maybeHardReloadForNewDeploy } from './lib/spa-deploy-reload'
 import { CookieConsent } from './components/cookie-consent'
 import { FloatingCaptainPlannerCta } from './components/floating-captain-planner-cta'
 import { PreferredFirstNamePrompt } from './components/preferred-first-name-prompt'
@@ -432,6 +433,8 @@ const AuthProviderShell = pathnameNeedsImmediateSupabaseHydration(normalizedBoot
   : AuthProviderDeferred
 
 const Page = ActivePage as ComponentType
+
+maybeHardReloadForNewDeploy()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

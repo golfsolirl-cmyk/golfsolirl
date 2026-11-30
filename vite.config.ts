@@ -8,6 +8,7 @@ import { handleProfileMe } from './server/profile-me-service.mjs'
 import { handlePortalContactSetup } from './server/portal-contact-setup-service.mjs'
 import { handlePortalDashboardBootstrap } from './server/portal-dashboard-bootstrap-service.mjs'
 import { handlePortalForgotReference } from './server/portal-forgot-reference-service.mjs'
+import { handlePortalReportPaid } from './server/portal-report-paid-service.mjs'
 import { handlePortalTripWorkspaceSave } from './server/portal-trip-workspace-save-service.mjs'
 import { handleSendClientPortalEmail } from './server/client-portal-email-service.mjs'
 import { handleSendWebsiteQuoteEmail } from './server/website-quote-email.mjs'
@@ -387,6 +388,34 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
         response.statusCode = 200
         response.setHeader('Content-Type', 'application/json')
         response.end(JSON.stringify({ message, ok: true }))
+      }
+    })
+
+    server.middlewares.use('/api/portal-report-paid', async (request, response) => {
+      if (request.method !== 'POST') {
+        response.statusCode = 405
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message: 'Method not allowed' }))
+        return
+      }
+
+      try {
+        const rawBody = await readRequestBody(request)
+        const payload = rawBody ? JSON.parse(rawBody) : {}
+        const authHeader = request.headers.authorization ?? ''
+        const result = await handlePortalReportPaid(payload, { ...process.env, ...serverEnv }, { authHeader })
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        const statusCode =
+          error && typeof error === 'object' && 'statusCode' in error && typeof (error as { statusCode?: unknown }).statusCode === 'number'
+            ? (error as { statusCode: number }).statusCode
+            : 500
+        const message = error instanceof Error ? error.message : 'Could not notify the desk.'
+        response.statusCode = statusCode
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify({ message }))
       }
     })
 
@@ -1438,6 +1467,22 @@ const supabasePreconnectInjectPlugin = (env: Record<string, string>) => ({
   }
 })
 
+/** Stamp each deploy so open SPA tabs hard-reload once (see spa-deploy-reload.ts). */
+const gsolDeployIdInjectPlugin = (env: Record<string, string>) => ({
+  name: 'gsol-deploy-id-inject',
+  transformIndexHtml(html: string) {
+    const deployId =
+      (typeof env.VERCEL_GIT_COMMIT_SHA === 'string' && env.VERCEL_GIT_COMMIT_SHA.trim()) ||
+      (typeof env.VITE_GSOL_DEPLOY_ID === 'string' && env.VITE_GSOL_DEPLOY_ID.trim()) ||
+      `local-${Date.now().toString(36)}`
+    const tag = `    <meta name="gsol-deploy-id" content="${deployId}" />\n`
+    if (html.includes('name="gsol-deploy-id"')) {
+      return html.replace(/<meta\s+name="gsol-deploy-id"[^>]*>/, `<meta name="gsol-deploy-id" content="${deployId}" />`)
+    }
+    return html.replace('<head>', `<head>\n${tag}`)
+  }
+})
+
 export default defineConfig(({ mode }) => {
   const serverEnv = loadEnv(mode, process.cwd(), '')
 
@@ -1446,6 +1491,7 @@ export default defineConfig(({ mode }) => {
       react(),
       stripHidethisPlugin(),
       supabasePreconnectInjectPlugin(serverEnv),
+      gsolDeployIdInjectPlugin(serverEnv),
       devEnquiryApiPlugin(serverEnv)
     ],
     /**

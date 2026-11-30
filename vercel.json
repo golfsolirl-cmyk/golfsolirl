@@ -49,6 +49,33 @@
       ]
     },
     {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/portal",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/auth/callback",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -201,6 +228,7 @@
     { "source": "/api/admin-session-check", "destination": "/api/gateway?r=admin-session-check" },
     { "source": "/api/portal-login", "destination": "/api/gateway?r=portal-login" },
     { "source": "/api/portal-forgot-reference", "destination": "/api/gateway?r=portal-forgot-reference" },
+    { "source": "/api/portal-report-paid", "destination": "/api/gateway?r=portal-report-paid" },
     { "source": "/api/portal-token-open", "destination": "/api/gateway?r=portal-token-open" },
     { "source": "/api/portal-otp-send", "destination": "/api/gateway?r=portal-otp-send" },
     { "source": "/api/portal-otp-verify", "destination": "/api/gateway?r=portal-otp-verify" },

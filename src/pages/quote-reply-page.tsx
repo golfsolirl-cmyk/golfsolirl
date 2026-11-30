@@ -51,7 +51,7 @@ export function QuoteReplyPage() {
     : choice === 'decline'
       ? 'We will email a seven-day hold on this price, and a WhatsApp line if you want the week reshaped. The quote PDF stays attached.'
       : choice === 'accept'
-        ? 'We will email a Pay now button and the invoice PDF. Nothing is charged on this page.'
+        ? 'We will email Monzo how-to-pay details and the invoice PDF. Nothing is charged on this page.'
         : 'Open the Accept or Decline button in your quote email.'
 
   return (
