@@ -1,13 +1,15 @@
-import { Barcode, CreditCard, Home, Car, Inbox, LayoutDashboard, MessageCircle, Users, type LucideIcon } from 'lucide-react'
-import type { ClientPortalSectionId } from '../components/client-sidebar'
+import { CreditCard, FileText, Home, Car, Inbox, LayoutDashboard, MapPin, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import type { ClientPortalNavId, ClientPortalSectionId } from '../components/client-sidebar'
 import type { AdminPortalSectionId } from '../components/admin-sidebar'
 import type { PortalBottomNavItem } from '../components/portal-bottom-nav'
 
-export const CLIENT_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<ClientPortalSectionId>[] = [
-  { id: 'home', label: 'Overview', icon: Home },
-  { id: 'trip', label: 'Trip', icon: LayoutDashboard },
+/** Same five destinations as the desktop sidebar — ultra-short labels so five tabs fit. */
+export const CLIENT_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<ClientPortalNavId>[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'trip', label: 'Plan', icon: MapPin },
   { id: 'payments', label: 'Pay', icon: CreditCard },
-  { id: 'messages', label: 'Requests', icon: MessageCircle }
+  { id: 'messages', label: 'Inbox', icon: MessageCircle },
+  { id: 'documents', label: 'Docs', icon: FileText }
 ] as const
 
 export const ADMIN_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<AdminPortalSectionId>[] = [
@@ -17,13 +19,8 @@ export const ADMIN_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<AdminPortalSec
   { id: 'transfers', label: 'Trips', icon: Car }
 ] as const
 
-/** Sidebar-only sections reachable from mobile “More” menu. */
-export const CLIENT_MORE_SECTIONS: readonly ClientPortalSectionId[] = [
-  'documents',
-  'contact',
-  'pass',
-  'perks'
-]
+/** Folded into Messages / Planner — not separate mobile tabs. */
+export const CLIENT_MORE_SECTIONS: readonly ClientPortalSectionId[] = []
 
 export const ADMIN_MORE_SECTIONS: readonly AdminPortalSectionId[] = [
   'scan',

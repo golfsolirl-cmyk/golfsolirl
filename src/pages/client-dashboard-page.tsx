@@ -34,13 +34,15 @@ import { PortalTripBuilderRequests } from '../components/portal-trip-builder-req
 import { ClientPortalSectionGuide } from '../components/client-portal-section-guide'
 import { PortalInterestCategoryGlyph } from '../components/portal-interest-category-glyph'
 import { PortalClientDataCard } from '../components/portal-client-data-card'
-import { EnquiryTripStageStrip } from '../components/enquiry-trip-stage-strip'
 import { PortalTransferRequestsSection } from '../components/portal-transfer-requests-section'
 import { PortalExtraTransferRequestPanel } from '../components/portal-extra-transfer-request-form'
 import { PortalPriceOffersSection } from '../components/portal-price-offers-section'
+import { PortalOverviewTripSummary } from '../components/portal-overview-trip-summary'
+import { PortalOverviewPaymentStatus } from '../components/portal-overview-payment-status'
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
-import { PortalItineraryJourneySection } from '../components/portal-itinerary-journey-section'
+import { PortalTripPlannerSection } from '../components/portal-trip-planner-section'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
+import { IrelandPaymentsTrust } from '../components/ireland-payments-trust'
 import { DashboardLayout } from '../components/dashboard-layout'
 import {
   buildClientDataCardSections,
@@ -966,7 +968,7 @@ export function ClientDashboardPage() {
                   setInvoiceHighlightId(data.invoiceId)
                   if (typeof data.bookingId === 'string' && data.bookingId.trim()) {
                     setStripePaidTransferBookingId(data.bookingId.trim())
-                    setActiveClientSection('pass')
+                    setActiveClientSection('trip')
                   }
                 } else if (typeof data.bookingId === 'string' && data.bookingId.trim()) {
                   setStripePaidTransferBookingId(data.bookingId.trim())
@@ -1012,7 +1014,7 @@ export function ClientDashboardPage() {
         setInvoicePanelRefresh((n) => n + 1)
         stripeSuccessPoll = true
         void loadData().then(() => {
-          setActiveClientSection('pass')
+          setActiveClientSection('trip')
         })
       } else if (sp.get('invoice_cancel') === '1') {
         stripUrl = true
@@ -1029,7 +1031,7 @@ export function ClientDashboardPage() {
         if (payKind === 'deposit') {
           setActiveClientSection('payments')
         } else if (payKind === 'balance' || payKind === 'full') {
-          setActiveClientSection('pass')
+          setActiveClientSection('trip')
         } else {
           setActiveClientSection('payments')
         }
@@ -1861,20 +1863,6 @@ export function ClientDashboardPage() {
     }
   }, [transferServiceCardBookingId, transferBookingsPortal])
 
-  const clientTripStageInput = useMemo(() => {
-    const priced = [...transferBookingsPortal]
-      .filter((t) => typeof t.admin_price_eur === 'number' && t.admin_price_eur > 0)
-      .sort((a, b) => String(b.updated_at ?? b.created_at ?? '').localeCompare(String(a.updated_at ?? a.created_at ?? '')))[0]
-    const anyTransfer = transferBookingsPortal[0]
-    const pay = priced?.payment_status ?? anyTransfer?.payment_status ?? null
-    return {
-      adminViewedAt: enquiries.length > 0 ? 'client' : null,
-      hasQuotePrice: Boolean(priced),
-      paymentStatus: pay,
-      invoicePaid: String(pay ?? '').toLowerCase() === 'paid'
-    }
-  }, [transferBookingsPortal, enquiries.length])
-
   const tripBuilderTransfers = useMemo(
     () =>
       transferBookingsPortal.map((t) => ({
@@ -2050,22 +2038,13 @@ export function ClientDashboardPage() {
     }
   }
 
-  const heroSubtitleParts = [
-    accountRefForUi.trim() ? `Ref ${accountRefForUi.trim()}` : null,
-    clientTripDatesLine
-  ].filter(Boolean) as string[]
-  const heroSubtitle =
-    heroSubtitleParts.length > 0
-      ? heroSubtitleParts.join(' · ')
-      : 'Your trip is the home page. Pay, message us, or show your pass from the menu.'
-
   return (
     <DashboardLayout
       clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
       clientFirstName={greetingFirst}
       clientTripDatesLine={clientTripDatesLine}
       kicker="Your trip desk"
-      subtitle={heroSubtitle}
+      subtitle="Your trip desk"
       title={dashboardTitle}
       variant="client"
     >
@@ -2124,54 +2103,21 @@ export function ClientDashboardPage() {
               ) : null}
         </div>
 
-        <ClientPortalSectionGuide activeSection={activeClientSection} clientFirstName={greetingFirst} />
+        <ClientPortalSectionGuide activeSection={activeClientSection} />
 
         <ClientPortalSection activeSection={activeClientSection} section="home">
-          <div className="space-y-10">
-            <div className="rounded-[2rem] border border-forest-100 bg-white px-5 py-5 shadow-soft sm:px-7">
-              <EnquiryTripStageStrip input={clientTripStageInput} variant="client" />
-              <p className="mt-3 font-ge text-sm leading-relaxed text-forest-800">
-                Form sent, then we price it, then you pay, then you travel.
-              </p>
-            </div>
-            <PortalPriceOffersSection />
-            <ClientPortalPaymentsDue
-              accessToken={session?.access_token ?? null}
-              anchorId="client-pay-now"
-              onGoToPaymentsTab={() => {
-                setActiveClientSection('payments')
-                window.requestAnimationFrame(() => {
-                  document.getElementById('client-all-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                })
-              }}
-              onHowToPay={openHowToPay}
-              onRebooked={(bookingId) => {
-                setTransferBookingsPortal((rows) =>
-                  rows.map((row) =>
-                    row.id === bookingId
-                      ? { ...row, status: 'pending', payment_status: 'unpaid', payment_attempt: 2, cancel_reason: null }
-                      : row
-                  )
-                )
-              }}
-              onViewInvoice={(invoiceId) => {
-                setActiveClientSection('payments')
-                setInvoiceHighlightId(invoiceId)
-                setInvoicePanelRefresh((n) => n + 1)
-                window.requestAnimationFrame(() => {
-                  document.getElementById('client-trip-invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                })
-              }}
-              showPaymentHistory={false}
-              supabase={getSupabaseBrowserClient()}
+          <div className="space-y-6">
+            <PortalPriceOffersSection variant="next-step" />
+            <PortalOverviewTripSummary enquiries={enquiries} />
+            <PortalOverviewPaymentStatus
+              onOpenPayments={() => setActiveClientSection('payments')}
               transfers={transferBookingsPortal}
-              userId={session.user.id}
             />
             {unreadMessagesCue}
           </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="pass">
+        <ClientPortalSection activeSection={activeClientSection} section="pass" showWhen={['trip', 'pass', 'perks']}>
           <ClientTransferPassPanel
             guestName={greetingFullName || greetingFirst || 'Guest'}
             onSelectUnpaid={() => setActiveClientSection('payments')}
@@ -2179,12 +2125,12 @@ export function ClientDashboardPage() {
           />
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="perks">
+        <ClientPortalSection activeSection={activeClientSection} section="perks" showWhen={['trip', 'pass', 'perks']}>
           <PortalPerksPanel clubConciergeEnabled={profile?.portal_club_concierge_enabled === true} />
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="payments">
-          <div className="space-y-10">
+          <div className="space-y-8">
             <BankTransferPayCard audience="client" enquiryHint={bankTransferEnquiryHint} />
             <PortalPriceOffersSection />
             <ClientPortalPaymentsDue
@@ -2222,28 +2168,30 @@ export function ClientDashboardPage() {
                 </p>
               </section>
             )}
+            <IrelandPaymentsTrust tone="muted" />
           </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="trip">
-      <div className="space-y-10">
-        <PortalItineraryJourneySection enquiries={enquiries} firstName={greetingFirst || null} />
+        <ClientPortalSection activeSection={activeClientSection} section="trip" showWhen={['trip', 'pass', 'perks']}>
+      <div className="space-y-8">
+        <PortalTripPlannerSection
+          enquiries={enquiries}
+          firstName={greetingFirst || null}
+          transfers={transferBookingsPortal}
+        />
         <PortalAddToYourTripStrip onSelect={openInterestModal} variant="page" />
         {accountCardSections.length > 0 ? <PortalClientDataCard sections={accountCardSections} /> : null}
-        <section aria-labelledby="client-submitted-forms-heading">
-          <div className="mb-5 max-w-2xl">
-            <h2
-              id="client-submitted-forms-heading"
-              className="font-display text-2xl font-semibold tracking-tight text-forest-950 sm:text-[1.65rem]"
-            >
-              Forms you sent us
-            </h2>
-            <p className="mt-2 text-base leading-relaxed text-forest-700">
-              Website quotes and requests from this login — transfers, golf, accommodation, and packages.
-            </p>
+        <details className="rounded-2xl border border-forest-100 bg-white px-5 py-4 shadow-soft">
+          <summary className="cursor-pointer list-none font-display text-lg font-semibold text-forest-950">
+            Forms you sent us
+          </summary>
+          <p className="mt-2 text-sm leading-relaxed text-forest-700">
+            Website quotes and requests from this login.
+          </p>
+          <div className="mt-4">
+            <PortalClientDataCard sections={submittedFormsSections} />
           </div>
-          <PortalClientDataCard sections={submittedFormsSections} />
-        </section>
+        </details>
         <PortalTransferRequestsSection
           bookings={transferBookingsPortal}
           enquiries={enquiries}
@@ -2503,7 +2451,7 @@ export function ClientDashboardPage() {
       </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="contact">
+        <ClientPortalSection activeSection={activeClientSection} section="contact" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
       <section className="rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Golf Sol Ireland</p>
@@ -2702,7 +2650,7 @@ export function ClientDashboardPage() {
       </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="messages">
+        <ClientPortalSection activeSection={activeClientSection} section="messages" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
         <PortalExtraTransferRequestPanel
           accessToken={session.access_token}

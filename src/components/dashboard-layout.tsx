@@ -4,6 +4,7 @@ import { GeNavbar, type GeNavbarPortalSlot } from '../pages/golf-experience/sect
 import { GeHero } from '../pages/golf-experience/sections/hero'
 import { GeFooter } from '../pages/golf-experience/sections/ge-footer'
 import { GeBrandLockup } from '../pages/golf-experience/components/brand-lockup'
+import { ClientPortalSlimHeader } from './client-portal-slim-header'
 import { useAuth } from '../providers/auth-provider'
 
 export type DashboardVariant = 'client' | 'admin' | 'driver'
@@ -13,21 +14,18 @@ interface DashboardLayoutProps {
   readonly subtitle?: string
   readonly kicker: string
   readonly variant: DashboardVariant
-  /** Optional badge / icon row shown beside the hero title (e.g. client notifications). */
+  /** Optional badge / icon row shown beside the admin hero title. */
   readonly titleAdornment?: ReactNode
-  /**
-   * @deprecated Prefer composing booking ref / trip dates into `subtitle`.
-   * Kept so existing call sites keep compiling while the slim header is retired.
-   */
+  /** Client slim header — first name for “Hello, {name}”. */
   readonly clientFirstName?: string
-  /** @deprecated Prefer `subtitle` — booking / account reference. */
+  /** Client slim header — booking / account reference. */
   readonly clientBookingRef?: string | null
-  /** @deprecated Prefer `subtitle` — trip dates already formatted DD/MM/YYYY. */
+  /** Client slim header — trip dates already formatted DD/MM/YYYY. */
   readonly clientTripDatesLine?: string | null
   readonly children: ReactNode
 }
 
-/** Client-area hero clock — readable US-style date + 12h time (Ireland timezone). */
+/** Admin / driver portal clock — Ireland timezone. */
 const dublinTimestamp = () => {
   const now = new Date()
   const dateLine = new Intl.DateTimeFormat('en-US', {
@@ -46,36 +44,26 @@ const dublinTimestamp = () => {
   return `${dateLine} at ${timeLine}`
 }
 
-/** Build a calm hero subtitle from optional booking meta when callers still pass legacy props. */
-const clientHeroSubtitle = (
-  subtitle: string | undefined,
-  bookingRef: string | null | undefined,
-  tripDatesLine: string | null | undefined
-): string | undefined => {
-  if (subtitle?.trim()) return subtitle.trim()
-  const ref = bookingRef?.trim() ?? ''
-  const dates = tripDatesLine?.trim() ?? ''
-  const parts = [ref ? `Ref ${ref}` : null, dates || null].filter(Boolean) as string[]
-  return parts.length > 0 ? parts.join(' · ') : undefined
-}
-
 export function DashboardLayout({
   title,
   subtitle,
   kicker,
   variant,
   titleAdornment,
+  clientFirstName,
   clientBookingRef,
   clientTripDatesLine,
   children
 }: DashboardLayoutProps) {
   const { signOut, profile } = useAuth()
   const [clock, setClock] = useState(dublinTimestamp)
+  const isClient = variant === 'client'
 
   useEffect(() => {
+    if (isClient) return
     const id = window.setInterval(() => setClock(dublinTimestamp()), 60_000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [isClient])
 
   const handleSignOut = useCallback(async () => {
     await signOut()
@@ -90,11 +78,6 @@ export function DashboardLayout({
     [variant, profile?.role, handleSignOut]
   )
 
-  const isClient = variant === 'client'
-  const resolvedSubtitle = isClient
-    ? clientHeroSubtitle(subtitle, clientBookingRef, clientTripDatesLine) ?? subtitle
-    : subtitle
-
   return (
     <div
       className="ge-page flex min-h-screen flex-col overflow-x-hidden bg-white font-ge text-gs-dark"
@@ -103,15 +86,25 @@ export function DashboardLayout({
       <GeNavbar portalSlot={portalSlot} />
 
       <main id="main" className="flex flex-1 flex-col">
-        <GeHero
-          variant="portal"
-          portalBackdrop={variant === 'driver' ? 'classic' : variant === 'admin' ? 'admin' : 'client'}
-          portalKicker={kicker}
-          portalTitle={title}
-          portalTimestamp={clock}
-          portalSubtitle={resolvedSubtitle}
-          portalAdornment={titleAdornment}
-        />
+        {isClient ? (
+          <div className="ge-pad-under-fixed-header">
+            <ClientPortalSlimHeader
+              bookingRef={clientBookingRef ?? null}
+              firstName={clientFirstName ?? ''}
+              tripDatesLine={clientTripDatesLine ?? null}
+            />
+          </div>
+        ) : (
+          <GeHero
+            variant="portal"
+            portalBackdrop={variant === 'driver' ? 'classic' : 'admin'}
+            portalKicker={kicker}
+            portalTitle={title}
+            portalTimestamp={clock}
+            portalSubtitle={subtitle}
+            portalAdornment={titleAdornment}
+          />
+        )}
 
         <div
           className={

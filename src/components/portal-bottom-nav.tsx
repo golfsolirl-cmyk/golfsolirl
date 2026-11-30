@@ -31,7 +31,8 @@ export function PortalBottomNav<T extends string>({
           'mx-auto grid max-w-lg list-none gap-0 p-0',
           items.length === 2 && 'grid-cols-2',
           items.length === 3 && 'grid-cols-3',
-          items.length >= 4 && 'grid-cols-4'
+          items.length === 4 && 'grid-cols-4',
+          items.length >= 5 && 'grid-cols-5'
         )}
       >
         {items.map((item) => {
@@ -59,7 +60,12 @@ export function PortalBottomNav<T extends string>({
                     <span className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-brand-500 ring-2 ring-white" />
                   ) : null}
                 </span>
-                <span className={cx('max-w-full truncate px-0.5 text-[0.8125rem] font-bold leading-tight', active && 'text-brand-900')}>
+                <span
+                  className={cx(
+                    'max-w-full px-0.5 text-[0.7rem] font-bold leading-tight tracking-tight sm:text-[0.8125rem]',
+                    active && 'text-brand-900'
+                  )}
+                >
                   {item.label}
                 </span>
               </button>
