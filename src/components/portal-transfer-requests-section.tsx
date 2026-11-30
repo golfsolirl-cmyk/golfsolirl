@@ -260,17 +260,19 @@ export function PortalTransferRequestsSection(props: {
                   aria-controls={panelId}
                   onClick={() => setOpenId(expanded ? null : b.id)}
                   className={cx(
-                    'group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300',
-                    'border-brand-400/70 bg-gradient-to-r from-brand-400 via-[#f0b429] to-brand-300 text-forest-950 shadow-md',
-                    'hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2'
+                    'gsol-on-gold group relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300',
+                    /* Explicit gold hex — from-brand-* gradients are remapped to forest green in ge-page-token-overrides.
+                     * Avoid embedding #062016 in class names: [class*='#062016'] rules force child spans white. */
+                    'border-[#d4a843]/80 bg-gradient-to-r from-[#e8bc55] via-[#f0b429] to-[#d4a843] text-forest-950 shadow-md',
+                    'hover:-translate-y-0.5 hover:border-[#f4dfa6] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2'
                   )}
                 >
                   <span
                     aria-hidden
                     className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,transparent_0%,rgba(255,255,255,0.35)_45%,transparent_70%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
                   />
-                  <Sparkles className="relative h-4 w-4 text-forest-900/80" aria-hidden />
-                  <span className="relative">Trip details</span>
+                  <Sparkles className="relative h-4 w-4 text-forest-900" aria-hidden />
+                  <span className="relative text-forest-950">Trip details</span>
                   <ChevronDown
                     className={cx('relative h-4 w-4 transition-transform duration-300', expanded ? 'rotate-180' : '')}
                     aria-hidden

@@ -27,7 +27,7 @@ export function AdminPortalShell({
   const needsReview = packagesNeedsReviewCount > 0
 
   return (
-    <div className="portal-ui-root flex min-h-[min(70vh,900px)] gap-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:items-start lg:gap-8 lg:pb-4 xl:gap-10">
+    <div className="portal-ui-root flex min-h-[min(70vh,900px)] gap-6 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:items-start lg:gap-8 lg:pb-4 xl:gap-10">
       <AdminSidebar
         activeSection={activeSection}
         mobileOpen={mobileNavOpen}
@@ -37,7 +37,7 @@ export function AdminPortalShell({
       />
 
       <div className="min-w-0 flex-1 lg:pl-1">
-        <div className="sticky top-0 z-30 mb-6 flex items-center gap-4 rounded-2xl border border-forest-100 bg-white px-4 py-4 shadow-soft lg:px-6">
+        <div className="ge-sticky-below-header sticky z-30 mb-6 flex items-center gap-4 rounded-2xl border border-forest-100 bg-[#ffffff] px-4 py-4 shadow-soft lg:px-6">
           <button
             aria-expanded={mobileNavOpen}
             className={cx(

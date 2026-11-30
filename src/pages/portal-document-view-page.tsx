@@ -97,13 +97,13 @@ export function PortalDocumentViewPage() {
   return (
     <div className="min-h-screen bg-offwhite">
       <style>{GSOL_PORTAL_DOCUMENT_PRINT_CSS}</style>
-      <header className="gsol-portal-doc-toolbar border-b border-forest-900/10 bg-forest-950 text-white">
+      <header className="gsol-portal-doc-toolbar ge-on-dark border-b border-forest-900/10 bg-forest-950 text-white">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <FileText className="h-5 w-5 text-gold-400" aria-hidden />
+            <FileText className="h-5 w-5 text-[#f4dfa6]" aria-hidden />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/80">Golf Sol Ireland</p>
-              <h1 className="font-display text-lg font-semibold">{title}</h1>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8f5ee]">Golf Sol Ireland</p>
+              <h1 className="font-display text-lg font-semibold text-white">{title}</h1>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">

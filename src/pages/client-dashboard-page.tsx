@@ -120,7 +120,10 @@ interface PackageBuildRow {
 }
 
 const inputClass =
-  'w-full rounded-2xl border-2 border-orange-400 bg-white px-4 py-3.5 text-base text-forest-900 placeholder:text-forest-400 outline-none transition-[border-color,box-shadow] focus:border-orange-500 focus:ring-2 focus:ring-orange-300/70'
+  'w-full rounded-2xl border-2 border-orange-400 bg-white px-4 py-3.5 text-base leading-relaxed text-forest-900 placeholder:text-forest-600 outline-none transition-[border-color,box-shadow] focus:border-orange-500 focus:ring-2 focus:ring-orange-300/70'
+
+/** Multi-line fields — room for 3+ lines of placeholder under site-readable font boost. */
+const textareaClass = cx(inputClass, 'min-h-[9rem] resize-y overflow-auto py-4 leading-[1.55]')
 
 const labelClass = 'mb-1.5 block text-sm font-semibold uppercase tracking-[0.12em] text-brand-600'
 
@@ -2766,11 +2769,11 @@ export function ClientDashboardPage() {
         {interestThreadTicketId && selectedInterestThread ? (
           <FocusTrapDialog
             active
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-forest-950/55 p-4"
+            className="fixed inset-0 z-[var(--z-modal,90)] flex items-end justify-center bg-[rgba(4,20,12,0.62)] p-0 pt-[calc(var(--ge-fixed-header-h,6rem)+0.5rem)] sm:items-center sm:p-4 sm:pt-4"
             labelledBy="interest-thread-title"
             onClose={closeInterestThread}
           >
-            <div className="relative max-h-[min(90vh,640px)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-forest-200 bg-white p-6 shadow-xl md:p-8">
+            <div className="gsol-modal-panel relative max-h-full w-full max-w-lg overflow-y-auto rounded-t-[1.5rem] border border-forest-200 bg-[#ffffff] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-h-[min(92dvh,640px)] sm:rounded-[1.5rem] sm:pb-8 md:p-8">
               <button
                 className="absolute right-4 top-4 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-900"
                 onClick={closeInterestThread}
@@ -2836,7 +2839,7 @@ export function ClientDashboardPage() {
                     Your reply
                   </label>
                   <textarea
-                    className={cx(inputClass, 'mt-1 min-h-[88px] resize-y')}
+                    className={cx(textareaClass, 'mt-1')}
                     id="interest-follow-up"
                     onChange={(e) => {
                       setInterestFollowUp(e.target.value)
@@ -2872,12 +2875,12 @@ export function ClientDashboardPage() {
         {transferServiceCardModel ? (
           <FocusTrapDialog
             active
-            className="fixed inset-0 z-50 flex items-center justify-center bg-forest-950/55 p-4"
+            className="fixed inset-0 z-[var(--z-modal,90)] flex items-end justify-center bg-[rgba(4,20,12,0.62)] p-0 pt-[calc(var(--ge-fixed-header-h,6rem)+0.5rem)] sm:items-center sm:p-4 sm:pt-4"
             labelledBy="transfer-service-card-title"
             onClose={() => setTransferServiceCardBookingId(null)}
           >
             <div
-              className="relative max-h-[min(92vh,720px)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-forest-200 bg-white p-6 shadow-xl md:p-8"
+              className="gsol-modal-panel relative max-h-full w-full max-w-lg overflow-y-auto rounded-t-[1.5rem] border border-forest-200 bg-[#ffffff] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-h-[min(92dvh,720px)] sm:rounded-[1.5rem] sm:pb-8 md:p-8"
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -2898,13 +2901,13 @@ export function ClientDashboardPage() {
         {interestModalCategory ? (
           <FocusTrapDialog
             active
-            className="fixed inset-0 z-50 flex items-center justify-center bg-forest-950/55 p-4"
+            className="fixed inset-0 z-[var(--z-modal,90)] flex items-end justify-center bg-[rgba(4,20,12,0.62)] p-0 pt-[calc(var(--ge-fixed-header-h,6rem)+0.5rem)] sm:items-center sm:p-4 sm:pt-4"
             labelledBy="interest-ticket-title"
             onClose={closeInterestModal}
           >
-            <div className="relative max-h-[min(90vh,640px)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-forest-200 bg-white p-6 shadow-xl md:p-8">
+            <div className="gsol-modal-panel relative max-h-full w-full max-w-lg overflow-y-auto rounded-t-[1.5rem] border border-forest-200 bg-[#ffffff] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-h-[min(92dvh,640px)] sm:rounded-[1.5rem] sm:pb-8 md:p-8">
               <button
-                className="absolute right-4 top-4 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-900"
+                className="absolute right-4 top-4 z-10 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-900"
                 onClick={closeInterestModal}
                 type="button"
               >
@@ -2913,17 +2916,18 @@ export function ClientDashboardPage() {
               <h3 className="font-display pr-16 text-lg font-semibold text-forest-950 md:text-xl" id="interest-ticket-title">
                 {PORTAL_INTEREST_LABELS[interestModalCategory]}
               </h3>
-              <p className="mt-2 text-sm text-forest-600">
+              <p className="mt-2 text-sm leading-relaxed text-forest-600">
                 Optional note — dates, party size, or anything we should know. We reply under Messages.
               </p>
               <label className={`${labelClass} mt-5`} htmlFor="interest-ticket-body">
                 Message
               </label>
               <textarea
-                className={cx(inputClass, 'mt-1 min-h-[120px] resize-y')}
+                className={cx(textareaClass, 'mt-1')}
                 id="interest-ticket-body"
                 onChange={(e) => setInterestDraftBody(e.target.value)}
                 placeholder="Dates, party size, or anything we should know…"
+                rows={5}
                 value={interestDraftBody}
               />
               {interestSubmitError ? (

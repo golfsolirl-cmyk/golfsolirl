@@ -27,7 +27,10 @@
     "generate:favicons": "node scripts/generate-favicons.mjs",
     "generate:sitemap": "node scripts/generate-sitemap.mjs",
     "seo:audit": "node scripts/generate-sitemap.mjs && node scripts/seo-audit.mjs",
-    "images:update-refs": "node scripts/update-image-refs-from-manifest.mjs"
+    "images:update-refs": "node scripts/update-image-refs-from-manifest.mjs",
+    "test:portal-contrast": "node scripts/portal-contrast-audit.mjs",
+    "test:portal-layout": "node scripts/portal-layout-audit.mjs",
+    "test:portal-a11y": "npm run test:portal-contrast && npm run test:portal-layout"
   },
   "type": "module",
   "dependencies": {

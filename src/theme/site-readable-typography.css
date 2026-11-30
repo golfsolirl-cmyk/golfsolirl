@@ -96,7 +96,8 @@ body.site-readable:not(.site-readable-off)
   max-height: none !important;
 }
 
-/* Content cards & panels — grow with copy (keep image/media crops) */
+/* Content cards & panels — grow with copy (keep image/media crops).
+ * Exclude modals and form controls — fit-content was collapsing textarea min-height. */
 body.site-readable:not(.site-readable-off)
   :is(.ge-page, #root)
   main
@@ -111,6 +112,13 @@ body.site-readable:not(.site-readable-off)
   ):not(
     .portal-bottom-nav,
     .portal-bottom-nav *,
+    .gsol-modal-overlay,
+    .gsol-modal-overlay *,
+    .gsol-modal-panel,
+    .gsol-modal-panel *,
+    textarea,
+    input,
+    select,
     [class*='aspect-'],
     [class*='min-h-[']:has(img),
     [class*='h-[']:has(img)
@@ -126,10 +134,20 @@ body.site-readable:not(.site-readable-off)
   max-height: none !important;
 }
 
-/* Forms — comfortable tap targets + readable inputs */
-body.site-readable:not(.site-readable-off) :is(.ge-page, #root) :is(input, textarea, select, button[type='submit']) {
+/* Forms — comfortable tap targets + readable inputs.
+ * Do NOT force min-height on textarea — that clipped multi-line placeholders
+ * (site-readable specificity beat Tailwind min-h-[120px]). */
+body.site-readable:not(.site-readable-off) :is(.ge-page, #root) :is(input:not([type='checkbox']):not([type='radio']), select, button[type='submit']) {
   font-size: max(1.0625rem, var(--readable-min-font-size, 1.0625rem));
   min-height: 2.75rem;
+}
+
+body.site-readable:not(.site-readable-off) :is(.ge-page, #root) textarea {
+  font-size: max(1.0625rem, var(--readable-min-font-size, 1.0625rem));
+  line-height: 1.55;
+  min-height: 9rem;
+  padding-block: 1rem;
+  overflow: auto;
 }
 
 body.site-readable:not(.site-readable-off) :is(.ge-page, #root) label {
