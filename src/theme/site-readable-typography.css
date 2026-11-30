@@ -179,7 +179,32 @@ body.site-readable:not(.site-readable-off) .portal-ui-root .text-base {
   line-height: 1.65 !important;
 }
 
-/* Bottom nav labels stay one line */
+/* Bottom nav labels — compact so six tabs (incl. Transfers) fit at 360px without wrap/truncate */
+.portal-bottom-nav .portal-bottom-nav__label {
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+body.site-readable:not(.site-readable-off) .portal-bottom-nav .portal-bottom-nav__label {
+  font-size: 0.6875rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em !important;
+  white-space: nowrap !important;
+}
+
+@media (min-width: 640px) {
+  .portal-bottom-nav .portal-bottom-nav__label {
+    font-size: 0.75rem;
+  }
+
+  body.site-readable:not(.site-readable-off) .portal-bottom-nav .portal-bottom-nav__label {
+    font-size: 0.75rem !important;
+  }
+}
+
+/* Bottom nav labels stay one line when truncated class is used */
 body.site-readable:not(.site-readable-off) .portal-bottom-nav .truncate {
   overflow: hidden;
   text-overflow: ellipsis;

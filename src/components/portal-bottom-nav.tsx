@@ -63,7 +63,7 @@ export function PortalBottomNav<T extends string>({
                 </span>
                 <span
                   className={cx(
-                    'max-w-full px-0.5 text-[0.62rem] font-bold leading-tight tracking-tight sm:text-[0.75rem]',
+                    'portal-bottom-nav__label max-w-full px-0.5 font-bold leading-tight tracking-tight whitespace-nowrap',
                     active && 'text-brand-900'
                   )}
                 >
