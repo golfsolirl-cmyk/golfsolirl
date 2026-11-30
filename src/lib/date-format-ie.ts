@@ -1,19 +1,23 @@
 /**
- * Irish-style short dates for client + admin dashboards (dd/mm/yy).
+ * Irish-style dates for client + admin dashboards (dd/mm/yyyy).
+ * Booking civil days use Europe/Madrid elsewhere; display here is calendar parts.
  */
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-/** Calendar date only → `dd/mm/yy` (UK ordering). */
+/** Calendar date only → `dd/mm/yyyy` (UK / IE ordering). */
 export const formatDateDdMmYy = (input: string | Date): string => {
   const d = input instanceof Date ? input : parseIsoOrYmd(input)
   if (!d) {
     return typeof input === 'string' ? input : ''
   }
-  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${String(d.getFullYear()).slice(-2)}`
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`
 }
 
-/** Date + time → `dd/mm/yy, HH:MM` (24h). */
+/** Alias — full-year Irish date. */
+export const formatDateDdMmYyyy = formatDateDdMmYy
+
+/** Date + time → `dd/mm/yyyy, HH:MM` (24h). */
 export const formatDateTimeDdMmYy = (input: string | Date): string => {
   const d = input instanceof Date ? input : new Date(typeof input === 'string' ? input : '')
   if (Number.isNaN(d.getTime())) {
@@ -21,6 +25,8 @@ export const formatDateTimeDdMmYy = (input: string | Date): string => {
   }
   return `${formatDateDdMmYy(d)}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
+
+export const formatDateTimeDdMmYyyy = formatDateTimeDdMmYy
 
 const parseIsoOrYmd = (raw: string): Date | null => {
   const s = raw.trim()

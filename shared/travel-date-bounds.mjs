@@ -76,6 +76,23 @@ const normalizeHhmm = (raw) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
+/** Earliest selectable travel start (booking-zone today). */
+export const travelStartMinIso = (now = new Date()) => getLocalDateIso(now)
+
+/** Earliest selectable travel end: not before today and not before travel start. */
+export const travelEndMinIso = (travelStartIso, now = new Date()) => {
+  const today = getLocalDateIso(now)
+  const start = sliceIso(travelStartIso)
+  if (start.length !== ISO_LEN || start < today) {
+    return today
+  }
+  return start
+}
+
+/** Min for `datetime-local` (now in booking zone). */
+export const datetimeLocalMinIso = (now = new Date()) =>
+  `${getLocalDateIso(now)}T${getLocalTimeHm(now)}`
+
 export const plannedTravelDatesErrorMessage = (df, dt, now = new Date()) => {
   const today = getLocalDateIso(now)
   const dff = sliceIso(df)

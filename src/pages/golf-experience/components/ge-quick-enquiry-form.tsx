@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Send, Star } from 'lucide-react'
 import { BookedDatesAvailabilityNotice } from '../../../components/booked-dates-availability-notice'
 import { GeButton } from './ge-button'
@@ -13,17 +13,19 @@ import {
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { formatTravelDateInput } from '../../../lib/format-travel-date'
 import { getLocalDateIso } from '../../../lib/local-date-iso'
-import {
-  pastDateErrorMessage,
-  plannedTravelDatesErrorMessage,
-  travelEndMinIso,
-  travelStartMinIso
-} from '../../../lib/travel-date-bounds'
+import { plannedTravelDatesErrorMessage } from '../../../lib/travel-date-bounds'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
 import { postWebsiteTestimonial } from '../../../lib/post-website-testimonial'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact,
+  validateNotesLength
+} from '../../../lib/form-logical-validation'
+import { useSyncedTravelDatePair } from '../../../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import {
   EnquirySpamGuardFields,
   useEnquirySpamGuardState
@@ -160,45 +162,40 @@ export function GeQuickEnquiryForm({
     })
   }, [fieldValues.tripArrivalMode, formConfig.fields])
 
-  useEffect(() => {
-    const mode = fieldValues.tripArrivalMode?.trim()
-    if (mode !== TRIP_ARRIVAL_MODE.planned) {
-      return
-    }
-    const hasTravelPair =
-      formConfig.fields.some((f) => f.id === 'travelDateFrom') && formConfig.fields.some((f) => f.id === 'travelDateTo')
-    if (!hasTravelPair) {
-      return
-    }
-    const t = travelStartMinIso()
-    setFieldValues((prev) => {
-      if (prev.tripArrivalMode?.trim() !== TRIP_ARRIVAL_MODE.planned) {
-        return prev
-      }
-      const dfs = prev.travelDateFrom?.trim().slice(0, 10) ?? ''
-      const dts = prev.travelDateTo?.trim().slice(0, 10) ?? ''
-      let nf = prev.travelDateFrom ?? ''
-      let nt = prev.travelDateTo ?? ''
-      let changed = false
-      if (dfs.length === 10 && dfs < t) {
-        nf = t
-        changed = true
-      }
-      const dfs2 = nf.trim().slice(0, 10)
-      const dts2 = nt.trim().slice(0, 10)
-      if (dfs2.length === 10 && dts2.length === 10) {
-        const em = travelEndMinIso(dfs2)
-        if (dts2 < em) {
-          nt = em
-          changed = true
-        }
-      }
-      if (!changed) {
-        return prev
-      }
-      return { ...prev, travelDateFrom: nf, travelDateTo: nt }
-    })
-  }, [fieldValues.tripArrivalMode, fieldValues.travelDateFrom, fieldValues.travelDateTo, formConfig.fields])
+  const hasTravelDatePair = useMemo(
+    () =>
+      formConfig.fields.some((f) => f.id === 'travelDateFrom') &&
+      formConfig.fields.some((f) => f.id === 'travelDateTo'),
+    [formConfig.fields]
+  )
+  const tripTimingSelectValue = fieldValues.tripArrivalMode?.trim() ?? ''
+  const lockTravelDatesToToday = tripTimingSelectValue === TRIP_ARRIVAL_MODE.alreadyAtAgp
+  const plannedTravelDatePick = !lockTravelDatesToToday
+  const pairSyncEnabled =
+    hasTravelDatePair && plannedTravelDatePick && tripTimingSelectValue !== TRIP_ARRIVAL_MODE.alreadyAtAgp
+
+  const setTravelDateFromField = useCallback((value: string) => {
+    setFieldValues((prev) => ({ ...prev, travelDateFrom: value }))
+  }, [])
+  const setTravelDateToField = useCallback((value: string) => {
+    setFieldValues((prev) => ({ ...prev, travelDateTo: value }))
+  }, [])
+
+  const {
+    startMin: plannedStartMinQuick,
+    endMin: plannedEndMinQuick,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(
+    fieldValues.travelDateFrom ?? '',
+    fieldValues.travelDateTo ?? '',
+    setTravelDateFromField,
+    setTravelDateToField,
+    pairSyncEnabled
+  )
 
   useEffect(() => {
     if (status === 'success') {
@@ -207,6 +204,14 @@ export function GeQuickEnquiryForm({
   }, [status])
 
   const handleFieldChange = (fieldId: string, value: string) => {
+    if (pairSyncEnabled && fieldId === 'travelDateFrom') {
+      onStartInput(value)
+      return
+    }
+    if (pairSyncEnabled && fieldId === 'travelDateTo') {
+      onEndInput(value)
+      return
+    }
     setFieldValues((current) => ({
       ...current,
       [fieldId]: fieldId === 'travelDates' ? formatTravelDateInput(value) : value
@@ -218,26 +223,21 @@ export function GeQuickEnquiryForm({
     setStatus('idle')
     setErrorMessage(null)
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim().toLowerCase()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
+      setStatus('error')
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
-
-    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
-      setErrorMessage('Please add your first name, surname, email, and mobile number.')
-      setStatus('error')
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setErrorMessage('Please enter a valid email address.')
-      setStatus('error')
-      return
-    }
-    const phoneCheck = validateMobilePhoneInput(phone)
-    if (!phoneCheck.ok) {
-      setErrorMessage(phoneCheck.message)
-      setStatus('error')
-      return
-    }
     const missingField = formConfig.fields.find((field) => field.required && !fieldValues[field.id]?.trim())
     if (missingField) {
       setErrorMessage(`Please complete ${missingField.label.toLowerCase()}.`)
@@ -269,9 +269,7 @@ export function GeQuickEnquiryForm({
         }
       }
       if (mode === TRIP_ARRIVAL_MODE.alreadyAtAgp) {
-        const hasTravelPair =
-          formConfig.fields.some((f) => f.id === 'travelDateFrom') && formConfig.fields.some((f) => f.id === 'travelDateTo')
-        if (hasTravelPair) {
+        if (hasTravelDatePair) {
           const today = getLocalDateIso()
           const df = fieldValues.travelDateFrom?.trim() ?? ''
           const dt = fieldValues.travelDateTo?.trim() ?? ''
@@ -299,30 +297,21 @@ export function GeQuickEnquiryForm({
       }
     }
 
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
+      setErrorMessage(pairErr)
+      setStatus('error')
+      return
+    }
+    const notesRaw = fieldValues.notes ?? fieldValues.message ?? ''
+    const notesCheck = validateNotesLength(notesRaw)
+    if (!notesCheck.ok) {
+      setErrorMessage(notesCheck.message)
+      setStatus('error')
+      return
+    }
     const dfCheck = fieldValues.travelDateFrom?.trim().slice(0, 10) ?? ''
     const dtCheck = fieldValues.travelDateTo?.trim().slice(0, 10) ?? ''
-    if (dfCheck && dtCheck) {
-      const rangeErr = plannedTravelDatesErrorMessage(dfCheck, dtCheck)
-      if (rangeErr) {
-        setErrorMessage(rangeErr)
-        setStatus('error')
-        return
-      }
-    } else if (dfCheck) {
-      const e = pastDateErrorMessage(dfCheck)
-      if (e) {
-        setErrorMessage(e)
-        setStatus('error')
-        return
-      }
-    } else if (dtCheck) {
-      const e = pastDateErrorMessage(dtCheck)
-      if (e) {
-        setErrorMessage(e)
-        setStatus('error')
-        return
-      }
-    }
     const bookedMsg = assertDatesNotBooked(bookedDays, [dfCheck, dtCheck].filter((d) => d.length === 10))
     if (bookedMsg) {
       setErrorMessage(bookedMsg)
@@ -420,6 +409,13 @@ export function GeQuickEnquiryForm({
         }
       }
 
+      const logical = assertLogicalEnquiryFields(formFields)
+      if (!logical.ok) {
+        setStatus('error')
+        setErrorMessage(logical.message)
+        return
+      }
+
       const result = await postWebsiteEnquiry({
         fullName: name,
         email: mail,
@@ -456,14 +452,7 @@ export function GeQuickEnquiryForm({
     }
   }
 
-  const tripTimingSelectValue = fieldValues.tripArrivalMode?.trim() ?? ''
-  const lockTravelDatesToToday = tripTimingSelectValue === TRIP_ARRIVAL_MODE.alreadyAtAgp
   const todayIsoQuickForm = getLocalDateIso()
-  const plannedTravelDatePick = !lockTravelDatesToToday
-  const plannedStartMinQuick = plannedTravelDatePick ? travelStartMinIso() : undefined
-  const plannedEndMinQuick = plannedTravelDatePick
-    ? travelEndMinIso(fieldValues.travelDateFrom ?? '')
-    : undefined
 
   return (
     <div
@@ -611,6 +600,10 @@ export function GeQuickEnquiryForm({
                     onChange={(e) => handleFieldChange(field.id, e.target.value)}
                     required={field.required}
                   />
+                  {travelTo && rangeHint ? (
+                    <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage>
+                  ) : null}
+                  {travelTo && endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
                 </label>
               )
             }

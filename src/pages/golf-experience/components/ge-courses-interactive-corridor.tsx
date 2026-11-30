@@ -9,7 +9,6 @@ import { contactInfo } from '../data/copy'
 import { golferGroupSizeSelectOptions } from '../data/form-people-options'
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { getLocalDateIso } from '../../../lib/local-date-iso'
-import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../../../lib/travel-date-bounds'
 import {
   ENQUIRY_STRUCTURED_FIELD_KEYS,
   PICKUP_DROPOFF_TYPES,
@@ -18,6 +17,14 @@ import {
 } from '../../../lib/enquiry-form-registry'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
+import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact,
+  validateNotesLength
+} from '../../../lib/form-logical-validation'
+import { useSyncedTravelDatePair } from '../../../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
 import {
   joinPersonFullName,
@@ -133,6 +140,22 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
   )
   const [travelDateFrom, setTravelDateFrom] = useState('')
   const [travelDateTo, setTravelDateTo] = useState('')
+  const pairEnabled = tripArrivalMode === TRIP_ARRIVAL_MODE.planned
+  const {
+    startMin: corridorPlannedStartMin,
+    endMin: corridorPlannedEndMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(
+    travelDateFrom,
+    travelDateTo,
+    setTravelDateFrom,
+    setTravelDateTo,
+    pairEnabled
+  )
   const [groupSize, setGroupSize] = useState('')
   const [notes, setNotes] = useState('')
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
@@ -173,25 +196,6 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
     setTravelDateFrom(iso)
     setTravelDateTo(iso)
   }, [tripArrivalMode])
-
-  useEffect(() => {
-    if (tripArrivalMode !== TRIP_ARRIVAL_MODE.planned) {
-      return
-    }
-    const t = travelStartMinIso()
-    const df = travelDateFrom.trim().slice(0, 10)
-    const dt = travelDateTo.trim().slice(0, 10)
-    if (df.length === 10 && df < t) {
-      setTravelDateFrom(t)
-      return
-    }
-    if (df.length === 10 && dt.length === 10) {
-      const endMin = travelEndMinIso(df)
-      if (dt < endMin) {
-        setTravelDateTo(endMin)
-      }
-    }
-  }, [tripArrivalMode, travelDateFrom, travelDateTo])
 
   useEffect(() => {
     setSelectedId((prev) => {
@@ -327,15 +331,33 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       return
     }
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim().toLowerCase()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
+      setStatus('error')
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
     const df = travelDateFrom.trim()
     const dt = travelDateTo.trim()
     const size = groupSize.trim()
-    const note = notes.trim()
+    const notesCheck = validateNotesLength(notes)
+    if (!notesCheck.ok) {
+      setErrorMessage(notesCheck.message)
+      setStatus('error')
+      return
+    }
+    const note = String(notesCheck.value ?? '').trim()
 
-    if (!firstName.trim() || !surname.trim() || !mail || !phone || !size) {
+    if (!size) {
       setErrorMessage('Please add first name, surname, email, phone, and group size.')
       setStatus('error')
       return
@@ -345,13 +367,11 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       setStatus('error')
       return
     }
-    if (tripArrivalMode === TRIP_ARRIVAL_MODE.planned) {
-      const plannedErr = plannedTravelDatesErrorMessage(df, dt)
-      if (plannedErr) {
-        setErrorMessage(plannedErr)
-        setStatus('error')
-        return
-      }
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
+      setErrorMessage(pairErr)
+      setStatus('error')
+      return
     }
     if (tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp) {
       const today = getLocalDateIso()
@@ -361,13 +381,8 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
         return
       }
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setErrorMessage('Please enter a valid email address.')
-      setStatus('error')
-      return
-    }
 
-    const bookedDates = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? [df, dt] : [df, dt]
+    const bookedDates = [df, dt].filter((d) => d.length === 10)
     const bookedMsg = assertDatesNotBooked(bookedDays, bookedDates)
     if (bookedMsg) {
       setErrorMessage(bookedMsg)
@@ -400,6 +415,33 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       .join('\n')
 
     const sizePax = size.trim().match(/^(\d+)/)
+    const formFields: Record<string, string> = {
+      Course: selectedCourse.name,
+      'Course ID': selectedCourse.id,
+      Region: selectedCourse.region,
+      Tier: tierLabel[selectedCourse.tier],
+      Page: `${routeLabel} (${path})`,
+      'Trip timing':
+        tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp
+          ? 'Already at Málaga (AGP) — need transfers now'
+          : 'Planned trip — dated',
+      [ENQUIRY_STRUCTURED_FIELD_KEYS.alreadyAtMalagaAgp]:
+        tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp ? 'yes' : 'no',
+      ...(df ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateFrom]: df, 'Travel start date': df } : {}),
+      ...(dt ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo]: dt, 'Travel end date': dt } : {}),
+      'Group size': size,
+      [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType]: PICKUP_DROPOFF_TYPES.golfCourse,
+      [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId]: selectedCourse.id,
+      [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel]: selectedCourse.name,
+      ...(sizePax?.[1] ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.pax]: sizePax[1] } : {}),
+      ...(note ? { Notes: note } : {})
+    }
+    const logical = assertLogicalEnquiryFields(formFields)
+    if (!logical.ok) {
+      setErrorMessage(logical.message)
+      setStatus('error')
+      return
+    }
 
     setStatus('submitting')
     setErrorCode(null)
@@ -413,25 +455,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
         formPayload: {
           form: WEBSITE_ENQUIRY_FORM.courseMap,
           fields: {
-            Course: selectedCourse.name,
-            'Course ID': selectedCourse.id,
-            Region: selectedCourse.region,
-            Tier: tierLabel[selectedCourse.tier],
-            Page: `${routeLabel} (${path})`,
-            'Trip timing':
-              tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp
-                ? 'Already at Málaga (AGP) — need transfers now'
-                : 'Planned trip — dated',
-            [ENQUIRY_STRUCTURED_FIELD_KEYS.alreadyAtMalagaAgp]:
-              tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp ? 'yes' : 'no',
-            ...(df ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateFrom]: df, 'Travel start date': df } : {}),
-            ...(dt ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo]: dt, 'Travel end date': dt } : {}),
-            'Group size': size,
-            [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType]: PICKUP_DROPOFF_TYPES.golfCourse,
-            [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId]: selectedCourse.id,
-            [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel]: selectedCourse.name,
-            ...(sizePax?.[1] ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.pax]: sizePax[1] } : {}),
-            ...(note ? { Notes: note } : {}),
+            ...formFields,
             ...termsAcceptanceFormFields()
           }
         }
@@ -463,8 +487,6 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
   }
 
   const corridorAgpToday = getLocalDateIso()
-  const corridorPlannedStartMin = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? travelStartMinIso() : undefined
-  const corridorPlannedEndMin = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? travelEndMinIso(travelDateFrom) : undefined
 
   return (
     <section
@@ -703,7 +725,9 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
                               : undefined
                         }
                         max={tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp ? corridorAgpToday : undefined}
-                        onChange={(e) => setTravelDateFrom(e.target.value)}
+                        onChange={(e) =>
+                          pairEnabled ? onStartInput(e.target.value) : setTravelDateFrom(e.target.value)
+                        }
                       />
                     </label>
                     <label className="block sm:col-span-1">
@@ -720,8 +744,12 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
                               : undefined
                         }
                         max={tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp ? corridorAgpToday : undefined}
-                        onChange={(e) => setTravelDateTo(e.target.value)}
+                        onChange={(e) =>
+                          pairEnabled ? onEndInput(e.target.value) : setTravelDateTo(e.target.value)
+                        }
                       />
+                      {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+                      {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
                     </label>
                     <label className="block sm:col-span-1">
                       <span className={labelClass}>Group size</span>
