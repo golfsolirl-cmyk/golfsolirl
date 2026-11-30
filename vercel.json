@@ -78,18 +78,9 @@
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
@@ -120,36 +111,12 @@
     }
   ],
   "redirects": [
-    {
-      "source": "/index.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/dashboard/admin",
-      "destination": "/admin",
-      "permanent": false
-    },
-    {
-      "source": "/dashboard/admin/",
-      "destination": "/admin",
-      "permanent": false
-    },
-    {
-      "source": "/package",
-      "destination": "/bundles",
-      "permanent": true
-    },
-    {
-      "source": "/packages",
-      "destination": "/bundles",
-      "permanent": true
-    },
-    {
-      "source": "/golf-packages",
-      "destination": "/bundles",
-      "permanent": true
-    },
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/dashboard/admin", "destination": "/admin", "permanent": false },
+    { "source": "/dashboard/admin/", "destination": "/admin", "permanent": false },
+    { "source": "/package", "destination": "/bundles", "permanent": true },
+    { "source": "/packages", "destination": "/bundles", "permanent": true },
+    { "source": "/golf-packages", "destination": "/bundles", "permanent": true },
     {
       "source": "/golf-packages/4-night-golf-breaks",
       "destination": "/golf-packages/3-night-golf-breaks",
@@ -160,36 +127,12 @@
       "destination": "/contact",
       "permanent": true
     },
-    {
-      "source": "/incentive-packages",
-      "destination": "/bundles",
-      "permanent": true
-    },
-    {
-      "source": "/accommodation-tiers",
-      "destination": "/bundles",
-      "permanent": true
-    },
-    {
-      "source": "/golf-sol",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/transport",
-      "destination": "/services/transport",
-      "permanent": true
-    },
-    {
-      "source": "/airport-transfers",
-      "destination": "/transfers/malaga-airport-golf-transfers",
-      "permanent": true
-    },
-    {
-      "source": "/terms-conditions",
-      "destination": "/terms-and-conditions",
-      "permanent": true
-    },
+    { "source": "/incentive-packages", "destination": "/bundles", "permanent": true },
+    { "source": "/accommodation-tiers", "destination": "/bundles", "permanent": true },
+    { "source": "/golf-sol", "destination": "/", "permanent": true },
+    { "source": "/transport", "destination": "/services/transport", "permanent": true },
+    { "source": "/airport-transfers", "destination": "/transfers/malaga-airport-golf-transfers", "permanent": true },
+    { "source": "/terms-conditions", "destination": "/terms-and-conditions", "permanent": true },
     {
       "source": "/links-and-information/dress-code-for-golf-in-spain",
       "destination": "/guides/dress-code-costa-del-sol",
@@ -200,352 +143,99 @@
       "destination": "/guides/travelling-to-malaga-agp",
       "permanent": true
     },
-    {
-      "source": "/twilight-golf",
-      "destination": "/services/twilight-golf",
-      "permanent": true
-    },
-    {
-      "source": "/tee-time-bookings-only",
-      "destination": "/services/tee-time-bookings",
-      "permanent": true
-    },
+    { "source": "/twilight-golf", "destination": "/services/twilight-golf", "permanent": true },
+    { "source": "/tee-time-bookings-only", "destination": "/services/tee-time-bookings", "permanent": true },
     {
       "source": "/contact/golf-holiday-enquiry-form",
       "destination": "/contact",
       "permanent": true
     },
-    {
-      "source": "/contact/privacy-policy",
-      "destination": "/privacy-policy",
-      "permanent": true
-    },
+    { "source": "/contact/privacy-policy", "destination": "/privacy-policy", "permanent": true },
     {
       "source": "/guides/costa-del-sol-golf-map",
       "destination": "/golf-map",
       "permanent": true
     },
-    {
-      "source": "/stag",
-      "destination": "/society-organisers",
-      "permanent": true
-    },
-    {
-      "source": "/stag-do",
-      "destination": "/society-organisers",
-      "permanent": true
-    },
-    {
-      "source": "/stags",
-      "destination": "/society-organisers",
-      "permanent": true
-    },
-    {
-      "source": "/stag-dos",
-      "destination": "/society-organisers",
-      "permanent": true
-    }
+    { "source": "/stag", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stag-do", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stags", "destination": "/society-organisers", "permanent": true },
+    { "source": "/stag-dos", "destination": "/society-organisers", "permanent": true }
   ],
   "rewrites": [
-    {
-      "source": "/api/enquiry",
-      "destination": "/api/gateway?r=enquiry"
-    },
-    {
-      "source": "/api/terms-email",
-      "destination": "/api/gateway?r=terms-email"
-    },
-    {
-      "source": "/api/email-preview-html",
-      "destination": "/api/gateway?r=email-preview-html"
-    },
-    {
-      "source": "/api/sample-branded-document-html",
-      "destination": "/api/gateway?r=sample-branded-document-html"
-    },
-    {
-      "source": "/api/sync-portal-profile",
-      "destination": "/api/gateway?r=sync-portal-profile"
-    },
-    {
-      "source": "/api/profile-me",
-      "destination": "/api/gateway?r=profile-me"
-    },
-    {
-      "source": "/api/portal-contact-setup",
-      "destination": "/api/gateway?r=portal-contact-setup"
-    },
-    {
-      "source": "/api/portal-dashboard-bootstrap",
-      "destination": "/api/gateway?r=portal-dashboard-bootstrap"
-    },
-    {
-      "source": "/api/portal-trip-workspace-save",
-      "destination": "/api/gateway?r=portal-trip-workspace-save"
-    },
-    {
-      "source": "/api/auth/magic-link",
-      "destination": "/api/gateway?r=magic-link"
-    },
-    {
-      "source": "/api/proposal-pdf",
-      "destination": "/api/gateway?r=proposal-pdf"
-    },
-    {
-      "source": "/api/homepage-client-pdf",
-      "destination": "/api/gateway?r=homepage-client-pdf"
-    },
-    {
-      "source": "/api/send-client-document",
-      "destination": "/api/gateway?r=send-client-document"
-    },
-    {
-      "source": "/api/send-proposal-to-client",
-      "destination": "/api/gateway?r=send-proposal-to-client"
-    },
-    {
-      "source": "/api/send-client-portal-email",
-      "destination": "/api/gateway?r=send-client-portal-email"
-    },
-    {
-      "source": "/api/send-website-quote-email",
-      "destination": "/api/gateway?r=send-website-quote-email"
-    },
-    {
-      "source": "/api/sync-website-quote-payment",
-      "destination": "/api/gateway?r=sync-website-quote-payment"
-    },
-    {
-      "source": "/api/send-hotel-brief",
-      "destination": "/api/gateway?r=send-hotel-brief"
-    },
-    {
-      "source": "/api/send-workspace-proposal",
-      "destination": "/api/gateway?r=send-workspace-proposal"
-    },
-    {
-      "source": "/api/admin-portal-client",
-      "destination": "/api/gateway?r=admin-portal-client"
-    },
-    {
-      "source": "/api/portal-interest-ticket-reply",
-      "destination": "/api/gateway?r=portal-interest-ticket-reply"
-    },
-    {
-      "source": "/api/portal-link-verify",
-      "destination": "/api/gateway?r=portal-link-verify"
-    },
-    {
-      "source": "/api/portal-link-issue",
-      "destination": "/api/gateway?r=portal-link-issue"
-    },
-    {
-      "source": "/api/transfer-notify",
-      "destination": "/api/gateway?r=transfer-notify"
-    },
-    {
-      "source": "/api/transfer-reject-no-driver",
-      "destination": "/api/gateway?r=transfer-reject-no-driver"
-    },
-    {
-      "source": "/api/transfer-booking-sweep",
-      "destination": "/api/gateway?r=transfer-booking-sweep"
-    },
-    {
-      "source": "/api/transfer-rebook",
-      "destination": "/api/gateway?r=transfer-rebook"
-    },
-    {
-      "source": "/api/transfer-balance-reminder-sweep",
-      "destination": "/api/gateway?r=transfer-balance-reminder-sweep"
-    },
-    {
-      "source": "/api/transfer-payment-admin",
-      "destination": "/api/gateway?r=transfer-payment-admin"
-    },
-    {
-      "source": "/api/extra-transfer-request",
-      "destination": "/api/gateway?r=extra-transfer-request"
-    },
-    {
-      "source": "/api/price-offer",
-      "destination": "/api/gateway?r=price-offer"
-    },
-    {
-      "source": "/api/price-offer-sweep",
-      "destination": "/api/gateway?r=price-offer-sweep"
-    },
-    {
-      "source": "/api/site-payment-settings",
-      "destination": "/api/gateway?r=site-payment-settings"
-    },
-    {
-      "source": "/api/brand-kit",
-      "destination": "/api/gateway?r=brand-kit"
-    },
-    {
-      "source": "/api/tow-admin",
-      "destination": "/api/gateway?r=tow-admin"
-    },
-    {
-      "source": "/api/launch-offer",
-      "destination": "/api/gateway?r=launch-offer"
-    },
-    {
-      "source": "/api/enquiry-payment-admin",
-      "destination": "/api/gateway?r=enquiry-payment-admin"
-    },
-    {
-      "source": "/api/enquiry-transfer-upsell-email",
-      "destination": "/api/gateway?r=enquiry-transfer-upsell-email"
-    },
-    {
-      "source": "/api/admin-revenue-stats",
-      "destination": "/api/gateway?r=admin-revenue-stats"
-    },
-    {
-      "source": "/api/package-build-admin-publish",
-      "destination": "/api/gateway?r=package-build-admin-publish"
-    },
-    {
-      "source": "/api/transfer-refund",
-      "destination": "/api/gateway?r=transfer-refund"
-    },
-    {
-      "source": "/api/transfer-checkout",
-      "destination": "/api/gateway?r=transfer-checkout"
-    },
-    {
-      "source": "/api/transfer-checkout-sync",
-      "destination": "/api/gateway?r=transfer-checkout-sync"
-    },
-    {
-      "source": "/api/trip-review-submit",
-      "destination": "/api/gateway?r=trip-review-submit"
-    },
-    {
-      "source": "/api/website-testimonial",
-      "destination": "/api/gateway?r=website-testimonial"
-    },
-    {
-      "source": "/api/newsletter-subscribe",
-      "destination": "/api/gateway?r=newsletter-subscribe"
-    },
-    {
-      "source": "/api/weather",
-      "destination": "/api/gateway?r=weather"
-    },
-    {
-      "source": "/api/portal-invoice-send",
-      "destination": "/api/gateway?r=portal-invoice-send"
-    },
-    {
-      "source": "/api/enquiry-contact-verify-send",
-      "destination": "/api/gateway?r=enquiry-contact-verify-send"
-    },
-    {
-      "source": "/api/enquiry-contact-verify-check",
-      "destination": "/api/gateway?r=enquiry-contact-verify-check"
-    },
-    {
-      "source": "/api/enquiry-admin-quote",
-      "destination": "/api/gateway?r=enquiry-admin-quote"
-    },
-    {
-      "source": "/api/enquiry-admin-message",
-      "destination": "/api/gateway?r=enquiry-admin-message"
-    },
-    {
-      "source": "/api/admin-send-document",
-      "destination": "/api/gateway?r=admin-send-document"
-    },
-    {
-      "source": "/api/client-enquiry-document",
-      "destination": "/api/gateway?r=client-enquiry-document"
-    },
-    {
-      "source": "/api/client-enquiry-document-email",
-      "destination": "/api/gateway?r=client-enquiry-document-email"
-    },
-    {
-      "source": "/api/client-enquiry-document-pdf",
-      "destination": "/api/gateway?r=client-enquiry-document-pdf"
-    },
-    {
-      "source": "/api/client-enquiry-document-docx",
-      "destination": "/api/gateway?r=client-enquiry-document-docx"
-    },
-    {
-      "source": "/api/admin-mail",
-      "destination": "/api/gateway?r=admin-mail"
-    },
-    {
-      "source": "/api/desk-customers",
-      "destination": "/api/gateway?r=desk-customers"
-    },
-    {
-      "source": "/api/admin-customer-lookup",
-      "destination": "/api/gateway?r=admin-customer-lookup"
-    },
-    {
-      "source": "/api/desk-quote-decision",
-      "destination": "/api/gateway?r=desk-quote-decision"
-    },
-    {
-      "source": "/api/driver-pass",
-      "destination": "/api/gateway?r=driver-pass"
-    },
-    {
-      "source": "/api/monzo-pay",
-      "destination": "/api/gateway?r=monzo-pay"
-    },
-    {
-      "source": "/api/admin-login",
-      "destination": "/api/gateway?r=admin-login"
-    },
-    {
-      "source": "/api/admin-logout",
-      "destination": "/api/gateway?r=admin-logout"
-    },
-    {
-      "source": "/api/admin-session-check",
-      "destination": "/api/gateway?r=admin-session-check"
-    },
-    {
-      "source": "/api/portal-login",
-      "destination": "/api/gateway?r=portal-login"
-    },
-    {
-      "source": "/api/portal-forgot-reference",
-      "destination": "/api/gateway?r=portal-forgot-reference"
-    },
-    {
-      "source": "/api/portal-report-paid",
-      "destination": "/api/gateway?r=portal-report-paid"
-    },
-    {
-      "source": "/api/portal-token-open",
-      "destination": "/api/gateway?r=portal-token-open"
-    },
-    {
-      "source": "/api/portal-otp-send",
-      "destination": "/api/gateway?r=portal-otp-send"
-    },
-    {
-      "source": "/api/portal-otp-verify",
-      "destination": "/api/gateway?r=portal-otp-verify"
-    },
-    {
-      "source": "/api/portal-otp-logout",
-      "destination": "/api/gateway?r=portal-otp-logout"
-    },
-    {
-      "source": "/api/gmail-oauth-callback",
-      "destination": "/api/gateway?r=gmail-oauth-callback"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/enquiry", "destination": "/api/gateway?r=enquiry" },
+    { "source": "/api/terms-email", "destination": "/api/gateway?r=terms-email" },
+    { "source": "/api/email-preview-html", "destination": "/api/gateway?r=email-preview-html" },
+    { "source": "/api/sample-branded-document-html", "destination": "/api/gateway?r=sample-branded-document-html" },
+    { "source": "/api/sync-portal-profile", "destination": "/api/gateway?r=sync-portal-profile" },
+    { "source": "/api/profile-me", "destination": "/api/gateway?r=profile-me" },
+    { "source": "/api/portal-contact-setup", "destination": "/api/gateway?r=portal-contact-setup" },
+    { "source": "/api/portal-dashboard-bootstrap", "destination": "/api/gateway?r=portal-dashboard-bootstrap" },
+    { "source": "/api/portal-trip-workspace-save", "destination": "/api/gateway?r=portal-trip-workspace-save" },
+    { "source": "/api/auth/magic-link", "destination": "/api/gateway?r=magic-link" },
+    { "source": "/api/proposal-pdf", "destination": "/api/gateway?r=proposal-pdf" },
+    { "source": "/api/homepage-client-pdf", "destination": "/api/gateway?r=homepage-client-pdf" },
+    { "source": "/api/send-client-document", "destination": "/api/gateway?r=send-client-document" },
+    { "source": "/api/send-proposal-to-client", "destination": "/api/gateway?r=send-proposal-to-client" },
+    { "source": "/api/send-client-portal-email", "destination": "/api/gateway?r=send-client-portal-email" },
+    { "source": "/api/send-website-quote-email", "destination": "/api/gateway?r=send-website-quote-email" },
+    { "source": "/api/sync-website-quote-payment", "destination": "/api/gateway?r=sync-website-quote-payment" },
+    { "source": "/api/send-hotel-brief", "destination": "/api/gateway?r=send-hotel-brief" },
+    { "source": "/api/send-workspace-proposal", "destination": "/api/gateway?r=send-workspace-proposal" },
+    { "source": "/api/admin-portal-client", "destination": "/api/gateway?r=admin-portal-client" },
+    { "source": "/api/portal-interest-ticket-reply", "destination": "/api/gateway?r=portal-interest-ticket-reply" },
+    { "source": "/api/portal-link-verify", "destination": "/api/gateway?r=portal-link-verify" },
+    { "source": "/api/portal-link-issue", "destination": "/api/gateway?r=portal-link-issue" },
+    { "source": "/api/transfer-notify", "destination": "/api/gateway?r=transfer-notify" },
+    { "source": "/api/transfer-reject-no-driver", "destination": "/api/gateway?r=transfer-reject-no-driver" },
+    { "source": "/api/transfer-booking-sweep", "destination": "/api/gateway?r=transfer-booking-sweep" },
+    { "source": "/api/transfer-rebook", "destination": "/api/gateway?r=transfer-rebook" },
+    { "source": "/api/transfer-balance-reminder-sweep", "destination": "/api/gateway?r=transfer-balance-reminder-sweep" },
+    { "source": "/api/transfer-payment-admin", "destination": "/api/gateway?r=transfer-payment-admin" },
+    { "source": "/api/extra-transfer-request", "destination": "/api/gateway?r=extra-transfer-request" },
+    { "source": "/api/price-offer", "destination": "/api/gateway?r=price-offer" },
+    { "source": "/api/price-offer-sweep", "destination": "/api/gateway?r=price-offer-sweep" },
+    { "source": "/api/site-payment-settings", "destination": "/api/gateway?r=site-payment-settings" },
+    { "source": "/api/brand-kit", "destination": "/api/gateway?r=brand-kit" },
+    { "source": "/api/tow-admin", "destination": "/api/gateway?r=tow-admin" },
+    { "source": "/api/launch-offer", "destination": "/api/gateway?r=launch-offer" },
+    { "source": "/api/enquiry-payment-admin", "destination": "/api/gateway?r=enquiry-payment-admin" },
+    { "source": "/api/enquiry-transfer-upsell-email", "destination": "/api/gateway?r=enquiry-transfer-upsell-email" },
+    { "source": "/api/admin-revenue-stats", "destination": "/api/gateway?r=admin-revenue-stats" },
+    { "source": "/api/package-build-admin-publish", "destination": "/api/gateway?r=package-build-admin-publish" },
+    { "source": "/api/transfer-refund", "destination": "/api/gateway?r=transfer-refund" },
+    { "source": "/api/transfer-checkout", "destination": "/api/gateway?r=transfer-checkout" },
+    { "source": "/api/transfer-checkout-sync", "destination": "/api/gateway?r=transfer-checkout-sync" },
+    { "source": "/api/trip-review-submit", "destination": "/api/gateway?r=trip-review-submit" },
+    { "source": "/api/website-testimonial", "destination": "/api/gateway?r=website-testimonial" },
+    { "source": "/api/newsletter-subscribe", "destination": "/api/gateway?r=newsletter-subscribe" },
+    { "source": "/api/weather", "destination": "/api/gateway?r=weather" },
+    { "source": "/api/portal-invoice-send", "destination": "/api/gateway?r=portal-invoice-send" },
+    { "source": "/api/enquiry-contact-verify-send", "destination": "/api/gateway?r=enquiry-contact-verify-send" },
+    { "source": "/api/enquiry-contact-verify-check", "destination": "/api/gateway?r=enquiry-contact-verify-check" },
+    { "source": "/api/enquiry-admin-quote", "destination": "/api/gateway?r=enquiry-admin-quote" },
+    { "source": "/api/enquiry-admin-message", "destination": "/api/gateway?r=enquiry-admin-message" },
+    { "source": "/api/admin-send-document", "destination": "/api/gateway?r=admin-send-document" },
+    { "source": "/api/client-enquiry-document", "destination": "/api/gateway?r=client-enquiry-document" },
+    { "source": "/api/client-enquiry-document-email", "destination": "/api/gateway?r=client-enquiry-document-email" },
+    { "source": "/api/client-enquiry-document-pdf", "destination": "/api/gateway?r=client-enquiry-document-pdf" },
+    { "source": "/api/client-enquiry-document-docx", "destination": "/api/gateway?r=client-enquiry-document-docx" },
+    { "source": "/api/admin-mail", "destination": "/api/gateway?r=admin-mail" },
+    { "source": "/api/desk-customers", "destination": "/api/gateway?r=desk-customers" },
+    { "source": "/api/admin-customer-lookup", "destination": "/api/gateway?r=admin-customer-lookup" },
+    { "source": "/api/desk-quote-decision", "destination": "/api/gateway?r=desk-quote-decision" },
+    { "source": "/api/monzo-pay", "destination": "/api/gateway?r=monzo-pay" },
+    { "source": "/api/driver-pass", "destination": "/api/gateway?r=driver-pass" },
+    { "source": "/api/admin-login", "destination": "/api/gateway?r=admin-login" },
+    { "source": "/api/admin-logout", "destination": "/api/gateway?r=admin-logout" },
+    { "source": "/api/admin-session-check", "destination": "/api/gateway?r=admin-session-check" },
+    { "source": "/api/portal-login", "destination": "/api/gateway?r=portal-login" },
+    { "source": "/api/portal-forgot-reference", "destination": "/api/gateway?r=portal-forgot-reference" },
+    { "source": "/api/portal-report-paid", "destination": "/api/gateway?r=portal-report-paid" },
+    { "source": "/api/portal-token-open", "destination": "/api/gateway?r=portal-token-open" },
+    { "source": "/api/portal-otp-send", "destination": "/api/gateway?r=portal-otp-send" },
+    { "source": "/api/portal-otp-verify", "destination": "/api/gateway?r=portal-otp-verify" },
+    { "source": "/api/portal-otp-logout", "destination": "/api/gateway?r=portal-otp-logout" },
+    { "source": "/api/gmail-oauth-callback", "destination": "/api/gateway?r=gmail-oauth-callback" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
