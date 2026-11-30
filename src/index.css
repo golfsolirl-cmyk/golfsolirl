@@ -289,6 +289,15 @@
 }
 
 /*
+ * Client desk: float the cookie banner above the fixed bottom tabs so first-visit
+ * consent never hides primary navigation.
+ */
+body:has([data-dashboard-variant='client']) .gsol-cookie-banner {
+  bottom: calc(var(--client-bottom-nav-h));
+  padding-bottom: 0.75rem;
+}
+
+/*
  * Map CSS/native fullscreen: untrap #main stacking so --z-fullscreen (200)
  * covers the header (50), FABs (60), and cookie bar (70). Hide floating chrome
  * so map controls stay tappable on mobile (iOS has no Fullscreen API on divs).

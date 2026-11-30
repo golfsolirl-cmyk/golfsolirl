@@ -289,9 +289,8 @@ export function ClientPortalPaymentsDue(props: {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-600">Pay</p>
-          <h2 className="font-display mt-1 text-2xl font-semibold text-forest-950 sm:text-3xl">What’s due</h2>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-forest-700">
+          <h2 className="sr-only">What’s due</h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-forest-600">
             Pay by Monzo bank transfer using your GSI reference. Finished payments stay under{' '}
             <strong className="font-semibold text-forest-900">All payments</strong>.
           </p>

@@ -24,7 +24,7 @@ export function PortalBottomNav<T extends string>({
   return (
     <nav
       aria-label={ariaLabel}
-      className="portal-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-forest-200 bg-[#ffffff] pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pt-1 shadow-[0_-6px_24px_rgba(6,32,22,0.07)] lg:hidden"
+      className="portal-bottom-nav fixed inset-x-0 bottom-0 z-[80] border-t border-forest-200 bg-[#ffffff] pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pt-1 shadow-[0_-6px_24px_rgba(6,32,22,0.07)] lg:hidden"
     >
       <ul
         className={cx(

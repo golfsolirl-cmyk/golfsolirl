@@ -8,6 +8,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { BrandLogoPicture } from './brand-logo-picture'
 import { GOLFSOL_BRAND_LOGO_INTRINSIC } from '../lib/brand-logo-assets'
 import { cx } from '../lib/utils'
@@ -97,7 +98,7 @@ function NavButton({
       className={cx(
         'group relative flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
         active
-          ? 'bg-fairway-100 text-forest-950 ring-1 ring-fairway-300'
+          ? 'bg-fairway-50 text-forest-950 ring-1 ring-fairway-400/80 shadow-sm'
           : 'text-forest-900 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-400'
       )}
       onClick={onSelect}
@@ -215,14 +216,18 @@ export function ClientMobileMenuDrawer({
     }
   }, [mobileOpen, onMobileClose])
 
-  return (
+  const drawer = (
     <>
       {mobileOpen ? (
         <button
-          aria-label="Close menu"
-          className="fixed inset-0 z-[55] lg:hidden"
+          aria-label="Dismiss menu"
+          className="client-portal-menu-backdrop fixed inset-x-0 bottom-0 z-[55] lg:hidden"
+          data-client-menu-backdrop=""
           onClick={onMobileClose}
-          style={{ backgroundColor: 'rgba(6, 32, 22, 0.55)' }}
+          style={{
+            backgroundColor: 'rgba(6, 32, 22, 0.55)',
+            top: 'calc(var(--client-app-header-h) + env(safe-area-inset-top, 0px))'
+          }}
           type="button"
         />
       ) : null}
@@ -230,10 +235,13 @@ export function ClientMobileMenuDrawer({
         aria-hidden={!mobileOpen}
         className={cx(
           // Sit below the fixed app header so drawer chrome never covers name/ref.
+          // Portal to body + solid fill so page content cannot show through.
           'fixed bottom-0 left-0 z-[60] flex w-[min(100vw-2.5rem,18rem)] flex-col border-r border-forest-100 shadow-2xl transition-transform duration-300 lg:hidden',
           'top-[calc(var(--client-app-header-h)+env(safe-area-inset-top,0px))]',
+          'isolate bg-[#ffffff]',
           mobileOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full'
         )}
+        data-client-menu-panel=""
         style={{ backgroundColor: '#ffffff' }}
       >
         <SidebarBody
@@ -247,6 +255,9 @@ export function ClientMobileMenuDrawer({
       </aside>
     </>
   )
+
+  if (typeof document === 'undefined') return null
+  return createPortal(drawer, document.body)
 }
 
 /** Desktop sticky nav column — only rendered from lg up inside the content flex row. */

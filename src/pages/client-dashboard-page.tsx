@@ -2476,8 +2476,8 @@ export function ClientDashboardPage() {
         <ClientPortalSection activeSection={activeClientSection} section="contact" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
       <section className="rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
-        <h2 className="font-display text-lg font-semibold text-forest-950">Contact</h2>
-        <p className="mt-1 max-w-2xl text-sm text-forest-700">Call, WhatsApp, or email — Ireland time.</p>
+        <h2 className="sr-only">Contact</h2>
+        <p className="max-w-2xl text-sm text-forest-600">Call, WhatsApp, or email — Ireland time.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Phone (Ireland)</p>

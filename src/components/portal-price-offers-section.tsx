@@ -76,8 +76,8 @@ export function PortalPriceOffersSection({ variant = 'full' }: PortalPriceOffers
         className="scroll-mt-28 rounded-[1.75rem] border border-forest-100 bg-white p-5 shadow-soft sm:p-6"
         id="price-offers"
       >
-        <h2 className="font-ge text-xl font-extrabold text-forest-950">Prices &amp; payments</h2>
-        <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-ge text-sm text-amber-950">
+        <h2 className="sr-only">Prices and payments</h2>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-ge text-sm text-amber-950">
           Prices from the desk will appear here once setup is complete. If you are staff, apply migration{' '}
           <code className="font-mono text-xs">20261130140000_portal_price_offers.sql</code>.
         </p>
@@ -105,9 +105,8 @@ export function PortalPriceOffersSection({ variant = 'full' }: PortalPriceOffers
         </>
       ) : (
         <>
-          <p className="font-ge text-xs font-extrabold uppercase tracking-[0.18em] text-gs-green">Your trip</p>
-          <h2 className="mt-1 font-ge text-xl font-extrabold text-forest-950">Prices &amp; payments</h2>
-          <p className="mt-2 font-ge text-sm text-forest-700">
+          <h2 className="sr-only">Prices and payments</h2>
+          <p className="font-ge text-sm leading-relaxed text-forest-600">
             Accept a price when you are happy with it, then pay by bank transfer using the reference we send you.
           </p>
         </>

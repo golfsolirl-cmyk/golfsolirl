@@ -35,7 +35,7 @@ export function ClientPortalAppHeader({
 
   return (
     <header
-      className="client-portal-app-header fixed inset-x-0 top-0 z-50 border-b border-forest-200/90 bg-[#ffffff] pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_0_rgba(6,32,22,0.04),0_8px_24px_rgba(6,32,22,0.06)]"
+      className="client-portal-app-header fixed inset-x-0 top-0 z-[70] border-b border-forest-200/90 bg-[#ffffff] pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_0_rgba(6,32,22,0.04),0_8px_24px_rgba(6,32,22,0.06)]"
       data-client-header="app"
     >
       <div className="mx-auto flex h-[var(--client-app-header-h)] w-full max-w-[1680px] items-center gap-3 px-4 sm:gap-3.5 sm:px-6 lg:px-8">
