@@ -1,9 +1,12 @@
 /**
- * Render transactional email HTML to A4 PDF via Playwright (same shell as customer emails).
+ * Render transactional email HTML to A4 PDF via Chromium.
+ * Uses puppeteer-core + @sparticuz/chromium so Vercel serverless can ship
+ * without Playwright browser binaries (which break preview deploys).
  */
-import { chromium } from 'playwright'
+import chromium from '@sparticuz/chromium'
+import puppeteer from 'puppeteer-core'
 
-/** @type {import('playwright').Browser | null} */
+/** @type {import('puppeteer-core').Browser | null} */
 let sharedBrowser = null
 
 /** Zero-clip rules — Thomas: no truncated / overlapping text on any PDF. */
@@ -87,22 +90,24 @@ body.gsol-pdf-print-root { margin: 0; padding: 0; background: #ffffff !important
 `
 
 /**
- * Launch or reuse headless Chromium for batch PDF scripts.
- * @returns {Promise<import('playwright').Browser>}
+ * Launch or reuse headless Chromium for PDF rendering.
+ * @returns {Promise<import('puppeteer-core').Browser>}
  */
 export const getGsolPdfChromium = async () => {
-  if (sharedBrowser?.isConnected()) return sharedBrowser
+  if (sharedBrowser?.connected) return sharedBrowser
   try {
-    sharedBrowser = await chromium.launch({ headless: true })
+    sharedBrowser = await puppeteer.launch({
+      args: chromium.args,
+      defaultViewport: chromium.defaultViewport,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless
+    })
     return sharedBrowser
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    if (/executable doesn't exist|Failed to launch|browserType\.launch/i.test(msg)) {
-      throw new Error(
-        'Playwright Chromium is not installed for PDF rendering. Run: npx playwright install chromium'
-      )
-    }
-    throw e
+    throw new Error(
+      `PDF Chromium failed to launch (${msg}). Ensure @sparticuz/chromium and puppeteer-core are installed.`
+    )
   }
 }
 
@@ -126,7 +131,7 @@ const injectPrintCss = (html) => {
 
 /**
  * @param {string} html — full HTML document (e.g. from buildLeanTransactionalEmailHtml)
- * @param {{ filename?: string, localAssets?: boolean }} [opts]
+ * @param {{ filename?: string, localAssets?: boolean, assertNoClip?: boolean }} [opts]
  * @returns {Promise<{ filename: string, bytes: Uint8Array }>}
  */
 export const renderGsolEmailHtmlToPdf = async (html, opts = {}) => {
@@ -139,7 +144,7 @@ export const renderGsolEmailHtmlToPdf = async (html, opts = {}) => {
   const browser = await getGsolPdfChromium()
   const page = await browser.newPage()
   try {
-    await page.setContent(doc, { waitUntil: 'networkidle', timeout: 90_000 })
+    await page.setContent(doc, { waitUntil: 'networkidle0', timeout: 90_000 })
     if (opts.assertNoClip) {
       const clipIssues = await assertNoTextClippingOnPage(page)
       if (clipIssues.length) {
@@ -160,13 +165,13 @@ export const renderGsolEmailHtmlToPdf = async (html, opts = {}) => {
       bytes: new Uint8Array(buf)
     }
   } finally {
-    await page.close()
+    await page.close().catch(() => {})
   }
 }
 
 /**
  * DOM overflow check before print — catches clipping that pdf-lib layouts used to cause.
- * @param {import('playwright').Page} page
+ * @param {import('puppeteer-core').Page} page
  * @returns {Promise<{ tag: string, reason: string, snippet: string }[]>}
  */
 export const assertNoTextClippingOnPage = async (page) => {
