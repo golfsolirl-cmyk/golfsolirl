@@ -25,6 +25,10 @@ import {
 } from '../../../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import { BookedDatesAvailabilityNotice } from '../../../components/booked-dates-availability-notice'
+import {
+  ensureMalagaAirportMarker,
+  removeMalagaAirportMarker
+} from '../../../lib/malaga-airport-map-marker'
 import { GeButton } from './ge-button'
 import { TripWeatherCard } from '../../../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -113,6 +117,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
   const mapRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const markersRef = useRef<Record<string, Marker>>({})
+  const airportMarkerRef = useRef<Marker | null>(null)
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
   const [mapInteractive, setMapInteractive] = useState(false)
 
@@ -219,6 +224,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
 
     mapInstanceRef.current = map
     scrollGuardRef.current = attachLeafletScrollGuard(map, mapRef.current)
+    ensureMalagaAirportMarker(map, airportMarkerRef)
 
     const t = window.setTimeout(() => {
       map.invalidateSize()
@@ -229,6 +235,7 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       window.clearTimeout(t)
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
+      removeMalagaAirportMarker(map, airportMarkerRef)
       map.remove()
       mapInstanceRef.current = null
       markersRef.current = {}
@@ -259,6 +266,8 @@ export function GeCoursesInteractiveCorridor({ path, routeLabel }: GeCoursesInte
       })
       markersRef.current[course.id] = marker
     })
+
+    ensureMalagaAirportMarker(map, airportMarkerRef)
 
     if (visibleCourses.length > 0) {
       const bounds = L.latLngBounds(visibleCourses.map((c) => [c.lat, c.lng] as [number, number]))

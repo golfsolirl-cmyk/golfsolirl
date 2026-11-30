@@ -980,6 +980,7 @@ export function FloatingWhatsAppButton({
         ]
       }}
       aria-label="Chat with us on WhatsApp"
+      data-whatsapp-fab="true"
       className={cx(
         'group fixed bottom-4 right-3 z-[60] inline-flex items-center gap-2 overflow-hidden rounded-full bg-cream px-2.5 py-2.5 pr-2 shadow-soft transition-all duration-300 hover:bg-white sm:bottom-5 sm:right-4 sm:pr-4',
         hidden && 'pointer-events-none'

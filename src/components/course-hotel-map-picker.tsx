@@ -3,6 +3,10 @@ import type { DivIcon, Map as LeafletMap, Marker } from 'leaflet'
 import L from 'leaflet'
 import { COURSES, NEARBY_HOTELS, type CourseHotelPickerValue, type NearbyHotel } from '../data/coastal-golf-data'
 import { attachLeafletScrollGuard, type LeafletScrollGuardHandle } from '../lib/leaflet-scroll-guard'
+import {
+  ensureMalagaAirportMarker,
+  removeMalagaAirportMarker
+} from '../lib/malaga-airport-map-marker'
 import { cx } from '../lib/utils'
 import { MapTapToActivate } from './map-tap-to-activate'
 import 'leaflet/dist/leaflet.css'
@@ -28,6 +32,7 @@ export function CourseHotelMapPicker({ onSelectionChange, initialCourseId, initi
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const courseMarkersRef = useRef<Record<string, Marker>>({})
   const hotelMarkersRef = useRef<Marker[]>([])
+  const airportMarkerRef = useRef<Marker | null>(null)
   const scrollGuardRef = useRef<LeafletScrollGuardHandle | null>(null)
 
   const [mapReady, setMapReady] = useState(false)
@@ -84,6 +89,7 @@ export function CourseHotelMapPicker({ onSelectionChange, initialCourseId, initi
 
     mapInstanceRef.current = map
     scrollGuardRef.current = attachLeafletScrollGuard(map, mapRef.current)
+    ensureMalagaAirportMarker(map, airportMarkerRef)
 
     COURSES.forEach((course) => {
       const marker = L.marker([course.lat, course.lng], {
@@ -116,6 +122,7 @@ export function CourseHotelMapPicker({ onSelectionChange, initialCourseId, initi
       window.clearTimeout(t)
       scrollGuardRef.current?.destroy()
       scrollGuardRef.current = null
+      removeMalagaAirportMarker(map, airportMarkerRef)
       map.remove()
       mapInstanceRef.current = null
       courseMarkersRef.current = {}
