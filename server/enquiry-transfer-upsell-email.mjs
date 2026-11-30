@@ -15,6 +15,7 @@ import {
   enquiryTransferUpsellFirstName
 } from '../shared/enquiry-transfer-upsell-copy.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
+import { pdfFieldValueDisplay, pdfVisibleFieldEntries } from './website-form-field-labels-pdf.mjs'
 
 export const TRANSFER_UPSELL_EMAIL_SENT_AT_KEY = '_transferUpsellEmailSentAt'
 
@@ -183,6 +184,21 @@ export const handleEnquiryTransferUpsellEmail = async (body, env = process.env, 
 
   const payload = parseFormPayload(enquiry.form_payload)
   const sentAtExisting = payload.fields[TRANSFER_UPSELL_EMAIL_SENT_AT_KEY] ?? null
+  const travelFromRaw =
+    payload.fields._travelDateFrom ||
+    payload.fields['Travel start date'] ||
+    payload.fields['Start date'] ||
+    ''
+  const travelToRaw =
+    payload.fields._travelDateTo ||
+    payload.fields['Travel end date'] ||
+    payload.fields['End date'] ||
+    ''
+  const travelDatesDisplay = [travelFromRaw, travelToRaw]
+    .filter(Boolean)
+    .map((raw, i) => pdfFieldValueDisplay(i === 0 ? '_travelDateFrom' : '_travelDateTo', raw))
+    .join(' – ')
+  const formFieldPreview = pdfVisibleFieldEntries(payload.fields).slice(0, 12)
 
   if (action === 'preview') {
     return {
@@ -193,7 +209,9 @@ export const handleEnquiryTransferUpsellEmail = async (body, env = process.env, 
       html: built.html,
       plainText: built.plainText,
       sentAt: sentAtExisting,
-      to: enquiry.email.trim()
+      to: enquiry.email.trim(),
+      travelDatesDisplay: travelDatesDisplay || null,
+      formFieldPreview
     }
   }
 

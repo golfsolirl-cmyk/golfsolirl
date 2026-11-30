@@ -14,6 +14,7 @@
 
 import { COURSES, type CoastalCourse } from '../data/coastal-golf-data'
 import { haversineKm } from './approx-drive-minutes'
+import { getUniqueMapHotels, type MapHotelPin } from './unique-map-hotels'
 
 /** Straight-line → road distance multiplier (Costa corridor winding). */
 export const MAP_PAIR_ROAD_FACTOR = 1.3
@@ -107,4 +108,108 @@ export function matchCoursesForHotelByDrive(
     usedNearestFallback: false,
     matches: within.map((c) => ({ ...c, scope: 'within_radius' as const }))
   }
+}
+
+export interface MatchedHotelByDrive {
+  readonly hotel: MapHotelPin
+  readonly drive: ApproxRoadDrive
+  /** Min drive among the courses used for ranking. */
+  readonly distanceKm: number
+  readonly scope: DrivePairScope
+  /** Course that produced the best (shortest) drive for this hotel. */
+  readonly nearestCourseId: string
+}
+
+export interface CourseHotelDriveMatchResult {
+  readonly usedNearestFallback: boolean
+  readonly matches: readonly MatchedHotelByDrive[]
+}
+
+/**
+ * Hotels within ~45 min of any selected course, nearest first (min drive to the set).
+ * If none are within 45 min, nearest 3 overall, labelled.
+ */
+export function matchHotelsForCoursesByDrive(
+  courses: readonly CoastalCourse[],
+  hotels: readonly MapHotelPin[] = getUniqueMapHotels()
+): CourseHotelDriveMatchResult {
+  const usableCourses = courses.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lng))
+  if (usableCourses.length === 0) {
+    return { usedNearestFallback: false, matches: [] }
+  }
+
+  const ranked = hotels
+    .filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng))
+    .map((hotel) => {
+      let best = approxRoadDriveBetween(
+        usableCourses[0].lat,
+        usableCourses[0].lng,
+        hotel.lat,
+        hotel.lng
+      )
+      let nearestCourseId = usableCourses[0].id
+      for (let i = 1; i < usableCourses.length; i++) {
+        const c = usableCourses[i]
+        const drive = approxRoadDriveBetween(c.lat, c.lng, hotel.lat, hotel.lng)
+        if (
+          drive.minutes < best.minutes ||
+          (drive.minutes === best.minutes && drive.roadKm < best.roadKm)
+        ) {
+          best = drive
+          nearestCourseId = c.id
+        }
+      }
+      return {
+        hotel,
+        drive: best,
+        distanceKm: best.straightKm,
+        nearestCourseId
+      }
+    })
+    .sort(
+      (a, b) =>
+        a.drive.minutes - b.drive.minutes ||
+        a.drive.roadKm - b.drive.roadKm ||
+        a.hotel.name.localeCompare(b.hotel.name, 'en')
+    )
+
+  const within = ranked.filter((h) => h.drive.minutes <= MAP_PAIR_RADIUS_MINUTES)
+  if (within.length === 0) {
+    return {
+      usedNearestFallback: true,
+      matches: ranked.slice(0, MAP_PAIR_FALLBACK_COUNT).map((h) => ({
+        ...h,
+        scope: 'nearest_fallback' as const
+      }))
+    }
+  }
+
+  return {
+    usedNearestFallback: false,
+    matches: within.map((h) => ({ ...h, scope: 'within_radius' as const }))
+  }
+}
+
+/** Resolve catalog courses by exact name (case-insensitive). */
+export function resolveCoursesByNames(
+  names: readonly string[],
+  catalog: readonly CoastalCourse[] = COURSES
+): readonly CoastalCourse[] {
+  const byLower = new Map(catalog.map((c) => [c.name.toLowerCase(), c]))
+  const out: CoastalCourse[] = []
+  for (const name of names) {
+    const hit = byLower.get(name.trim().toLowerCase())
+    if (hit && !out.some((c) => c.id === hit.id)) out.push(hit)
+  }
+  return out
+}
+
+/** Resolve a mapped hotel by exact name (case-insensitive). */
+export function resolveMapHotelByName(
+  name: string,
+  hotels: readonly MapHotelPin[] = getUniqueMapHotels()
+): MapHotelPin | null {
+  const key = name.trim().toLowerCase()
+  if (!key) return null
+  return hotels.find((h) => h.name.toLowerCase() === key) ?? null
 }

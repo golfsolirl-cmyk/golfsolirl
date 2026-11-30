@@ -52,7 +52,12 @@ import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
 import { getStickyHeaderOffsetPx } from '../../lib/scroll-to-form-target'
 import { TERMS_ACCEPTANCE_ERROR } from '../../lib/terms-acceptance'
-import { travelStartMinIso } from '../../lib/travel-date-bounds'
+import { pastDateErrorMessage, travelStartMinIso } from '../../lib/travel-date-bounds'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact
+} from '../../lib/form-logical-validation'
+import { InlineFieldMessage } from '../inline-field-message'
 import { cx } from '../../lib/utils'
 import { TripWeatherCard } from '../trip-weather-card'
 import { ChoiceTile } from './choice-tile'
@@ -252,19 +257,28 @@ export function ItineraryWizard() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim()
-    const mobile = phone.trim()
-    if (!firstName.trim() || !surname.trim() || !mail || !mobile) {
-      setError('First name, surname, email and WhatsApp / phone are required.')
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp: phone,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setError(contact.message)
       setStatus('error')
       return
     }
-    const phoneCheck = validateMobilePhoneInput(mobile)
-    if (!phoneCheck.ok) {
-      setError(phoneCheck.message)
-      setStatus('error')
-      return
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim()
+    const mobile = phone.trim()
+    if (plan.travelDateFrom.trim()) {
+      const past = pastDateErrorMessage(plan.travelDateFrom.trim())
+      if (past) {
+        setError(past)
+        setStatus('error')
+        return
+      }
     }
     if (!termsAccepted) {
       setError(TERMS_ACCEPTANCE_ERROR)
@@ -286,6 +300,16 @@ export function ItineraryWizard() {
         bestTimeToCall: bestTime,
         spamGuard: guard
       })
+      const fields =
+        body.formPayload && typeof body.formPayload === 'object' && body.formPayload.fields
+          ? (body.formPayload.fields as Record<string, unknown>)
+          : {}
+      const logical = assertLogicalEnquiryFields(fields)
+      if (!logical.ok) {
+        setStatus('error')
+        setError(logical.message)
+        return
+      }
 
       const result = await postWebsiteEnquiry(body)
       if (!result.ok) {
@@ -480,6 +504,11 @@ export function ItineraryWizard() {
                   value={plan.travelDateFrom}
                   onChange={(e) => patch({ travelDateFrom: e.target.value })}
                 />
+                {plan.travelDateFrom.trim() && pastDateErrorMessage(plan.travelDateFrom.trim()) ? (
+                  <InlineFieldMessage>
+                    {pastDateErrorMessage(plan.travelDateFrom.trim()) ?? ''}
+                  </InlineFieldMessage>
+                ) : null}
                 <span className="mt-1.5 block font-ge text-sm text-ge-gray500">
                   Add dates and we’ll show the Costa del Sol weather before you send.
                 </span>

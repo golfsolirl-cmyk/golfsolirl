@@ -18,6 +18,11 @@ import {
   pastDateTimeErrorMessage,
   travelStartMinIso
 } from '../../../lib/travel-date-bounds'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact
+} from '../../../lib/form-logical-validation'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
@@ -78,20 +83,26 @@ export function MalagaTransferRequestForm() {
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim()
-    const phone = phoneWhatsApp.trim()
-    const dest = destination.trim()
-    if (!firstName.trim() || !surname.trim() || !mail || !phone || !dest || !arrivalDate || !passengers) {
-      setErrorMessage(
-        'Arrival date, passengers, destination, first name, surname, email and mobile are required.'
-      )
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
       setStatus('error')
       return
     }
-    const phoneCheck = validateMobilePhoneInput(phone)
-    if (!phoneCheck.ok) {
-      setErrorMessage(phoneCheck.message)
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim()
+    const phone = phoneWhatsApp.trim()
+    const dest = destination.trim()
+    if (!dest || !arrivalDate || !passengers) {
+      setErrorMessage(
+        'Arrival date, passengers, destination, first name, surname, email and mobile are required.'
+      )
       setStatus('error')
       return
     }
@@ -141,6 +152,13 @@ export function MalagaTransferRequestForm() {
     if (flightNo.trim()) formFields['Flight number'] = flightNo.trim()
     const paxMatch = passengers.match(/^(\d+)/)
     if (paxMatch) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pax] = paxMatch[1] ?? ''
+
+    const logical = assertLogicalEnquiryFields(formFields)
+    if (!logical.ok) {
+      setErrorMessage(logical.message)
+      setStatus('error')
+      return
+    }
 
     const result = await postWebsiteEnquiry({
       fullName: name,
@@ -232,6 +250,9 @@ export function MalagaTransferRequestForm() {
                   value={arrivalDate}
                   onChange={(e) => setArrivalDate(e.target.value)}
                 />
+                {arrivalDate && pastDateErrorMessage(arrivalDate) ? (
+                  <InlineFieldMessage>{pastDateErrorMessage(arrivalDate) ?? ''}</InlineFieldMessage>
+                ) : null}
               </label>
             </CaptainFieldHint>
             <CaptainFieldHint fieldId="arrivalTime">

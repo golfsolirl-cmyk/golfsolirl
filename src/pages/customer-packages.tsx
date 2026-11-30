@@ -29,6 +29,11 @@ import { getSupabaseBrowserClient } from '../lib/supabase-client'
 import { CaptainNameFields } from '../components/captain-name-fields'
 import { WEBSITE_ENQUIRY_FORM } from '../lib/enquiry-form-registry'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../lib/post-enquiry-client'
+import { validateMobilePhoneInput } from '../lib/phone-mobile'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact
+} from '../lib/form-logical-validation'
 import {
   joinPersonFullName,
   preferredFirstNamePrefill
@@ -484,25 +489,32 @@ function CustomerPackagePage() {
       setEnquiryError(null)
       setEnquiryErrorCode(null)
 
-      const name = joinPersonFullName(enquiryFirstName, enquirySurname)
-      const email = enquiryEmail.trim().toLowerCase()
+      const contact = validateCaptainContact({
+        firstName: enquiryFirstName,
+        surname: enquirySurname,
+        email: enquiryEmail,
+        phoneWhatsApp: enquiryPhone,
+        validatePhone: validateMobilePhoneInput
+      })
+      if (!contact.ok) {
+        setEnquiryStatus('error')
+        setEnquiryError(contact.message)
+        return
+      }
+      const name = joinPersonFullName(contact.firstName ?? enquiryFirstName, contact.surname ?? enquirySurname)
+      const email = contact.email ?? enquiryEmail.trim().toLowerCase()
       const phone = enquiryPhone.trim()
-
-      if (!enquiryFirstName.trim() || !enquirySurname.trim() || !email || !phone) {
-        setEnquiryStatus('error')
-        setEnquiryError('Please add your first name, surname, email and phone / WhatsApp.')
-        return
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setEnquiryStatus('error')
-        setEnquiryError('Please enter a valid email address.')
-        return
-      }
 
       if (!termsAccepted) {
         setEnquiryStatus('error')
         setEnquiryError(TERMS_ACCEPTANCE_ERROR)
+        return
+      }
+
+      const logical = assertLogicalEnquiryFields(packageEnquiryFormFields)
+      if (!logical.ok) {
+        setEnquiryStatus('error')
+        setEnquiryError(logical.message)
         return
       }
 

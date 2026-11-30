@@ -22,13 +22,14 @@ import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/booked-service-days'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
+import { pastDateTimeErrorMessage } from '../../../lib/travel-date-bounds'
 import {
-  pastDateErrorMessage,
-  pastDateTimeErrorMessage,
-  plannedTravelDatesErrorMessage,
-  travelEndMinIso,
-  travelStartMinIso
-} from '../../../lib/travel-date-bounds'
+  assertLogicalEnquiryFields,
+  validateCaptainContact,
+  validateNotesLength
+} from '../../../lib/form-logical-validation'
+import { useSyncedTravelDatePair } from '../../../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
 import { usePreferredFirstName } from '../../../hooks/use-preferred-first-name'
@@ -48,8 +49,10 @@ import {
   type TripServiceId,
   type TripServiceSelection
 } from '../../../lib/trip-quote-services'
+import { CourseHotelDrivePairFields } from '../../../components/course-hotel-drive-pair-fields'
 import { TimeOfDayField } from '../../../components/time-of-day-field'
 import { arrivalTimeFormFields, normalizeTimeOfDay } from '../../../lib/time-of-day'
+import { resolveMapHotelByName } from '../../../lib/map-drive-pairing'
 import { golferGroupSizeSelectOptions, passengerCountSelectOptions } from '../data/form-people-options'
 import { GeButton } from './ge-button'
 import { GeTermsAcceptanceField } from './ge-terms-acceptance-field'
@@ -124,6 +127,15 @@ export function SmartTripQuoteForm({
   )
   const [travelDateFrom, setTravelDateFrom] = useState('')
   const [travelDateTo, setTravelDateTo] = useState('')
+  const {
+    startMin,
+    endMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(travelDateFrom, travelDateTo, setTravelDateFrom, setTravelDateTo)
   const [groupSize, setGroupSize] = useState('')
   const [passengers, setPassengers] = useState('')
   const [arrivalTime, setArrivalTime] = useState('')
@@ -155,6 +167,17 @@ export function SmartTripQuoteForm({
   const [notes, setNotes] = useState(notesSeed)
   const [hotelPreference, setHotelPreference] = useState(hotelsSeed.join(', '))
   const [coursePreference, setCoursePreference] = useState(coursesSeed.join(', '))
+  const courseNames = useMemo(
+    () =>
+      coursePreference
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [coursePreference]
+  )
+  const setCourseNames = useCallback((names: string[]) => {
+    setCoursePreference(names.join(', '))
+  }, [])
   const [termsAccepted, setTermsAccepted] = useState(false)
   const { spamGuard, fieldsProps: spamFieldsProps } = useEnquirySpamGuardState(
     RECAPTCHA_ACTIONS.tripQuote
@@ -185,6 +208,18 @@ export function SmartTripQuoteForm({
     if (coursesSeed.length) setCoursePreference((prev) => (prev.trim() ? prev : coursesSeed.join(', ')))
   }, [notesSeed, hotelsSeed, coursesSeed])
 
+  // Keep transfer destination aligned with the chosen hotel / area when empty or matching the previous hotel.
+  useEffect(() => {
+    if (!services.transfers) return
+    const hotel = hotelPreference.trim()
+    if (!hotel) return
+    setDestination((prev) => {
+      const p = prev.trim()
+      if (!p || p === hotel || hotelsSeed.includes(p)) return hotel
+      return prev
+    })
+  }, [hotelPreference, services.transfers, hotelsSeed])
+
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -208,41 +243,34 @@ export function SmartTripQuoteForm({
       return
     }
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      showError(contact.message)
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim()
     const phone = phoneWhatsApp.trim()
-    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
-      showError('First name, surname, email and mobile are required.')
-      return
-    }
-    const phoneCheck = validateMobilePhoneInput(phone)
-    if (!phoneCheck.ok) {
-      showError(phoneCheck.message)
-      return
-    }
     if (!termsAccepted) {
       showError(TERMS_ACCEPTANCE_ERROR)
       return
     }
 
-    if (travelDateFrom && travelDateTo) {
-      const rangeErr = plannedTravelDatesErrorMessage(travelDateFrom, travelDateTo)
-      if (rangeErr) {
-        showError(rangeErr)
-        return
-      }
-    } else if (travelDateFrom) {
-      const e = pastDateErrorMessage(travelDateFrom)
-      if (e) {
-        showError(e)
-        return
-      }
-    } else if (travelDateTo) {
-      const e = pastDateErrorMessage(travelDateTo)
-      if (e) {
-        showError(e)
-        return
-      }
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
+      showError(pairErr)
+      return
+    }
+    const notesCheck = validateNotesLength(notes)
+    if (!notesCheck.ok) {
+      showError(notesCheck.message)
+      return
     }
     if (travelDateFrom && arrivalTime) {
       const timeErr = pastDateTimeErrorMessage(travelDateFrom, normalizeTimeOfDay(arrivalTime))
@@ -281,7 +309,7 @@ export function SmartTripQuoteForm({
       const interestLines = [
         `Trip builder: ${serviceLabels.join(' · ')}`,
         bundle ? `Bundle: ${bundle.packageName} · ${bundle.nights}n · ${bundle.rounds}r · ${tierMeta.label}` : null,
-        notes.trim() || null
+        (typeof notesCheck.value === 'string' ? notesCheck.value : notes.trim()) || null
       ].filter(Boolean)
 
       const sourcePage =
@@ -337,6 +365,12 @@ export function SmartTripQuoteForm({
       if (services.accommodation) {
         if (hotelPreference.trim()) formFields.Hotel = hotelPreference.trim()
         if (tierMeta) formFields['Hotel level'] = tierMeta.label
+        const mappedHotel = resolveMapHotelByName(hotelPreference)
+        if (mappedHotel) {
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId] = mappedHotel.id
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType] = PICKUP_DROPOFF_TYPES.hotel
+          formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel] = mappedHotel.name
+        }
       }
 
       if (services.transfers) {
@@ -354,11 +388,19 @@ export function SmartTripQuoteForm({
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pickupLabel] = pickup
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType] = PICKUP_DROPOFF_TYPES.hotel
         formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel] = dest
+        const mappedDest = resolveMapHotelByName(dest)
+        if (mappedDest) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId] = mappedDest.id
         const paxMatch = (passengers || groupSize).match(/^(\d+)/)
         if (paxMatch) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pax] = paxMatch[1] ?? ''
       }
 
-      if (notes.trim()) formFields.Notes = notes.trim()
+      if (notesCheck.value) formFields.Notes = String(notesCheck.value)
+
+      const logical = assertLogicalEnquiryFields(formFields)
+      if (!logical.ok) {
+        showError(logical.message)
+        return
+      }
 
       const guard = await spamGuard()
       const result = await postWebsiteEnquiry({
@@ -397,9 +439,6 @@ export function SmartTripQuoteForm({
       showError(err instanceof Error ? err.message : 'Could not send your request. Please try again.')
     }
   }
-
-  const startMin = travelStartMinIso()
-  const endMin = travelEndMinIso(travelDateFrom)
 
   return (
     <div
@@ -533,7 +572,7 @@ export function SmartTripQuoteForm({
                     type="date"
                     min={startMin}
                     value={travelDateFrom}
-                    onChange={(e) => setTravelDateFrom(e.target.value)}
+                    onChange={(e) => onStartInput(e.target.value)}
                   />
                 </label>
               </CaptainFieldHint>
@@ -545,54 +584,49 @@ export function SmartTripQuoteForm({
                     type="date"
                     min={endMin || startMin}
                     value={travelDateTo}
-                    onChange={(e) => setTravelDateTo(e.target.value)}
+                    onChange={(e) => onEndInput(e.target.value)}
                   />
                 </label>
+                {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+                {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
               </CaptainFieldHint>
             </div>
 
             {services.golf_courses ? (
-              <>
-                <CaptainFieldHint fieldId="groupSize">
-                  <label className="block">
-                    <span className={labelClass}>Squad size (golfers)</span>
-                    <select
-                      className={inputClass}
-                      required
-                      value={groupSize}
-                      onChange={(e) => setGroupSize(e.target.value)}
-                    >
-                      <option value="">Select golfers</option>
-                      {golferGroupSizeSelectOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </CaptainFieldHint>
+              <CaptainFieldHint fieldId="groupSize">
                 <label className="block">
-                  <span className={labelClass}>Courses</span>
-                  <input
+                  <span className={labelClass}>Squad size (golfers)</span>
+                  <select
                     className={inputClass}
-                    placeholder="Course names (optional)"
-                    value={coursePreference}
-                    onChange={(e) => setCoursePreference(e.target.value)}
-                  />
+                    required
+                    value={groupSize}
+                    onChange={(e) => setGroupSize(e.target.value)}
+                  >
+                    <option value="">Select golfers</option>
+                    {golferGroupSizeSelectOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              </>
+              </CaptainFieldHint>
             ) : null}
 
-            {services.accommodation ? (
-              <label className="block">
-                <span className={labelClass}>Hotel / area</span>
-                <input
-                  className={inputClass}
-                  placeholder="Hotel name or area"
-                  value={hotelPreference}
-                  onChange={(e) => setHotelPreference(e.target.value)}
-                />
-              </label>
+            {services.golf_courses || services.accommodation ? (
+              <CourseHotelDrivePairFields
+                idPrefix={formId}
+                courseNames={courseNames}
+                hotelValue={hotelPreference}
+                onCoursesChange={setCourseNames}
+                onHotelChange={setHotelPreference}
+                showCourses={services.golf_courses}
+                showHotel={services.accommodation}
+                showAirportTransfer={services.transfers}
+                showCourseTransfers={services.transfers && services.golf_courses}
+                labelClass={labelClass}
+                inputClass={inputClass}
+              />
             ) : null}
 
             {services.transfers ? (

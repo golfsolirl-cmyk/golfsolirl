@@ -11,7 +11,6 @@ import { GeSection } from './golf-experience/components/ge-section'
 import { golferGroupSizeSelectOptions } from './golf-experience/data/form-people-options'
 import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../lib/booked-service-days'
 import { getLocalDateIso } from '../lib/local-date-iso'
-import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../lib/travel-date-bounds'
 import {
   ENQUIRY_STRUCTURED_FIELD_KEYS,
   TRIP_ARRIVAL_MODE,
@@ -20,6 +19,14 @@ import {
 import { getSupabaseBrowserClient } from '../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../lib/post-enquiry-client'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../lib/terms-acceptance'
+import {
+  assertLogicalEnquiryFields,
+  validateEmailFormat,
+  validateNotesLength
+} from '../lib/form-logical-validation'
+import { validateMobilePhoneInput } from '../lib/phone-mobile'
+import { useSyncedTravelDatePair } from '../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../components/inline-field-message'
 import { TripWeatherCard } from '../components/trip-weather-card'
 import { GeTermsAcceptanceField } from './golf-experience/components/ge-terms-acceptance-field'
 
@@ -103,6 +110,22 @@ export function ContinueTripPage() {
   )
   const [travelDateFrom, setTravelDateFrom] = useState('')
   const [travelDateTo, setTravelDateTo] = useState('')
+  const pairEnabled = tripArrivalMode === TRIP_ARRIVAL_MODE.planned
+  const {
+    startMin: continuePlannedStartMin,
+    endMin: continuePlannedEndMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(
+    travelDateFrom,
+    travelDateTo,
+    setTravelDateFrom,
+    setTravelDateTo,
+    pairEnabled
+  )
   const [groupSize, setGroupSize] = useState('')
   const [hotelStatus, setHotelStatus] = useState('')
   const [roundCount, setRoundCount] = useState('')
@@ -140,25 +163,6 @@ export function ContinueTripPage() {
   }, [tripArrivalMode])
 
   useEffect(() => {
-    if (tripArrivalMode !== TRIP_ARRIVAL_MODE.planned) {
-      return
-    }
-    const t = travelStartMinIso()
-    const df = travelDateFrom.trim().slice(0, 10)
-    const dt = travelDateTo.trim().slice(0, 10)
-    if (df.length === 10 && df < t) {
-      setTravelDateFrom(t)
-      return
-    }
-    if (df.length === 10 && dt.length === 10) {
-      const endMin = travelEndMinIso(df)
-      if (dt < endMin) {
-        setTravelDateTo(endMin)
-      }
-    }
-  }, [tripArrivalMode, travelDateFrom, travelDateTo])
-
-  useEffect(() => {
     try {
       const raw = sessionStorage.getItem(GOLF_SOL_TRIP_FLIGHT_PREFILL_KEY)
       if (!raw) {
@@ -186,8 +190,6 @@ export function ContinueTripPage() {
   }, [submitStatus])
 
   const continueAgpToday = getLocalDateIso()
-  const continuePlannedStartMin = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? travelStartMinIso() : undefined
-  const continuePlannedEndMin = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? travelEndMinIso(travelDateFrom) : undefined
 
   const handleContinueSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -200,7 +202,19 @@ export function ContinueTripPage() {
       return
     }
 
-    const mail = email.trim().toLowerCase()
+    const mailCheck = validateEmailFormat(email)
+    if (!mailCheck.ok) {
+      setSubmitStatus('error')
+      setSubmitError(mailCheck.message)
+      return
+    }
+    const phoneCheck = validateMobilePhoneInput(snap.mobile)
+    if (!phoneCheck.ok) {
+      setSubmitStatus('error')
+      setSubmitError(phoneCheck.message)
+      return
+    }
+    const mail = String(mailCheck.value ?? email.trim().toLowerCase())
     const df = travelDateFrom.trim()
     const dt = travelDateTo.trim()
     const size = groupSize.trim()
@@ -208,7 +222,7 @@ export function ContinueTripPage() {
     const rounds = roundCount.trim()
     const timing = roundTiming.trim()
 
-    if (!mail || !size || !hotel || !rounds || !timing) {
+    if (!size || !hotel || !rounds || !timing) {
       setSubmitStatus('error')
       setSubmitError(
         'Please complete email, group size, hotel status, number of rounds, and tee-time preference (prime, twilight, mix, or not sure).'
@@ -220,9 +234,10 @@ export function ContinueTripPage() {
       setSubmitError('Add travel start and end dates, or choose “Already at Málaga (AGP)”.')
       return
     }
-    if (tripArrivalMode === TRIP_ARRIVAL_MODE.planned && df > dt) {
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
       setSubmitStatus('error')
-      setSubmitError('Travel end date must be on or after the start date.')
+      setSubmitError(pairErr)
       return
     }
     if (tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp) {
@@ -234,13 +249,14 @@ export function ContinueTripPage() {
       }
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+    const notesCheck = validateNotesLength(notes)
+    if (!notesCheck.ok) {
       setSubmitStatus('error')
-      setSubmitError('Please enter a valid email address.')
+      setSubmitError(notesCheck.message)
       return
     }
 
-    const bookedDates = tripArrivalMode === TRIP_ARRIVAL_MODE.planned ? [df, dt] : [df, dt]
+    const bookedDates = [df, dt].filter((d) => d.length === 10)
     const bookedMsg = assertDatesNotBooked(bookedDays, bookedDates)
     if (bookedMsg) {
       setSubmitStatus('error')
@@ -270,7 +286,7 @@ export function ContinueTripPage() {
       `Preferred number of rounds: ${rounds}`,
       `Tee-time preference: ${timing}`,
       courseWishlist.trim() ? `Course wishlist: ${courseWishlist.trim()}` : null,
-      notes.trim() ? `Extra notes: ${notes.trim()}` : null
+      notesCheck.value ? `Extra notes: ${notesCheck.value}` : null
     ].filter(Boolean)
     const formFields: Record<string, string> = {
       Email: mail,
@@ -290,8 +306,8 @@ export function ContinueTripPage() {
     if (courseWishlist.trim()) {
       formFields['Course wishlist'] = courseWishlist.trim()
     }
-    if (notes.trim()) {
-      formFields['Extra notes'] = notes.trim()
+    if (notesCheck.value) {
+      formFields['Extra notes'] = String(notesCheck.value)
     }
     carried.forEach((line) => {
       const idx = line.indexOf(': ')
@@ -299,6 +315,13 @@ export function ContinueTripPage() {
         formFields[line.slice(0, idx)] = line.slice(idx + 2)
       }
     })
+
+    const logical = assertLogicalEnquiryFields(formFields)
+    if (!logical.ok) {
+      setSubmitStatus('error')
+      setSubmitError(logical.message)
+      return
+    }
 
     setSubmitStatus('submitting')
     setSubmitErrorCode(null)
@@ -555,7 +578,9 @@ export function ContinueTripPage() {
                       <span className={continueLabelClass}>Travel start date</span>
                       <input
                         value={travelDateFrom}
-                        onChange={(event) => setTravelDateFrom(event.target.value)}
+                        onChange={(event) =>
+                          pairEnabled ? onStartInput(event.target.value) : setTravelDateFrom(event.target.value)
+                        }
                         type="date"
                         min={
                           tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp
@@ -572,7 +597,9 @@ export function ContinueTripPage() {
                       <span className={continueLabelClass}>Travel end date</span>
                       <input
                         value={travelDateTo}
-                        onChange={(event) => setTravelDateTo(event.target.value)}
+                        onChange={(event) =>
+                          pairEnabled ? onEndInput(event.target.value) : setTravelDateTo(event.target.value)
+                        }
                         type="date"
                         min={
                           tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp
@@ -584,6 +611,8 @@ export function ContinueTripPage() {
                         max={tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp ? continueAgpToday : undefined}
                         className={continueInputClass}
                       />
+                      {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+                      {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
                     </label>
                     <label className="block">
                       <span className={continueLabelClass}>Group size</span>
