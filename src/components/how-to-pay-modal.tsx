@@ -115,13 +115,13 @@ export function HowToPayModal({ open, target, onClose }: HowToPayModalProps) {
     : []
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-forest-950/45 p-3 sm:items-center sm:p-6">
-      <FocusTrapDialog
-        active={open}
-        className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-forest-100 bg-white shadow-2xl"
-        labelledBy="how-to-pay-title"
-        onClose={onClose}
-      >
+    <FocusTrapDialog
+      active={open}
+      className="fixed inset-0 z-[var(--z-modal,90)] flex items-end justify-center bg-[rgba(4,20,12,0.62)] p-0 pt-[calc(var(--ge-fixed-header-h,6rem)+0.5rem)] sm:items-center sm:p-6 sm:pt-6"
+      labelledBy="how-to-pay-title"
+      onClose={onClose}
+    >
+      <div className="gsol-modal-panel relative max-h-full w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] border border-forest-100 bg-[#ffffff] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[min(92dvh,640px)] sm:rounded-[1.75rem]">
         <div className="border-b border-forest-100 px-5 py-4 sm:px-6">
           <p className="font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.16em] text-brand-600">How to pay</p>
           <h2 className="font-display mt-1 text-xl font-semibold text-forest-950 sm:text-2xl" id="how-to-pay-title">
@@ -219,7 +219,7 @@ export function HowToPayModal({ open, target, onClose }: HowToPayModalProps) {
             </button>
           </div>
         </div>
-      </FocusTrapDialog>
-    </div>
+      </div>
+    </FocusTrapDialog>
   )
 }

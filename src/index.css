@@ -400,6 +400,24 @@ html.gsol-map-fullscreen .gsol-preferred-name-prompt {
   .ge-sticky-below-header {
     top: calc(var(--ge-fixed-header-h) + env(safe-area-inset-top, 0px));
   }
+
+  /** Portal document / modal scroll containers clear the fixed header. */
+  .gsol-modal-panel {
+    scroll-margin-top: calc(var(--ge-fixed-header-h, 6rem) + 0.75rem);
+  }
+}
+
+/* Portal document toolbar outside .ge-page — keep light type on forest. */
+.gsol-portal-doc-toolbar,
+.gsol-portal-doc-toolbar h1,
+.gsol-portal-doc-toolbar p,
+.gsol-portal-doc-toolbar span,
+.gsol-portal-doc-toolbar button {
+  color: #ffffff;
+}
+
+.gsol-portal-doc-toolbar h1 {
+  color: #ffffff !important;
 }
 
 /* Planner / trip step anchors — land below the measured sticky header. */

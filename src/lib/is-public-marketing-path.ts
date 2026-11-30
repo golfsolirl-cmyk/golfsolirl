@@ -14,7 +14,8 @@ export function isPublicMarketingPath(pathname: string): boolean {
     path.startsWith('/package-admin') ||
     path.startsWith('/pay') ||
     path.startsWith('/rate-trip') ||
-    path.startsWith('/quote-reply')
+    path.startsWith('/quote-reply') ||
+    path.startsWith('/dev/')
   ) {
     return false
   }

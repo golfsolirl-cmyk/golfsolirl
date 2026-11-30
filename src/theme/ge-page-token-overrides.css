@@ -86,6 +86,37 @@
   color: var(--text-on-light);
 }
 
+/* Gold CTA chips — keep forest type on mustard/gold fills (beats on-dark white rules). */
+.ge-page .gsol-on-gold,
+.ge-page .gsol-on-gold :is(span, strong, small, svg),
+.ge-page:is([data-dashboard-variant='client'], [data-dashboard-variant='admin'], [data-dashboard-variant='driver'])
+  .gsol-on-gold,
+.ge-page:is([data-dashboard-variant='client'], [data-dashboard-variant='admin'], [data-dashboard-variant='driver'])
+  .gsol-on-gold
+  :is(span, strong, small, svg) {
+  color: #062016 !important;
+  -webkit-text-fill-color: #062016 !important;
+}
+
+/* Modal panels must be fully opaque — --card-bg is rgba(255,255,255,0.96) and
+ * let page content ghost through the Messages composer / How to pay sheets. */
+.gsol-modal-panel,
+.gsol-modal-panel.bg-white,
+.ge-page .gsol-modal-panel,
+.ge-page .gsol-modal-panel.bg-white,
+.gsol-modal-panel[class*='bg-white'],
+.gsol-modal-panel[class*='bg-\\[\\#ffffff\\]'],
+.gsol-modal-panel[class*='bg-[#ffffff]'] {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: var(--text-on-light);
+}
+
+.gsol-modal-overlay {
+  /* Explicit rgba — Tailwind opacity modifiers on CSS-var colours (bg-forest-950/55) often resolve transparent. */
+  background-color: rgba(4, 20, 12, 0.62) !important;
+}
+
 .ge-page [class*='rounded'][class*='border'][class*='bg-white'],
 .ge-page [class*='rounded'][class*='border'][class*='shadow'] {
   box-shadow: var(--card-shadow);
