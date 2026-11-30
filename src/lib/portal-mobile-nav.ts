@@ -5,7 +5,7 @@ import type { PortalBottomNavItem } from '../components/portal-bottom-nav'
 
 export const CLIENT_MOBILE_TAB_ITEMS: readonly PortalBottomNavItem<ClientPortalSectionId>[] = [
   { id: 'home', label: 'Overview', icon: Home },
-  { id: 'trip', label: 'Trip', icon: LayoutDashboard },
+  { id: 'trip', label: 'Planner', icon: LayoutDashboard },
   { id: 'payments', label: 'Pay', icon: CreditCard },
   { id: 'messages', label: 'Requests', icon: MessageCircle }
 ] as const

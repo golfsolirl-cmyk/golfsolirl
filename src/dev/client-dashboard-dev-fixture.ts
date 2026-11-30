@@ -194,7 +194,9 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
             'Day 2': 'Morning tee · Los Naranjos Golf Club · evening at the hotel',
             'Day 3': 'La Cala Golf Resort · afternoon free · dinner nearby',
             'Day 4': 'Real Club Las Brisas · evening at hotel',
-            'Day 5': 'Private transfer to AGP · depart'
+            'Day 5': 'Private transfer to AGP · depart',
+            'Flight number': 'EI 582',
+            'Departure airport': 'Dublin (DUB)'
           }
         }
       }
@@ -229,6 +231,21 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         scheduled_at: '2026-12-13T07:30:00.000Z',
         created_at: '2026-11-22T09:00:00.000Z',
         updated_at: '2026-11-22T09:00:00.000Z'
+      },
+      {
+        id: 'tb-return-agp-1',
+        pickup_label: 'Hotel Riu Costa del Sol',
+        dropoff_label: 'Málaga Airport (AGP)',
+        status: 'pending',
+        cancel_reason: null,
+        payment_status: 'unpaid',
+        payment_attempt: 1,
+        admin_price_eur: 180,
+        deposit_percent: 30,
+        enquiry_reference_id: FIXTURE_REF,
+        scheduled_at: '2026-12-16T10:00:00.000Z',
+        created_at: '2026-11-22T09:05:00.000Z',
+        updated_at: '2026-11-22T09:05:00.000Z'
       }
     ],
     transferPortalDocuments: [],

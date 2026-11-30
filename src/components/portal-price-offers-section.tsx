@@ -7,12 +7,18 @@ import {
   isClientDashboardDevFixtureActive
 } from '../dev/client-dashboard-dev-fixture'
 
-export function PortalPriceOffersSection() {
+type PortalPriceOffersSectionProps = {
+  /** Overview: only the next actionable price, quieter chrome. */
+  readonly variant?: 'full' | 'next-step'
+}
+
+export function PortalPriceOffersSection({ variant = 'full' }: PortalPriceOffersSectionProps = {}) {
   const { session } = useAuth()
   const token = session?.access_token ?? null
   const [offers, setOffers] = useState<PriceOfferAcceptCardOffer[]>([])
   const [loading, setLoading] = useState(true)
   const [tableMissing, setTableMissing] = useState(false)
+  const nextStepOnly = variant === 'next-step'
 
   const load = useCallback(async () => {
     if (import.meta.env.DEV && isClientDashboardDevFixtureActive()) {
@@ -79,25 +85,38 @@ export function PortalPriceOffersSection() {
     )
   }
 
-  if (!loading && offers.length === 0) {
+  const visibleOffers = nextStepOnly
+    ? offers.filter((o) => String(o.status).toLowerCase() === 'priced').slice(0, 1)
+    : offers
+
+  if (!loading && visibleOffers.length === 0) {
     return null
   }
 
   return (
     <section
-      className="scroll-mt-28 rounded-[1.75rem] border border-forest-100 bg-white p-5 shadow-soft sm:p-6"
+      className="scroll-mt-28 rounded-2xl border border-forest-100 bg-white p-5 shadow-soft sm:p-6"
       id="price-offers"
     >
-      <p className="font-ge text-xs font-extrabold uppercase tracking-[0.18em] text-gs-green">Your trip</p>
-      <h2 className="mt-1 font-ge text-xl font-extrabold text-forest-950">Prices &amp; payments</h2>
-      <p className="mt-2 font-ge text-sm text-forest-700">
-        Accept a price when you are happy with it, then pay by bank transfer using the reference we send you.
-      </p>
+      {nextStepOnly ? (
+        <>
+          <p className="font-ge text-xs font-extrabold uppercase tracking-[0.16em] text-brand-600">Next step</p>
+          <h2 className="mt-1 font-display text-lg font-semibold text-forest-950">Accept this price</h2>
+        </>
+      ) : (
+        <>
+          <p className="font-ge text-xs font-extrabold uppercase tracking-[0.18em] text-gs-green">Your trip</p>
+          <h2 className="mt-1 font-ge text-xl font-extrabold text-forest-950">Prices &amp; payments</h2>
+          <p className="mt-2 font-ge text-sm text-forest-700">
+            Accept a price when you are happy with it, then pay by bank transfer using the reference we send you.
+          </p>
+        </>
+      )}
 
       {loading ? <p className="mt-4 font-ge text-sm text-forest-600">Loading…</p> : null}
 
-      <ul className="mt-4 space-y-3">
-        {offers.map((offer) => (
+      <ul className={nextStepOnly ? 'mt-3 space-y-3' : 'mt-4 space-y-3'}>
+        {visibleOffers.map((offer) => (
           <li key={offer.id}>
             <PriceAcceptCard accessToken={token} offer={offer} onChanged={load} />
           </li>

@@ -32,7 +32,7 @@ export type ClientSidebarItem = {
 
 export const CLIENT_SIDEBAR_ITEMS: readonly ClientSidebarItem[] = [
   { id: 'home', label: 'Overview', description: 'What needs your attention next', icon: LayoutDashboard },
-  { id: 'trip', label: 'My trip', description: 'Dates, hotel, courses, and day-by-day map', icon: MapPin },
+  { id: 'trip', label: 'Planner', description: 'Day-by-day plan and transfer map', icon: MapPin },
   { id: 'payments', label: 'Payments & receipts', description: 'Accept prices, pay, and download PDFs', icon: CreditCard },
   { id: 'messages', label: 'Requests', description: 'Extra transfers and messages to us', icon: MessageCircle },
   { id: 'documents', label: 'Documents', description: 'Quotes and letters from Golf Sol', icon: FileText },
