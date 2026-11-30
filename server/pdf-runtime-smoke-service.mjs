@@ -1,18 +1,50 @@
 /**
  * Serverless PDF smoke — proves Chromium HTML→PDF works on this runtime.
  * Used by GET /api/pdf-runtime-smoke (no auth; returns tiny fixture PDF metadata).
+ *
+ * Always exercises the remote pack download path: closes any shared browser,
+ * probes the pack URL, and launches via @sparticuz/chromium-min + that URL
+ * (never a local Playwright/Chrome binary).
  */
-import { closeGsolPdfBrowser, renderGsolEmailHtmlToPdf } from './gsol-email-html-to-pdf.mjs'
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  closeGsolPdfBrowser,
+  renderGsolEmailHtmlToPdf,
+  resolveGsolChromiumPackUrl
+} from './gsol-email-html-to-pdf.mjs'
 
-const CHROMIUM_PACK_URL =
-  process.env.GSOL_CHROMIUM_PACK_URL ||
-  'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.tar'
+const clearChromiumPackCache = () => {
+  // @sparticuz/chromium-min extracts into /tmp; wipe so smoke cannot reuse a stale local pack.
+  const candidates = ['/tmp/chromium', '/tmp/al2023', path.join('/tmp', 'chromium-pack')]
+  for (const dir of candidates) {
+    try {
+      if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true })
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * @param {string} packUrl
+ */
+const probeChromiumPackUrl = async (packUrl) => {
+  const res = await fetch(packUrl, { method: 'HEAD', redirect: 'follow' })
+  return {
+    url: packUrl,
+    status: res.status,
+    ok: res.status >= 200 && res.status < 400,
+    finalUrl: res.url || packUrl
+  }
+}
 
 /**
  * @param {NodeJS.ProcessEnv} [env]
  */
 export const handlePdfRuntimeSmoke = async (env = process.env) => {
   const started = Date.now()
+  const chromiumPackUrl = resolveGsolChromiumPackUrl(env)
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>GSOL PDF smoke</title></head>
 <body>
@@ -34,6 +66,22 @@ export const handlePdfRuntimeSmoke = async (env = process.env) => {
   </table>
 </body></html>`
 
+  await closeGsolPdfBrowser()
+  clearChromiumPackCache()
+  const packProbe = await probeChromiumPackUrl(chromiumPackUrl)
+  if (!packProbe.ok) {
+    return {
+      ok: false,
+      message: `Chromium pack URL not reachable (HTTP ${packProbe.status}). Expected x64 pack for Vercel.`,
+      chromiumPackUrl,
+      chromiumPackEnvOverride: Boolean(String(env.GSOL_CHROMIUM_PACK_URL || '').trim()),
+      packProbe,
+      ms: Date.now() - started,
+      vercel: Boolean(env.VERCEL),
+      region: env.VERCEL_REGION || null
+    }
+  }
+
   try {
     const { filename, bytes } = await renderGsolEmailHtmlToPdf(html, {
       filename: 'gsol-pdf-runtime-smoke.pdf',
@@ -46,8 +94,10 @@ export const handlePdfRuntimeSmoke = async (env = process.env) => {
       bytes: bytes.length,
       ms: Date.now() - started,
       engine: 'puppeteer-core+@sparticuz/chromium-min',
-      chromiumPackUrl: CHROMIUM_PACK_URL,
+      chromiumPackUrl,
       chromiumPackEnvOverride: Boolean(String(env.GSOL_CHROMIUM_PACK_URL || '').trim()),
+      packProbe,
+      remotePackExercised: true,
       vercel: Boolean(env.VERCEL),
       region: env.VERCEL_REGION || null
     }

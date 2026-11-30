@@ -75,6 +75,7 @@ import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
 import { handlePortalDocumentView } from '../server/portal-document-view-service.mjs'
 import { handlePdfRuntimeSmoke } from '../server/pdf-runtime-smoke-service.mjs'
+import { resolveGsolChromiumPackUrl } from '../server/gsol-email-html-to-pdf.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
   handleAdminLogin,
@@ -1247,9 +1248,7 @@ export default async function handler(req, res) {
             ok: false,
             message: e instanceof Error ? e.message : 'PDF runtime smoke failed.',
             vercel: Boolean(process.env.VERCEL),
-            chromiumPackUrl:
-              process.env.GSOL_CHROMIUM_PACK_URL ||
-              'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.tar'
+            chromiumPackUrl: resolveGsolChromiumPackUrl(process.env)
           })
         }
         return

@@ -8,10 +8,17 @@
 /** @type {import('puppeteer-core').Browser | null} */
 let sharedBrowser = null
 
-/** Match installed @sparticuz/chromium-min major. */
-const CHROMIUM_PACK_URL =
-  process.env.GSOL_CHROMIUM_PACK_URL ||
-  'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.tar'
+/**
+ * Remote Chromium pack for @sparticuz/chromium-min (Vercel x64).
+ * Override with GSOL_CHROMIUM_PACK_URL when needed.
+ * Note: v138+ ships arch-specific assets (`pack.x64.tar` / `pack.arm64.tar`) —
+ * the un-suffixed `pack.tar` 404s.
+ */
+export const DEFAULT_GSOL_CHROMIUM_PACK_URL =
+  'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.x64.tar'
+
+export const resolveGsolChromiumPackUrl = (env = process.env) =>
+  String(env.GSOL_CHROMIUM_PACK_URL || '').trim() || DEFAULT_GSOL_CHROMIUM_PACK_URL
 
 /** Zero-clip rules — Thomas: no truncated / overlapping text on any PDF. */
 export const GSOL_PDF_ZERO_CLIP_CSS = `
@@ -103,6 +110,7 @@ body.gsol-pdf-print-root { margin: 0; padding: 0; background: #ffffff !important
  */
 export const getGsolPdfChromium = async () => {
   if (sharedBrowser?.connected) return sharedBrowser
+  const packUrl = resolveGsolChromiumPackUrl()
   try {
     const [{ default: chromium }, { default: puppeteer }] = await Promise.all([
       import('@sparticuz/chromium-min'),
@@ -111,14 +119,14 @@ export const getGsolPdfChromium = async () => {
     sharedBrowser = await puppeteer.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(CHROMIUM_PACK_URL),
+      executablePath: await chromium.executablePath(packUrl),
       headless: chromium.headless
     })
     return sharedBrowser
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     throw new Error(
-      `PDF Chromium failed to launch (${msg}). Ensure @sparticuz/chromium-min and puppeteer-core are installed, and ${CHROMIUM_PACK_URL} is reachable.`
+      `PDF Chromium failed to launch (${msg}). Ensure @sparticuz/chromium-min and puppeteer-core are installed, and ${packUrl} is reachable.`
     )
   }
 }
