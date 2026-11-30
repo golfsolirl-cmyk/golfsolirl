@@ -8,7 +8,6 @@ import { BankTransferPayCard, type BankTransferPayEnquiryHint } from '../compone
 import { ClientPortalPaymentsDue } from '../components/client-portal-payments-due'
 import { HowToPayModal, type HowToPayTarget } from '../components/how-to-pay-modal'
 import { ClientTransferPassPanel } from '../components/client-transfer-pass-panel'
-import { PortalPerksPanel } from '../components/portal-perks-panel'
 import {
   ClientPortalShell,
   ClientPortalSection,
@@ -29,27 +28,22 @@ import {
   type ProposalRowLite,
   type TransferPortalDocumentRow
 } from '../components/portal-client-proposals-pdf-viewer'
-import { PortalAddToYourTripStrip } from '../components/portal-add-to-your-trip-strip'
 import { PortalTripBuilderRequests } from '../components/portal-trip-builder-requests'
-import { ClientPortalSectionGuide } from '../components/client-portal-section-guide'
 import { PortalInterestCategoryGlyph } from '../components/portal-interest-category-glyph'
 import { PortalClientDataCard } from '../components/portal-client-data-card'
 import { PortalTransferRequestsSection } from '../components/portal-transfer-requests-section'
 import { PortalExtraTransferRequestPanel } from '../components/portal-extra-transfer-request-form'
 import { PortalPriceOffersSection } from '../components/portal-price-offers-section'
-import { PortalOverviewTripSummary } from '../components/portal-overview-trip-summary'
-import { PortalOverviewPaymentStatus } from '../components/portal-overview-payment-status'
+import { PortalHomeHub } from '../components/portal-home-hub'
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
 import { PortalTripPlannerSection } from '../components/portal-trip-planner-section'
 import { PortalTransfersTab } from '../components/portal-transfers-tab'
 import { PortalYourDriverCard } from '../components/portal-your-driver-card'
 import { isTransferPaidInFull } from '../lib/portal-transfer-driver-contact'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
-import { IrelandPaymentsTrust } from '../components/ireland-payments-trust'
 import { DashboardLayout } from '../components/dashboard-layout'
 import {
   buildClientDataCardSections,
-  buildClientSubmittedFormsSections,
   clientEnquiryDisplayFullName,
   clientGreetingFirstName,
   type ClientEnquiryRowLite
@@ -67,7 +61,6 @@ import {
   clearTripWorkspaceDraft,
   emptyTripWorkspaceDraft,
   ensureTripWorkspaceDraftShape,
-  illustrativeTripPriceRangeEur,
   isLikelyEnquiryReferenceId,
   loadTripWorkspaceDraft,
   normalizeTransferStops,
@@ -266,7 +259,7 @@ type ClientPortalTransferBookingRow = {
 }
 
 export function ClientDashboardPage() {
-  const { session, profile, isLoading, refreshProfile } = useAuth()
+  const { session, profile, isLoading, refreshProfile, signOut } = useAuth()
   const contactSyncAttempted = useRef(false)
   const [devFixtureActive] = useState(() =>
     import.meta.env.DEV ? isClientDashboardDevFixtureActive() : false
@@ -1864,11 +1857,6 @@ export function ClientDashboardPage() {
     [profile, session?.user?.email]
   )
 
-  const submittedFormsSections = useMemo(
-    () => buildClientSubmittedFormsSections(enquiries, packageBuilds),
-    [enquiries, packageBuilds]
-  )
-
   const dashboardPaymentBanner = useMemo(():
     | { kind: 'transfer_paid'; headline: string; detail: string }
     | { kind: 'plain'; text: string }
@@ -1995,28 +1983,6 @@ export function ClientDashboardPage() {
   const showPdfLibraryOnDashboard =
     profile?.portal_pdf_library_enabled === true && (documentAccess.terms || documentAccess.welcome)
 
-  const tripIllustrative =
-    tripDraft && (tripDraft.stages.transfer || tripDraft.stages.golf || tripDraft.stages.hotel)
-      ? illustrativeTripPriceRangeEur(tripDraft)
-      : null
-
-  const unreadMessagesCue =
-    hasUnreadInterestReplies ? (
-      <button
-        className="w-full rounded-2xl border border-emerald-300/80 bg-fairway-50/95 px-4 py-3.5 text-left shadow-sm transition hover:border-fairway-400"
-        onClick={() => openTeamMessagingAndScroll()}
-        type="button"
-      >
-        <span className="flex items-center gap-3">
-          <MessageCircle className="h-5 w-5 shrink-0 text-emerald-800" aria-hidden />
-          <span>
-            <span className="block text-xs font-bold uppercase tracking-[0.14em] text-brand-700">New reply</span>
-            <span className="block text-sm font-semibold text-forest-950">We replied in your interest messages — open Requests</span>
-          </span>
-        </span>
-      </button>
-    ) : null
-
   const vatTreatmentFromHero = (t: ClientPortalTransferHeroRow): TransferReceiptVatTreatment =>
     t.admin_price_vat_treatment === 'services'
       ? 'services'
@@ -2120,67 +2086,52 @@ export function ClientDashboardPage() {
 
       <ClientPortalShell
         activeSection={activeClientSection}
+        clientBookingRef={accountRefForUi.trim() ? accountRefForUi : null}
+        clientFirstName={greetingFirst}
+        clientTripDatesLine={clientTripDatesLine}
         onSectionChange={setActiveClientSection}
+        onSignOut={() => void signOut()}
+        showAdminLink={profile?.role === 'admin'}
         unreadMessages={hasUnreadInterestReplies}
       >
-        <div className={dashboardPaymentBanner ? 'mb-8 space-y-3' : 'mb-8'}>
-          {dashboardPaymentBanner ? (
-                <div
-                  className="flex flex-col gap-3 rounded-2xl border border-emerald-300/80 bg-fairway-50/95 px-4 py-3.5 text-forest-950 shadow-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
-                  role="status"
-                >
-                  <div className="min-w-0 flex-1">
-                    {dashboardPaymentBanner.kind === 'transfer_paid' ? (
-                      <>
-                        <p className="font-display text-base font-semibold tracking-tight text-forest-950 md:text-lg">
-                          {dashboardPaymentBanner.headline}
-                        </p>
-                        <p className="mt-2 text-base leading-relaxed text-emerald-900/95 md:text-lg">{dashboardPaymentBanner.detail}</p>
-                      </>
-                    ) : (
-                      <p className="text-base leading-relaxed text-forest-950 md:text-lg">{dashboardPaymentBanner.text}</p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-                    {dashboardPaymentBanner.kind === 'transfer_paid' && stripePaidTransferBookingId ? (
-                      <LuxuryButton
-                        className="!px-4 !py-2 !text-xs"
-                        onClick={() => setTransferServiceCardBookingId(stripePaidTransferBookingId)}
-                        type="button"
-                        variant="secondary"
-                      >
-                        View transfer card
-                      </LuxuryButton>
-                    ) : null}
-                    <button
-                      className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 underline decoration-fairway-600/60"
-                      onClick={() => {
-                        setInvoiceUrlBanner(null)
-                        setStripePaidTransferBookingId(null)
-                      }}
-                      type="button"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-        </div>
-
-        <ClientPortalSectionGuide activeSection={activeClientSection} />
+        {dashboardPaymentBanner ? (
+          <div
+            className="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-300/80 bg-fairway-50/95 px-4 py-3.5 text-forest-950 shadow-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+            role="status"
+          >
+            <div className="min-w-0 flex-1">
+              {dashboardPaymentBanner.kind === 'transfer_paid' ? (
+                <>
+                  <p className="font-display text-base font-semibold tracking-tight text-forest-950">
+                    {dashboardPaymentBanner.headline}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-emerald-900/95">{dashboardPaymentBanner.detail}</p>
+                </>
+              ) : (
+                <p className="text-sm leading-relaxed text-forest-950">{dashboardPaymentBanner.text}</p>
+              )}
+            </div>
+            <button
+              className="min-h-11 shrink-0 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800 underline decoration-fairway-600/60"
+              onClick={() => {
+                setInvoiceUrlBanner(null)
+                setStripePaidTransferBookingId(null)
+              }}
+              type="button"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
 
         <ClientPortalSection activeSection={activeClientSection} section="home">
-          <div className="space-y-6">
-            <PortalPriceOffersSection variant="next-step" />
-            <PortalOverviewTripSummary
-              enquiries={enquiries}
-              onOpenPlanner={() => setActiveClientSection('trip')}
-            />
-            <PortalOverviewPaymentStatus
-              onOpenPayments={() => setActiveClientSection('payments')}
-              transfers={transferBookingsPortal}
-            />
-            {(() => {
+          <PortalHomeHub
+            documentsAvailable={
+              showProposalsPortal ||
+              transferPortalDocuments.length > 0 ||
+              Boolean(documentAccess.terms || documentAccess.welcome)
+            }
+            driverSlot={(() => {
               const upcoming = transferBookingsPortal
                 .filter(
                   (t) =>
@@ -2208,28 +2159,33 @@ export function ClientDashboardPage() {
                 />
               )
             })()}
-            {unreadMessagesCue}
+            enquiries={enquiries}
+            hasUnreadMessages={hasUnreadInterestReplies}
+            onOpenDocuments={() => setActiveClientSection('documents')}
+            onOpenMessages={() => setActiveClientSection('messages')}
+            onOpenPayments={() => setActiveClientSection('payments')}
+            onOpenPlan={() => setActiveClientSection('trip')}
+            onOpenTransfers={() => setActiveClientSection('transfers')}
+            transfers={transferBookingsPortal}
+          />
+          <div className="mt-6">
+            <PortalPriceOffersSection variant="next-step" />
           </div>
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="transfers">
-          <PortalTransfersTab bookings={transferBookingsPortal} guestFirstName={greetingFirst} />
-        </ClientPortalSection>
-
-        <ClientPortalSection activeSection={activeClientSection} section="pass" showWhen={['trip', 'pass', 'perks']}>
-          <ClientTransferPassPanel
-            guestName={greetingFullName || greetingFirst || 'Guest'}
-            onSelectUnpaid={() => setActiveClientSection('payments')}
-            transfers={transferBookingsPortal}
-          />
-        </ClientPortalSection>
-
-        <ClientPortalSection activeSection={activeClientSection} section="perks" showWhen={['trip', 'pass', 'perks']}>
-          <PortalPerksPanel clubConciergeEnabled={profile?.portal_club_concierge_enabled === true} />
+          <div className="space-y-6">
+            <PortalTransfersTab bookings={transferBookingsPortal} guestFirstName={greetingFirst} />
+            <ClientTransferPassPanel
+              guestName={greetingFullName || greetingFirst || 'Guest'}
+              onSelectUnpaid={() => setActiveClientSection('payments')}
+              transfers={transferBookingsPortal}
+            />
+          </div>
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="payments">
-          <div className="space-y-8">
+          <div className="space-y-6">
             <BankTransferPayCard audience="client" enquiryHint={bankTransferEnquiryHint} />
             <PortalPriceOffersSection />
             <ClientPortalPaymentsDue
@@ -2257,38 +2213,24 @@ export function ClientDashboardPage() {
               userId={session.user.id}
             />
             {tripInvoicesPanel ?? (
-              <section className="rounded-2xl border border-forest-100 bg-white p-6 shadow-sm md:p-8">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Pay</p>
-                <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950">Invoices &amp; receipts</h2>
-                <p className="mt-2 max-w-2xl text-base text-forest-700">
-                  Trip invoices appear here when we send them. Transfer payments are in the section above — pay by Monzo bank transfer.
+              <section className="rounded-2xl border border-forest-100 bg-white p-5 shadow-sm">
+                <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-600">Invoices</p>
+                <p className="mt-2 text-sm text-forest-700">
+                  Trip invoices appear here when we send them. Pay by Monzo bank transfer.
                 </p>
               </section>
             )}
-            <IrelandPaymentsTrust tone="muted" />
           </div>
         </ClientPortalSection>
 
         <ClientPortalSection activeSection={activeClientSection} section="trip" showWhen={['trip', 'pass', 'perks']}>
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PortalTripPlannerSection
           enquiries={enquiries}
           firstName={greetingFirst || null}
           transfers={transferBookingsPortal}
         />
-        <PortalAddToYourTripStrip onSelect={openInterestModal} variant="page" />
         {accountCardSections.length > 0 ? <PortalClientDataCard sections={accountCardSections} /> : null}
-        <details className="rounded-2xl border border-forest-100 bg-white px-5 py-4 shadow-soft">
-          <summary className="cursor-pointer list-none font-display text-lg font-semibold text-forest-950">
-            Forms you sent us
-          </summary>
-          <p className="mt-2 text-sm leading-relaxed text-forest-700">
-            Website quotes and requests from this login.
-          </p>
-          <div className="mt-4">
-            <PortalClientDataCard sections={submittedFormsSections} />
-          </div>
-        </details>
         <PortalTransferRequestsSection
           bookings={transferBookingsPortal}
           enquiries={enquiries}
@@ -2497,23 +2439,6 @@ export function ClientDashboardPage() {
               )}
             </div>
           </div>
-
-          {tripIllustrative ? (
-            <div className="mt-8 rounded-2xl border border-forest-200 bg-white px-5 py-4 text-sm text-forest-800">
-              <p className="font-semibold text-forest-950">Rough guide only (not your final price)</p>
-              <p className="mt-1 text-forest-700">
-                From roughly{' '}
-                <span className="font-semibold text-forest-900">
-                  {new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(tripIllustrative.low)}
-                </span>{' '}
-                to{' '}
-                <span className="font-semibold text-forest-900">
-                  {new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(tripIllustrative.high)}
-                </span>
-                . We’ll confirm exact pricing after you send this build.
-              </p>
-            </div>
-          ) : null}
 
           {tripBuildMessage ? (
             <p

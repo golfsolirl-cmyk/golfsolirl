@@ -52,6 +52,10 @@
      */
     --ge-fixed-header-h: 9.5rem;
 
+    /** Client desk app chrome — compact top bar + bottom tabs (no public navbar). */
+    --client-app-header-h: 3.75rem;
+    --client-bottom-nav-h: 5.25rem;
+
     /**
      * Site stacking scale — page content / maps must stay below the header.
      * Only chrome overlays (burger, modals, toasts, cookie, FABs) sit above it.

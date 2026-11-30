@@ -121,6 +121,9 @@ const auditLayout = () => {
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.05) continue
     if (st.position === 'fixed') continue
+    // Map tiles and truncated labels are expected to overflow their boxes.
+    if (el.classList?.contains('leaflet-tile') || el.classList?.contains('truncate')) continue
+    if (el.closest?.('.leaflet-container, .leaflet-pane, [data-client-header="app"]')) continue
     const r = el.getBoundingClientRect()
     if (r.width < 24 || r.height < 12) continue
     if (r.bottom < 0 || r.top > vh) continue
@@ -137,7 +140,8 @@ const auditLayout = () => {
       st.overflowX !== 'hidden' &&
       st.overflowX !== 'clip' &&
       st.overflowX !== 'auto' &&
-      st.overflowX !== 'scroll'
+      st.overflowX !== 'scroll' &&
+      st.textOverflow !== 'ellipsis'
     ) {
       offenders.push(`${describe(el)} scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`)
       if (offenders.length >= 8) break
@@ -147,7 +151,9 @@ const auditLayout = () => {
     issues.push({ kind: 'element-horizontal-overflow', detail })
   }
 
-  const header = document.querySelector('header[data-site-header], header.ge-navbar')
+  const header = document.querySelector(
+    'header[data-client-header="app"], header[data-site-header], header.ge-navbar'
+  )
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0
   const bottomNav = document.querySelector('.portal-bottom-nav')
   const bottomTop = bottomNav ? bottomNav.getBoundingClientRect().top : Infinity

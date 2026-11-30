@@ -74,6 +74,8 @@ type ClientSidebarProps = {
   readonly mobileOpen: boolean
   readonly onMobileClose: () => void
   readonly unreadMessages?: boolean
+  readonly onSignOut?: () => void | Promise<void>
+  readonly showAdminLink?: boolean
 }
 
 function NavButton({
@@ -92,7 +94,7 @@ function NavButton({
     <button
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'group relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
+        'group relative flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
         active
           ? 'bg-fairway-50/90 ring-1 ring-fairway-200/80'
           : 'hover:bg-forest-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-400'
@@ -121,15 +123,78 @@ function NavButton({
   )
 }
 
-export function ClientSidebar({
+function SidebarBody({
+  navActive,
+  unreadMessages,
+  onSelect,
+  onSignOut,
+  showAdminLink,
+  showMobileBrand
+}: {
+  readonly navActive: ClientPortalNavId
+  readonly unreadMessages: boolean
+  readonly onSelect: (id: ClientPortalNavId) => void
+  readonly onSignOut?: () => void | Promise<void>
+  readonly showAdminLink: boolean
+  readonly showMobileBrand: boolean
+}) {
+  return (
+    <>
+      {showMobileBrand ? (
+        <div className="flex items-center gap-3 border-b border-forest-100 px-5 py-4">
+          <BrandLogoPicture
+            alt="Golf Sol Ireland"
+            className="h-9 w-auto object-contain"
+            height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
+            width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
+          />
+          <p className="truncate text-sm font-bold text-forest-950">Menu</p>
+        </div>
+      ) : null}
+      <nav aria-label="Client portal sections" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+        {CLIENT_SIDEBAR_ITEMS.map((item) => (
+          <NavButton
+            active={navActive === item.id}
+            badge={item.id === 'messages' && unreadMessages}
+            item={item}
+            key={item.id}
+            onSelect={() => onSelect(item.id)}
+          />
+        ))}
+      </nav>
+      <div className="mt-auto space-y-2 border-t border-forest-100 px-3 py-4">
+        {showAdminLink ? (
+          <a
+            className="flex min-h-11 items-center justify-center rounded-xl border border-forest-200 px-3 text-sm font-semibold text-forest-900 hover:bg-forest-50"
+            href="/admin"
+          >
+            Admin dashboard
+          </a>
+        ) : null}
+        {onSignOut ? (
+          <button
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-forest-900 px-3 text-sm font-semibold text-white hover:bg-forest-800"
+            onClick={() => void onSignOut()}
+            type="button"
+          >
+            Sign out
+          </button>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
+export function ClientMobileMenuDrawer({
   activeSection,
   onSectionChange,
   mobileOpen,
   onMobileClose,
-  unreadMessages = false
+  unreadMessages = false,
+  onSignOut,
+  showAdminLink = false
 }: ClientSidebarProps) {
   const navActive = clientNavIdForSection(activeSection)
-
   const select = (id: ClientPortalNavId) => {
     onSectionChange(id)
     onMobileClose()
@@ -145,34 +210,50 @@ export function ClientSidebar({
           type="button"
         />
       ) : null}
-
       <aside
         className={cx(
-          'fixed inset-y-0 left-0 z-50 flex w-[min(100vw-2.5rem,18rem)] flex-col border-r border-forest-100 bg-offwhite shadow-xl transition-transform duration-300 lg:sticky lg:top-6 lg:z-auto lg:max-h-[calc(100vh-3rem)] lg:w-[16rem] lg:shrink-0 lg:translate-x-0 lg:self-start lg:rounded-[1.75rem] lg:border lg:shadow-soft',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          'fixed inset-y-0 left-0 z-50 flex w-[min(100vw-2.5rem,18rem)] flex-col border-r border-forest-100 bg-white shadow-xl transition-transform duration-300 lg:hidden',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex items-center gap-3 border-b border-forest-100 px-5 py-4">
-          <BrandLogoPicture
-            alt="Golf Sol Ireland"
-            className="h-9 w-auto object-contain"
-            height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
-            width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
-          />
-          <p className="truncate text-sm font-bold text-forest-950">Trip desk</p>
-        </div>
-        <nav aria-label="Client portal sections" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-          {CLIENT_SIDEBAR_ITEMS.map((item) => (
-            <NavButton
-              active={navActive === item.id}
-              badge={item.id === 'messages' && unreadMessages}
-              item={item}
-              key={item.id}
-              onSelect={() => select(item.id)}
-            />
-          ))}
-        </nav>
+        <SidebarBody
+          navActive={navActive}
+          onSelect={select}
+          onSignOut={onSignOut}
+          showAdminLink={showAdminLink}
+          showMobileBrand
+          unreadMessages={unreadMessages}
+        />
       </aside>
     </>
+  )
+}
+
+/** Desktop sticky nav column — only rendered from lg up inside the content flex row. */
+export function ClientSidebar({
+  activeSection,
+  onSectionChange,
+  onMobileClose,
+  unreadMessages = false,
+  onSignOut,
+  showAdminLink = false
+}: ClientSidebarProps) {
+  const navActive = clientNavIdForSection(activeSection)
+  const select = (id: ClientPortalNavId) => {
+    onSectionChange(id)
+    onMobileClose()
+  }
+
+  return (
+    <aside className="sticky top-[calc(var(--client-app-header-h)+0.75rem)] z-auto hidden max-h-[calc(100vh-var(--client-app-header-h)-1.5rem)] w-[15.5rem] shrink-0 flex-col self-start rounded-2xl border border-forest-100 bg-white shadow-soft lg:flex">
+      <SidebarBody
+        navActive={navActive}
+        onSelect={select}
+        onSignOut={onSignOut}
+        showAdminLink={showAdminLink}
+        showMobileBrand={false}
+        unreadMessages={unreadMessages}
+      />
+    </aside>
   )
 }

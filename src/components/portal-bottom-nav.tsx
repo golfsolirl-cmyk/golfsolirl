@@ -44,7 +44,7 @@ export function PortalBottomNav<T extends string>({
               <button
                 aria-current={active ? 'page' : undefined}
                 className={cx(
-                  'relative flex w-full flex-col items-center gap-0.5 px-0.5 py-2 text-center transition duration-200 sm:gap-1 sm:px-1 sm:py-2.5',
+                  'relative flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center transition duration-200 sm:gap-1 sm:px-1 sm:py-2.5',
                   active
                     ? 'bg-fairway-50 text-brand-800'
                     : 'text-forest-800 hover:text-forest-950'
