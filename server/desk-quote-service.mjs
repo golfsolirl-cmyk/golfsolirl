@@ -23,6 +23,7 @@ import {
   resolvePaymentRequestAmounts,
   roundMoney2
 } from '../shared/payment-request-mode.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const throwStatus = (message, statusCode) => {
   const err = new Error(message)
@@ -1094,6 +1095,7 @@ export const handleDeskQuoteDecision = async (body, env = process.env) => {
   if (!row) {
     throwStatus('This quote link has expired or is not recognised.', 404)
   }
+  await assertCustomerEmailAllowed(db, row.customer_email)
   if (row.status === 'paid') {
     return { ok: true, status: 'paid', message: 'This trip is already paid. Your receipt is on its way by email.' }
   }

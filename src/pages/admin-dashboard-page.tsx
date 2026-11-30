@@ -27,6 +27,7 @@ import { AdminEmailsCommsDesk } from '../components/admin-emails-comms-desk'
 import { AdminMailDesk, type AdminMailSeed } from '../components/admin-mail-desk'
 import { AdminCustomersDesk, type AdminCustomerDeskSeed } from '../components/admin-customers-desk'
 import { AdminCustomerEmailLink } from '../components/tow-admin/admin-customer-email-link'
+import { AdminBlockedEmailsProvider } from '../components/tow-admin/admin-blocked-emails-context'
 import { AdminEnquiryCardQueue } from '../components/admin-enquiry-card-queue'
 import { ClientDocumentDesk } from '../components/client-documents/client-document-desk'
 import { TransferPaymentStatusBadge } from '../components/transfer-payment-status-badge'
@@ -4066,6 +4067,7 @@ export function AdminDashboardPage() {
   }
 
   return (
+    <AdminBlockedEmailsProvider>
     <DashboardLayout
       kicker="Admin"
       subtitle="Start with New quotes. Price the trip, then the guest can pay from their dashboard."
@@ -8234,5 +8236,6 @@ export function AdminDashboardPage() {
 
       </AdminPortalShell>
     </DashboardLayout>
+    </AdminBlockedEmailsProvider>
   )
 }

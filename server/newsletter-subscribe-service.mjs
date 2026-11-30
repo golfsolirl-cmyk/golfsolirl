@@ -5,6 +5,7 @@ import { emailFonts, escapeHtml, gs } from './branded-email-shell.mjs'
 import { gsolEmailBrand } from './email-constants.mjs'
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml } from './email-layout.mjs'
 import { resolveResendToAddress } from './resend-delivery-email.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const throwStatus = (message, code = 400) => {
   const error = new Error(message)
@@ -95,6 +96,7 @@ export const handleNewsletterSubscribe = async (payload, env, meta = {}) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  await assertCustomerEmailAllowed(admin, email)
   const now = new Date().toISOString()
 
   const { data: existing, error: lookupError } = await admin

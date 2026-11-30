@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { assertApiRateLimit } from './api-rate-limit.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const throwStatus = (message, code = 400) => {
   const e = new Error(message)
@@ -63,6 +64,7 @@ export const handleWebsiteTestimonialSubmit = async (env, meta = {}) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  await assertCustomerEmailAllowed(admin, email)
 
   const { data, error } = await admin
     .from('website_testimonials')

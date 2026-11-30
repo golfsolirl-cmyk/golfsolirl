@@ -26,6 +26,7 @@ import {
   buildPriceQuestionAdminEmail
 } from './price-offer-emails.mjs'
 import { issuePriceOfferReceipt, issuePriceOfferRefundReceipt } from './price-offer-receipt.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const TABLE = 'portal_price_offers'
 
@@ -460,6 +461,10 @@ export const handlePriceOffer = async (payload = {}, env = process.env, meta = {
   const admin = adminClient(env)
   const user = await requireUser(admin, meta.authHeader)
   const profile = await requireProfile(admin, user.id)
+
+  if (action === 'accept' || action === 'question' || action === 'list_mine') {
+    await assertCustomerEmailAllowed(admin, profile.email || user.email || '')
+  }
 
   if (action === 'list_mine') {
     const { data, error } = await admin

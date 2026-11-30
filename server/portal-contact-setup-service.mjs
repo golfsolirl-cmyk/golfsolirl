@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createEnquiryReferenceId } from '../shared/document-templates.mjs'
 import { computePhoneUniquenessKey } from './phone-e164.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const throwStatus = (message, statusCode) => {
   const err = new Error(message)
@@ -38,6 +39,9 @@ export const handlePortalContactSetup = async (payload = {}, env = process.env, 
   }
 
   const userId = userData.user.id
+  if (userData.user.email) {
+    await assertCustomerEmailAllowed(admin, userData.user.email)
+  }
 
   const { data: profile, error: profErr } = await admin
     .from('profiles')

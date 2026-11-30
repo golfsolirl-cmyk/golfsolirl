@@ -12,6 +12,24 @@ async function adminAuthHeader(): Promise<string | undefined> {
   }
 }
 
+async function postLookup<T>(body: Record<string, unknown>): Promise<T> {
+  const authHeader = await adminAuthHeader()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (authHeader) headers.Authorization = authHeader
+
+  const res = await fetch('/api/admin-customer-lookup', {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(body)
+  })
+  const data = (await res.json().catch(() => ({}))) as T & { message?: string }
+  if (!res.ok) {
+    throw new Error(data.message || 'Request failed.')
+  }
+  return data
+}
+
 export type CustomerLookupItem = {
   id: string
   type: string
@@ -27,6 +45,7 @@ export type CustomerLookupItem = {
 
 export type CustomerLookupSummary = {
   email: string
+  emailBlocked?: boolean
   names: string[]
   phones: string[]
   portalAccount: boolean
@@ -45,6 +64,7 @@ export type CustomerLookupResult = {
   ok: boolean
   found: boolean
   email: string
+  emailBlocked?: boolean
   summary: CustomerLookupSummary | null
   items: CustomerLookupItem[]
   typeCounts: Record<string, number>
@@ -52,20 +72,28 @@ export type CustomerLookupResult = {
   message?: string
 }
 
-export async function fetchCustomerLookup(email: string): Promise<CustomerLookupResult> {
-  const authHeader = await adminAuthHeader()
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (authHeader) headers.Authorization = authHeader
+export type BlockedEmailRow = {
+  email: string
+  reason: string
+  blockedBy: string
+  blockedAt: string
+  blockedAtLabel: string
+  source?: string
+}
 
-  const res = await fetch('/api/admin-customer-lookup', {
-    method: 'POST',
-    credentials: 'include',
-    headers,
-    body: JSON.stringify({ email })
-  })
-  const data = (await res.json().catch(() => ({}))) as CustomerLookupResult
-  if (!res.ok) {
-    throw new Error(data.message || 'Lookup failed.')
-  }
-  return data
+export async function fetchCustomerLookup(email: string): Promise<CustomerLookupResult> {
+  return postLookup<CustomerLookupResult>({ action: 'lookup', email })
+}
+
+export async function fetchBlockedEmails(): Promise<BlockedEmailRow[]> {
+  const data = await postLookup<{ blocks: BlockedEmailRow[] }>({ action: 'list_blocked' })
+  return data.blocks || []
+}
+
+export async function blockCustomerEmailApi(email: string, reason: string): Promise<void> {
+  await postLookup({ action: 'block', email, reason })
+}
+
+export async function unblockCustomerEmailApi(email: string): Promise<void> {
+  await postLookup({ action: 'unblock', email })
 }

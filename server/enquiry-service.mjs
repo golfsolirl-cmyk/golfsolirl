@@ -17,7 +17,7 @@ import {
 import { runPostEnquiryPortalInviteJob } from './post-enquiry-portal-invite.mjs'
 import { insertTransferBookingFromWebsiteEnquiry } from './insert-transfer-booking-from-enquiry.mjs'
 import { assertEnquiryDriverDatesNotBlocked } from './enquiry-booked-dates.mjs'
-import { ensureEmailAccountAnchor, isAuthEmailBlocked } from './email-address-registry.mjs'
+import { assertCustomerEmailAllowed, ensureEmailAccountAnchor } from './email-address-registry.mjs'
 import { assertApiRateLimit, parsePositiveInt } from './api-rate-limit.mjs'
 import { computePhoneUniquenessKey, validateMobilePhoneInput } from './phone-e164.mjs'
 import { assertEnquirySpamProtection } from './enquiry-spam-guard.mjs'
@@ -1175,6 +1175,9 @@ export const handleEnquirySubmission = async (payload, env = process.env, runtim
     const sb = createClient(sbUrl, sbKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     })
+    if (enquiry.email) {
+      await assertCustomerEmailAllowed(sb, enquiry.email)
+    }
     await assertNoDuplicatePhoneForWebsiteEnquiry(sb, enquiry.phoneWhatsApp, env)
     await assertEnquiryDriverDatesNotBlocked(sb, enquiry)
   }
@@ -1453,6 +1456,16 @@ export const handleTermsEmailRequest = async (payload, env = process.env) => {
     const error = new Error(missingConfigMessage)
     error.statusCode = 500
     throw error
+  }
+
+  const sbUrl = typeof env.SUPABASE_URL === 'string' ? env.SUPABASE_URL.trim() : ''
+  const sbKey = typeof env.SUPABASE_SERVICE_ROLE_KEY === 'string' ? env.SUPABASE_SERVICE_ROLE_KEY.trim() : ''
+  if (sbUrl && sbKey) {
+    const { createClient } = await import('@supabase/supabase-js')
+    const sb = createClient(sbUrl, sbKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    })
+    await assertCustomerEmailAllowed(sb, email)
   }
 
   const sentDate = formatDocumentDate()

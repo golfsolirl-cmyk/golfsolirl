@@ -1,7 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
-import { isAuthEmailBlocked } from './email-address-registry.mjs'
+import {
+  blockCustomerEmail,
+  isAuthEmailBlocked,
+  listBlockedCustomerEmails,
+  unblockCustomerEmail
+} from './email-address-registry.mjs'
 import { createEnquiryReferenceId } from '../shared/document-templates.mjs'
 import { buildBrandedPortalMagicLinkEmailHtml } from './branded-client-portal-email.mjs'
 import { finalizeGsolEmailHtml } from './email-layout.mjs'
@@ -486,15 +491,16 @@ export const handleAdminPortalClient = async (payload = {}, env = process.env, m
   }
 
   if (action === 'list_auth_email_blocks') {
-    const { data, error } = await admin
-      .from('auth_email_blocks')
-      .select('email, blocked_at, reason')
-      .order('blocked_at', { ascending: false })
-      .limit(200)
-    if (error) {
-      throwStatus(error.message, 500)
+    const blocks = await listBlockedCustomerEmails(admin)
+    return {
+      ok: true,
+      blocks: blocks.map((b) => ({
+        email: b.email,
+        blocked_at: b.blockedAt,
+        reason: b.reason || null,
+        blocked_by: b.blockedBy || null
+      }))
     }
-    return { ok: true, blocks: data ?? [] }
   }
 
   if (action === 'block_auth_email') {
@@ -503,17 +509,9 @@ export const handleAdminPortalClient = async (payload = {}, env = process.env, m
       throwStatus('Valid email is required.', 400)
     }
     const reason = typeof payload.reason === 'string' ? payload.reason.trim().slice(0, 500) : ''
-    const { error } = await admin.from('auth_email_blocks').upsert(
-      {
-        email: emailRaw,
-        reason: reason || null,
-        blocked_at: new Date().toISOString()
-      },
-      { onConflict: 'email' }
-    )
-    if (error) {
-      throwStatus(error.message, 500)
-    }
+    const actor =
+      typeof auth.user?.email === 'string' ? auth.user.email.trim().toLowerCase() : 'admin'
+    await blockCustomerEmail(admin, { email: emailRaw, reason, blockedBy: actor })
     return { ok: true, blocked: true }
   }
 
@@ -522,10 +520,7 @@ export const handleAdminPortalClient = async (payload = {}, env = process.env, m
     if (!emailRaw || !isValidEmail(emailRaw)) {
       throwStatus('Valid email is required.', 400)
     }
-    const { error } = await admin.from('auth_email_blocks').delete().eq('email', emailRaw)
-    if (error) {
-      throwStatus(error.message, 500)
-    }
+    await unblockCustomerEmail(admin, emailRaw)
     return { ok: true, unblocked: true }
   }
 
@@ -592,7 +587,7 @@ export const handleAdminPortalClient = async (payload = {}, env = process.env, m
   }
 
   if (await isAuthEmailBlocked(admin, emailRaw)) {
-    throwStatus('That email is blocked from magic links, enquiries, and new portal accounts.', 403)
+    throwStatus('That email is blocked. Unblock it from Customer lookup first.', 403)
   }
 
   const { data: existingProf, error: exErr } = await admin.from('profiles').select('id').ilike('email', emailRaw).maybeSingle()

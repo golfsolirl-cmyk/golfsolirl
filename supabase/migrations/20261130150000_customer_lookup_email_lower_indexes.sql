@@ -1,6 +1,53 @@
 -- Admin customer lookup by email: case-insensitive indexes on lower(email).
--- Do not invent data; these only speed equality/ilike-style lookups after trim/lower.
+-- Plus blocked_emails for admin block/unblock (enforced on public form/API routes).
 
+-- ---------------------------------------------------------------------------
+-- blocked_emails (admin-only)
+-- ---------------------------------------------------------------------------
+create table if not exists public.blocked_emails (
+  email text primary key,
+  reason text not null default '',
+  blocked_by text not null default '',
+  blocked_at timestamptz not null default now(),
+  constraint blocked_emails_email_lower check (email = lower(btrim(email)))
+);
+
+comment on table public.blocked_emails is
+  'Admin block list for customer emails. Public forms/APIs reject quietly; admin UI can unblock.';
+
+create unique index if not exists blocked_emails_email_lower_uidx
+  on public.blocked_emails (lower(btrim(email)));
+
+create index if not exists blocked_emails_blocked_at_idx
+  on public.blocked_emails (blocked_at desc);
+
+alter table public.blocked_emails enable row level security;
+alter table public.blocked_emails force row level security;
+
+revoke all on table public.blocked_emails from public, anon, authenticated;
+grant all on table public.blocked_emails to service_role;
+
+drop policy if exists "blocked_emails_admin_all" on public.blocked_emails;
+create policy "blocked_emails_admin_all"
+  on public.blocked_emails for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- Carry forward any existing auth_email_blocks rows (legacy block list).
+insert into public.blocked_emails (email, reason, blocked_by, blocked_at)
+select
+  lower(btrim(email)),
+  coalesce(reason, ''),
+  '',
+  coalesce(blocked_at, now())
+from public.auth_email_blocks
+where email is not null and btrim(email) <> ''
+on conflict (email) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Lookup indexes
+-- ---------------------------------------------------------------------------
 create index if not exists enquiries_email_lower_idx
   on public.enquiries (lower(btrim(email)));
 

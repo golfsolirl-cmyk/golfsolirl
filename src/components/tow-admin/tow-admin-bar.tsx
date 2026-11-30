@@ -2,6 +2,7 @@ import { BrandLogoPicture } from '../brand-logo-picture'
 import { GOLFSOL_BRAND_LOGO_HEADER_SIZES, GOLFSOL_BRAND_LOGO_INTRINSIC } from '../../lib/brand-logo-assets'
 import { BRAND_KIT_ADMIN_PATH } from '../../lib/brand-kit-catalog'
 import { cx } from '../../lib/utils'
+import { AdminBlockedEmailsProvider } from './admin-blocked-emails-context'
 
 export type TowAdminTab = 'enquiries' | 'customers' | 'lookup' | 'signature' | 'offer' | 'emails' | 'brand'
 
@@ -106,9 +107,11 @@ export function TowAdminShell({
   readonly children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <TowAdminBar active={active} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
-    </div>
+    <AdminBlockedEmailsProvider>
+      <div className="min-h-screen bg-slate-100 text-slate-900">
+        <TowAdminBar active={active} />
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+      </div>
+    </AdminBlockedEmailsProvider>
   )
 }

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { buildBrandedPortalMagicLinkEmailHtml } from './branded-client-portal-email.mjs'
 import { finalizeGsolEmailHtml } from './email-layout.mjs'
-import { isAuthEmailBlocked } from './email-address-registry.mjs'
+import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 import {
   ensureSingleAdminProfile,
@@ -221,13 +221,7 @@ export const handleMagicLinkRequest = async (payload, env = process.env, meta = 
     auth: { persistSession: false, autoRefreshToken: false }
   })
 
-  if (await isAuthEmailBlocked(admin, email)) {
-    const error = new Error(
-      'This email address cannot receive sign-in links. Contact Golf Sol Ireland if you think this is a mistake.'
-    )
-    error.statusCode = 403
-    throw error
-  }
+  await assertCustomerEmailAllowed(admin, email)
 
   const { data, error: genError } = await admin.auth.admin.generateLink({
     type: 'magiclink',

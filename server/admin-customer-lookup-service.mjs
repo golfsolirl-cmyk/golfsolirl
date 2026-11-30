@@ -1,9 +1,15 @@
 /**
  * Admin-only: look up every customer-linked row by email (trimmed, case-insensitive).
- * Uses the service role. Never invents amounts or records.
+ * Also block / unblock / list blocked emails. Uses the service role. Never invents amounts.
  */
 import { createClient } from '@supabase/supabase-js'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
+import {
+  blockCustomerEmail,
+  isAuthEmailBlocked,
+  listBlockedCustomerEmails,
+  unblockCustomerEmail
+} from './email-address-registry.mjs'
 
 const throwStatus = (message, statusCode = 400) => {
   const err = new Error(message)
@@ -84,10 +90,40 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
   const auth = await requireAdminFromBearer(meta.authHeader, env, { cookieHeader: meta.cookieHeader })
   if (!auth.ok) throwStatus(auth.message, auth.statusCode)
 
-  const email = cleanEmail(body?.email)
-  if (!email) throwStatus('Enter a valid email address.', 400)
+  const action =
+    typeof body?.action === 'string' && body.action.trim()
+      ? String(body.action).trim().toLowerCase()
+      : 'lookup'
 
   const db = adminClient(env)
+  const actorEmail =
+    typeof auth.user?.email === 'string' ? auth.user.email.trim().toLowerCase() : 'admin'
+
+  if (action === 'list_blocked') {
+    const blocks = await listBlockedCustomerEmails(db)
+    return { ok: true, blocks }
+  }
+
+  if (action === 'block') {
+    const blocked = await blockCustomerEmail(db, {
+      email: body?.email,
+      reason: body?.reason,
+      blockedBy: actorEmail
+    })
+    return { ok: true, blocked: true, ...blocked }
+  }
+
+  if (action === 'unblock') {
+    const result = await unblockCustomerEmail(db, body?.email)
+    return { ok: true, unblocked: true, ...result }
+  }
+
+  if (action !== 'lookup') {
+    throwStatus('Unknown action. Use lookup, block, unblock, or list_blocked.', 400)
+  }
+
+  const email = cleanEmail(body?.email)
+  if (!email) throwStatus('Enter a valid email address.', 400)
 
   const [
     profilesRes,
@@ -221,10 +257,12 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
   let proposals = []
   let extraTransfers = []
   let portalUpdates = []
+  let priceOffers = []
   let paymentEvents = []
+  const emailBlocked = await isAuthEmailBlocked(db, email)
 
   if (profileId) {
-    const [invRes, tickRes, pkgRes, propRes, extraRes, updRes] = await Promise.all([
+    const [invRes, tickRes, pkgRes, propRes, extraRes, updRes, offersRes] = await Promise.all([
       softSelect(
         db
           .from('portal_invoices')
@@ -276,6 +314,16 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
           .eq('owner_id', profileId)
           .order('created_at', { ascending: false })
           .limit(100)
+      ),
+      softSelect(
+        db
+          .from('portal_price_offers')
+          .select(
+            'id, kind, source_id, title, summary, amount_eur, status, payment_reference, created_at, paid_at, customer_accepted_at, refunded_at, cancelled_at'
+          )
+          .eq('owner_id', profileId)
+          .order('created_at', { ascending: false })
+          .limit(100)
       )
     ])
     portalInvoices = invRes.data || []
@@ -284,6 +332,7 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
     proposals = propRes.data || []
     extraTransfers = extraRes.data || []
     portalUpdates = updRes.data || []
+    priceOffers = offersRes.data || []
   }
 
   const enquiryIds = enquiries.map((row) => row.id).filter(Boolean)
@@ -498,6 +547,20 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
     })
   }
 
+  for (const row of priceOffers) {
+    addItem({
+      id: `price_offer:${row.id}`,
+      type: 'price_offer',
+      typeLabel: 'Price offer',
+      ref: row.payment_reference || row.id.slice(0, 8),
+      dateIso: row.paid_at || row.customer_accepted_at || row.cancelled_at || row.created_at,
+      status: row.status,
+      amountEur: numOrNull(row.amount_eur),
+      href: '/dashboard/admin/legacy#admin-hub-payments',
+      summary: blank(row.title) || blank(row.kind) || 'Price offer'
+    })
+  }
+
   for (const row of proposals) {
     addItem({
       id: `proposal:${row.id}`,
@@ -692,6 +755,7 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
       ok: true,
       found: false,
       email,
+      emailBlocked,
       summary: null,
       items: [],
       typeCounts: {},
@@ -708,8 +772,10 @@ export const handleAdminCustomerLookup = async (body, env = process.env, meta = 
     ok: true,
     found: true,
     email,
+    emailBlocked,
     summary: {
       email,
+      emailBlocked,
       names: [...names],
       phones: [...phones],
       portalAccount: Boolean(profileId),
