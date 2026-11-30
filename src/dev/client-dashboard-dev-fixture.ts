@@ -350,7 +350,53 @@ export function createClientDashboardDevFixtureBootstrap(): PortalDashboardBoots
         updated_at: '2026-11-22T09:05:00.000Z'
       }
     ],
-    transferPortalDocuments: [],
+    transferPortalDocuments: [
+      {
+        id: 'tpd-vat-quote-1',
+        transfer_booking_id: 'tb-arrival-paid-1',
+        document_kind: 'vat_quote',
+        title: 'Transfer quote & VAT summary',
+        storage_path: 'fixture:/pdf-samples/3-transfer-portal-paper-trail/transfer-vat-quote.pdf',
+        created_at: '2026-08-12T14:00:00.000Z',
+        source_label: 'Arrival transfer'
+      },
+      {
+        id: 'tpd-form-snap-1',
+        transfer_booking_id: 'tb-arrival-paid-1',
+        document_kind: 'form_submission',
+        title: 'Your original request (snapshot)',
+        storage_path: 'fixture:/pdf-samples/3-transfer-portal-paper-trail/original-request-snapshot.pdf',
+        created_at: '2026-08-12T14:00:00.000Z',
+        source_label: 'Arrival transfer'
+      },
+      {
+        id: 'tpd-terms-1',
+        transfer_booking_id: 'tb-arrival-paid-1',
+        document_kind: 'terms_summary',
+        title: 'Terms & conditions (summary)',
+        storage_path: 'fixture:/pdf-samples/3-transfer-portal-paper-trail/terms-summary.pdf',
+        created_at: '2026-08-12T14:00:00.000Z',
+        source_label: 'Arrival transfer'
+      },
+      {
+        id: 'tpd-deposit-1',
+        transfer_booking_id: 'tb-confirmed-deposit-1',
+        document_kind: 'deposit_receipt',
+        title: 'Deposit invoice',
+        storage_path: 'fixture:/pdf-samples/3-transfer-portal-paper-trail/deposit-receipt.pdf',
+        created_at: '2026-11-27T10:00:00.000Z',
+        source_label: 'Hotel → La Cala'
+      },
+      {
+        id: 'tpd-paid-1',
+        transfer_booking_id: 'tb-arrival-paid-1',
+        document_kind: 'payment_confirmation',
+        title: 'Paid in full invoice',
+        storage_path: 'fixture:/pdf-samples/3-transfer-portal-paper-trail/paid-in-full-confirmation.pdf',
+        created_at: '2026-11-26T11:00:00.000Z',
+        source_label: 'Arrival transfer'
+      }
+    ],
     interestTickets: [
       {
         id: ticketId,

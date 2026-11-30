@@ -1,6 +1,7 @@
-import { ExternalLink, Loader2, Mail, Printer, Share2 } from 'lucide-react'
+import { Download, ExternalLink, Loader2, Mail, Printer, Share2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LuxuryButton } from './ui/button'
+import { PortalPdfCanvasPreview } from './portal-pdf-canvas-preview'
 import { cx } from '../lib/utils'
 
 export interface ProposalRowLite {
@@ -333,16 +334,30 @@ export function PortalClientProposalsPdfViewer({
     return selection.row.title?.trim() || selection.row.proposal_id
   }, [selection])
 
-  const iframeSrc =
-    selection?.kind === 'proposal' || selection?.kind === 'transfer_portal' ? proposalBlobUrl : embedSrc
+  const isPdfBlobSelection = selection?.kind === 'proposal' || selection?.kind === 'transfer_portal'
+  const iframeSrc = isPdfBlobSelection ? null : embedSrc
+  const pdfBlobSrc = isPdfBlobSelection ? proposalBlobUrl : null
 
-  /** Chrome blocks the internal PDF viewer inside a sandboxed iframe ("This page has been blocked by Chrome"). */
+  /** HTML house docs (terms / welcome) stay in a same-origin iframe. PDF blobs use canvas — Android Chrome cannot render PDFs in iframe/embed/object. */
   const iframeSandbox =
-    iframeSrc && iframeSrc.startsWith('blob:')
-      ? undefined
-      : 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads'
+    'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads'
 
   const handlePrint = () => {
+    if (pdfBlobSrc) {
+      const win = window.open(pdfBlobSrc, '_blank', 'noopener,noreferrer')
+      if (win) {
+        const tryPrint = () => {
+          try {
+            win.focus()
+            win.print()
+          } catch {
+            /* native PDF viewer may print via its own UI */
+          }
+        }
+        window.setTimeout(tryPrint, 600)
+      }
+      return
+    }
     const win = iframeRef.current?.contentWindow
     if (!win) {
       return
@@ -374,11 +389,14 @@ export function PortalClientProposalsPdfViewer({
   }
 
   const openInNewTab = () => {
-    if (!iframeSrc) {
+    const src = pdfBlobSrc || iframeSrc
+    if (!src) {
       return
     }
-    window.open(iframeSrc, '_blank', 'noopener,noreferrer')
+    window.open(src, '_blank', 'noopener,noreferrer')
   }
+
+  const toolbarReady = Boolean(pdfBlobSrc || iframeSrc) && !proposalLoading
 
   const handleDownloadProposal = async () => {
     if (!proposalBlobUrl) {
@@ -458,15 +476,15 @@ export function PortalClientProposalsPdfViewer({
   const activeKey = selectionKey(selection)
 
   return (
-    <div className="mb-8 overflow-hidden rounded-[2rem] border border-forest-200/90 bg-[linear-gradient(165deg,#fffefb_0%,#f4faf6_40%,#eef6f0_100%)] shadow-[0_20px_60px_rgba(15,42,12,0.08)]">
+    <div className="mb-8 min-w-0 max-w-full overflow-x-hidden rounded-[2rem] border border-forest-200/90 bg-[linear-gradient(165deg,#fffefb_0%,#f4faf6_40%,#eef6f0_100%)] shadow-[0_20px_60px_rgba(15,42,12,0.08)]">
       {proposalsError ? (
         <div className="border-b border-red-200/80 bg-red-50/90 px-5 py-3 text-base text-red-900" role="alert">
           {proposalsError}
         </div>
       ) : null}
 
-      <div className="grid gap-0 lg:grid-cols-[minmax(220px,280px)_1fr]">
-        <aside className="border-b border-forest-100/90 bg-white p-4 lg:border-b-0 lg:border-r lg:border-forest-100/90 lg:p-5">
+      <div className="grid min-w-0 gap-0 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+        <aside className="min-w-0 border-b border-forest-100/90 bg-white p-4 lg:border-b-0 lg:border-r lg:border-forest-100/90 lg:p-5">
           {hasTransferShelf ? (
             <>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Your documents</p>
@@ -477,10 +495,10 @@ export function PortalClientProposalsPdfViewer({
                 {sortedTransferDocs.map((row) => {
                   const k = `transfer:${row.id}`
                   return (
-                    <li key={row.id}>
+                    <li className="min-w-0" key={row.id}>
                       <button
                         className={cx(
-                          'flex w-full flex-col rounded-xl px-3 py-3 text-left transition',
+                          'flex w-full min-w-0 flex-col rounded-xl px-3 py-3 text-left transition',
                           activeKey === k
                             ? 'ge-on-dark bg-gradient-to-r from-forest-950 to-forest-900 text-white shadow-md'
                             : 'border border-forest-100 bg-offwhite/70 text-forest-800 hover:border-fairway-300 hover:bg-white'
@@ -488,10 +506,10 @@ export function PortalClientProposalsPdfViewer({
                         onClick={() => pick(k)}
                         type="button"
                       >
-                        <span className="text-base font-semibold leading-snug">{row.title}</span>
+                        <span className="break-words text-base font-semibold leading-snug">{row.title}</span>
                         <span
                           className={cx(
-                            'mt-1 text-sm font-medium',
+                            'mt-1 break-words text-sm font-medium',
                             activeKey === k ? 'text-emerald-100/90' : 'text-forest-600'
                           )}
                         >
@@ -602,75 +620,78 @@ export function PortalClientProposalsPdfViewer({
           ) : null}
         </aside>
 
-        <div className="flex min-h-0 flex-col bg-offwhite">
-          <div className="flex flex-col gap-3 border-b border-forest-100/90 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:px-6">
+        <div className="flex min-h-0 min-w-0 flex-col bg-offwhite">
+          <div className="flex min-w-0 flex-col gap-3 border-b border-forest-100/90 px-3 py-4 sm:px-4 md:px-6">
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Now viewing</p>
-              <h3 className="font-display mt-1 truncate text-xl font-semibold text-forest-950 sm:text-2xl">
+              <h3 className="font-display mt-1 break-words text-lg font-semibold leading-snug text-forest-950 sm:text-xl md:text-2xl">
                 {viewerTitle}
               </h3>
               <p className="mt-1 text-sm text-forest-600">
-                Scroll the PDF below. Use Download or Print if you want a copy.
+                {isPdfBlobSelection
+                  ? 'Scroll the pages below. Download opens the PDF; New tab uses your browser’s PDF viewer.'
+                  : 'Scroll the document below. Use Download or Print if you want a copy.'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               <LuxuryButton
-                className="!gap-1.5 !rounded-full !px-4 !py-2.5 !text-sm"
-                disabled={!iframeSrc || proposalLoading}
+                className="!h-auto !min-h-[2.75rem] !w-full !justify-center !gap-1.5 !rounded-full !px-2 !py-2.5 !text-sm"
+                disabled={!toolbarReady}
                 onClick={handlePrint}
                 type="button"
                 variant="primary"
               >
-                <Printer className="h-3.5 w-3.5" aria-hidden />
+                <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 Print
               </LuxuryButton>
               <LuxuryButton
-                className="!gap-1.5 !rounded-full !border-forest-200 !bg-white !px-4 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
-                disabled={!iframeSrc || proposalLoading}
+                className="!h-auto !min-h-[2.75rem] !w-full !justify-center !gap-1.5 !rounded-full !border-forest-200 !bg-white !px-2 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
+                disabled={!toolbarReady}
                 onClick={openInNewTab}
                 type="button"
                 variant="white"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 New tab
               </LuxuryButton>
-              {selection?.kind === 'proposal' || selection?.kind === 'transfer_portal' ? (
+              {isPdfBlobSelection ? (
                 <LuxuryButton
-                  className="!gap-1.5 !rounded-full !border-forest-200 !bg-white !px-4 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
+                  className="!h-auto !min-h-[2.75rem] !w-full !justify-center !gap-1.5 !rounded-full !border-forest-200 !bg-white !px-2 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
                   disabled={!proposalBlobUrl || proposalLoading}
                   onClick={() => void handleDownloadProposal()}
                   type="button"
                   variant="white"
                 >
-                  Download PDF
+                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  Download
                 </LuxuryButton>
               ) : null}
               <LuxuryButton
-                className="!gap-1.5 !rounded-full !border-forest-200 !bg-white !px-4 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
+                className="!h-auto !min-h-[2.75rem] !w-full !justify-center !gap-1.5 !rounded-full !border-forest-200 !bg-white !px-2 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
                 onClick={openWhatsApp}
                 type="button"
                 variant="white"
               >
-                <Share2 className="h-3.5 w-3.5 text-fairway-700" aria-hidden />
+                <Share2 className="h-3.5 w-3.5 shrink-0 text-fairway-700" aria-hidden />
                 WhatsApp
               </LuxuryButton>
               <LuxuryButton
-                className="!gap-1.5 !rounded-full !border-forest-200 !bg-white !px-4 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
+                className="!h-auto !min-h-[2.75rem] !w-full !justify-center !gap-1.5 !rounded-full !border-forest-200 !bg-white !px-2 !py-2.5 !text-sm !text-forest-900 shadow-sm hover:!bg-forest-50"
                 onClick={openEmail}
                 type="button"
                 variant="white"
               >
-                <Mail className="h-3.5 w-3.5" aria-hidden />
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 Email
               </LuxuryButton>
             </div>
           </div>
 
-          <div className="relative min-h-[min(72vh,52rem)] flex-1 p-3 md:p-5">
+          <div className="relative min-h-[min(72vh,52rem)] min-w-0 flex-1 p-3 md:p-5">
             {proposalLoading ? (
               <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-white">
                 <Loader2 className="h-10 w-10 animate-spin text-fairway-700" aria-hidden />
-                <p className="text-base font-medium text-forest-700">Preparing PDF…</p>
+                <p className="text-base font-medium text-forest-700">Preparing document…</p>
               </div>
             ) : null}
             {proposalLoadError ? (
@@ -679,25 +700,29 @@ export function PortalClientProposalsPdfViewer({
               </div>
             ) : null}
 
+            {pdfBlobSrc && !proposalLoadError ? (
+              <div className="relative min-w-0 overflow-x-hidden rounded-2xl border-2 border-forest-200/80 bg-white p-2 shadow-inner ring-1 ring-brand-200/30 sm:p-3">
+                <PortalPdfCanvasPreview blobUrl={pdfBlobSrc} title={viewerTitle} />
+              </div>
+            ) : null}
+
             {iframeSrc && !proposalLoadError ? (
-              <div className="relative h-[min(72vh,52rem)] overflow-hidden rounded-2xl border-2 border-forest-200/80 bg-white shadow-inner ring-1 ring-brand-200/30">
+              <div className="relative h-[min(72vh,52rem)] min-w-0 overflow-hidden rounded-2xl border-2 border-forest-200/80 bg-white shadow-inner ring-1 ring-brand-200/30">
                 <iframe
                   ref={iframeRef}
                   className="h-full w-full bg-white"
-                  src={
-                    iframeSrc.startsWith('blob:')
-                      ? `${iframeSrc}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`
-                      : iframeSrc
-                  }
+                  sandbox={iframeSandbox}
+                  src={iframeSrc}
                   title={viewerTitle}
-                  {...(iframeSandbox ? { sandbox: iframeSandbox } : {})}
                 />
               </div>
-            ) : !proposalLoading && !proposalLoadError ? (
+            ) : null}
+
+            {!pdfBlobSrc && !iframeSrc && !proposalLoading && !proposalLoadError ? (
               <div className="flex h-[min(40vh,24rem)] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-forest-200 bg-white px-6 text-center">
                 <p className="font-display text-lg font-semibold text-forest-950">Choose a document</p>
                 <p className="max-w-sm text-base text-forest-600">
-                  Select a file from the list on the left to read, download, or print it here.
+                  Select a file from the list to read, download, or print it here.
                 </p>
               </div>
             ) : null}
