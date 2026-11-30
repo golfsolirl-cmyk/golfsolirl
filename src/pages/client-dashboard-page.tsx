@@ -81,6 +81,11 @@ import {
   type PortalInterestTicketMessageRow,
   type PortalInterestTicketRow
 } from '../lib/portal-interest-tickets'
+import {
+  createClientDashboardDevFixtureBootstrap,
+  isClientDashboardDevFixtureActive,
+  readClientDashboardDevFixtureSection
+} from '../dev/client-dashboard-dev-fixture'
 
 interface ProposalRow {
   id: string
@@ -241,12 +246,22 @@ type ClientPortalTransferBookingRow = {
 export function ClientDashboardPage() {
   const { session, profile, isLoading, refreshProfile } = useAuth()
   const contactSyncAttempted = useRef(false)
+  const [devFixtureActive] = useState(() =>
+    import.meta.env.DEV ? isClientDashboardDevFixtureActive() : false
+  )
   const [proposals, setProposals] = useState<ProposalRow[]>([])
   const [packageBuilds, setPackageBuilds] = useState<PackageBuildRow[]>([])
   const [proposalsError, setProposalsError] = useState<string | null>(null)
   const [softRefreshing, setSoftRefreshing] = useState(false)
-  const [activeClientSection, setActiveClientSection] = useState<ClientPortalSectionId>('home')
-  const [teamMessagingOpen, setTeamMessagingOpen] = useState(false)
+  const [activeClientSection, setActiveClientSection] = useState<ClientPortalSectionId>(
+    () => (import.meta.env.DEV ? readClientDashboardDevFixtureSection() : null) ?? 'home'
+  )
+  const [teamMessagingOpen, setTeamMessagingOpen] = useState(
+    () =>
+      import.meta.env.DEV &&
+      isClientDashboardDevFixtureActive() &&
+      readClientDashboardDevFixtureSection() === 'messages'
+  )
   const [documentAccess, setDocumentAccess] = useState<{ terms: boolean; welcome: boolean }>({
     terms: false,
     welcome: false
@@ -578,6 +593,12 @@ export function ClientDashboardPage() {
       return
     }
 
+    if (devFixtureActive) {
+      applyBootstrapPayload(createClientDashboardDevFixtureBootstrap())
+      setSoftRefreshing(false)
+      return
+    }
+
     const userId = session.user.id
     const cached = readPortalBootstrapCache(userId)
     const hadCache = Boolean(cached)
@@ -605,7 +626,7 @@ export function ClientDashboardPage() {
     } finally {
       setSoftRefreshing(false)
     }
-  }, [session?.user?.id, session?.access_token, applyBootstrapPayload, loadDataFallback])
+  }, [devFixtureActive, session?.user?.id, session?.access_token, applyBootstrapPayload, loadDataFallback])
 
   const interestTicketsFetchSeq = useRef(0)
 
@@ -773,6 +794,9 @@ export function ClientDashboardPage() {
   }, [isLoading, session?.user?.id, refetchPortal])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading) {
       return
     }
@@ -805,10 +829,13 @@ export function ClientDashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [isLoading, session?.user?.id])
+  }, [devFixtureActive, isLoading, session?.user?.id])
 
   /** Operator magic links should land on admin — bounce off the client desk unless ?as=client. */
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading || !session?.user) {
       return
     }
@@ -823,7 +850,7 @@ export function ClientDashboardPage() {
     if (profile.role === 'admin' && isAllowedAdminLoginEmail(email)) {
       window.location.replace('/admin')
     }
-  }, [isLoading, session?.user?.id, session?.user?.email, profile])
+  }, [devFixtureActive, isLoading, session?.user?.id, session?.user?.email, profile])
 
   useEffect(() => {
     void loadData()
@@ -1082,15 +1109,21 @@ export function ClientDashboardPage() {
   }, [session?.user?.id])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading) {
       return
     }
     if (!session) {
       window.location.replace('/portal')
     }
-  }, [isLoading, session])
+  }, [devFixtureActive, isLoading, session])
 
   useEffect(() => {
+    if (devFixtureActive) {
+      return
+    }
     if (isLoading || !session?.access_token) {
       return
     }

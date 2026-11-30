@@ -101,42 +101,41 @@ export function PortalLoginPage() {
           </label>
           <input
             autoComplete="email"
-            className="w-full rounded-xl border border-forest-300 bg-white px-3 py-3 font-ge text-base text-forest-950 outline-none focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
+            className="w-full rounded-xl border-2 border-[rgba(11,77,59,0.45)] bg-white px-3 py-3 font-ge text-base text-forest-950 shadow-sm outline-none placeholder:text-forest-400 focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
             id="portal-email"
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
             required
             type="email"
             value={email}
           />
         </div>
         <div>
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-            <label className="block font-ge text-sm font-semibold text-forest-950" htmlFor="portal-ref">
-              Your reference
-            </label>
-            <button
-              className="font-ge text-sm font-semibold text-fairway-800 underline decoration-fairway-600/40 underline-offset-2 hover:text-forest-950"
-              onClick={() => {
-                setForgotOpen(true)
-                setForgotMessage(null)
-                if (!forgotEmail.trim() && email.trim()) {
-                  setForgotEmail(email.trim())
-                }
-              }}
-              type="button"
-            >
-              Forgot your reference number?
-            </button>
-          </div>
+          <label className="mb-1.5 block font-ge text-sm font-semibold text-forest-950" htmlFor="portal-ref">
+            Your reference
+          </label>
           <input
             autoComplete="off"
-            className="w-full rounded-xl border border-forest-300 bg-white px-3 py-3 font-mono text-base uppercase text-forest-950 outline-none focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
+            className="w-full rounded-xl border-2 border-[rgba(11,77,59,0.45)] bg-white px-3 py-3 font-mono text-base uppercase text-forest-950 shadow-sm outline-none placeholder:text-forest-400 focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
             id="portal-ref"
             onChange={(e) => setReference(e.target.value)}
             placeholder="GSI-XXXX-XXXX"
             required
             value={reference}
           />
+          <button
+            className="mt-2 font-ge text-sm font-semibold text-fairway-800 underline decoration-fairway-600/40 underline-offset-2 hover:text-forest-950"
+            onClick={() => {
+              setForgotOpen(true)
+              setForgotMessage(null)
+              if (!forgotEmail.trim() && email.trim()) {
+                setForgotEmail(email.trim())
+              }
+            }}
+            type="button"
+          >
+            Forgot your reference number?
+          </button>
         </div>
         {error ? (
           <p className="rounded-xl bg-rose-50 px-3 py-2 font-ge text-sm text-rose-900" role="alert">
@@ -168,9 +167,10 @@ export function PortalLoginPage() {
               </label>
               <input
                 autoComplete="email"
-                className="w-full rounded-xl border border-forest-300 bg-white px-3 py-3 font-ge text-base text-forest-950 outline-none focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
+                className="w-full rounded-xl border-2 border-[rgba(11,77,59,0.45)] bg-white px-3 py-3 font-ge text-base text-forest-950 shadow-sm outline-none placeholder:text-forest-400 focus:border-gs-green focus:ring-2 focus:ring-gs-green/25"
                 id="forgot-ref-email"
                 onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="you@example.com"
                 required
                 type="email"
                 value={forgotEmail}

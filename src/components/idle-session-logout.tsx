@@ -20,6 +20,9 @@ export function IdleSessionLogout() {
     if (path === '/auth/callback' || path === '/logged-out') {
       return
     }
+    if (import.meta.env.DEV && path === '/dev/client-dashboard-fixture') {
+      return
+    }
 
     const idleMs = idleTimeoutMsForRole(profile?.role)
     signingOutRef.current = false
