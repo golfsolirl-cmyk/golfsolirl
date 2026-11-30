@@ -11,10 +11,7 @@ import {
 } from './email-layout.mjs'
 import { pastCustomersGalleryPlainText } from './email-past-customers-gallery.mjs'
 import { resolveResendToAddress } from './resend-delivery-email.mjs'
-import { TRIP_TRACKER_STEPS } from '../shared/trip-tracker-steps.mjs'
-
-const statusLabel = (s) =>
-  s === 'done' ? 'Done' : s === 'doing' ? 'In progress' : s === 'skip' ? 'Skipped' : 'To do'
+import { TRIP_TRACKER_STEPS, tripStepStatusLabel } from '../shared/trip-tracker-steps.mjs'
 
 /**
  * @param {{
@@ -32,7 +29,7 @@ export function buildTripStepUpdateEmail(input) {
     id: input.stepId,
     label: input.stepId
   }
-  const st = statusLabel(input.status)
+  const st = tripStepStatusLabel(input.status)
   const done = TRIP_TRACKER_STEPS.filter((s) => (input.tracker?.[s.id] || 'todo') === 'done').length
   const total = TRIP_TRACKER_STEPS.length
   const pct = Math.round((done / total) * 100)
@@ -41,7 +38,7 @@ export function buildTripStepUpdateEmail(input) {
   const portal = input.portalUrl || `${site}/portal`
   const rows = TRIP_TRACKER_STEPS.map((s) => [
     s.label,
-    statusLabel(input.tracker?.[s.id] || (s.id === step.id ? input.status : 'todo'))
+    tripStepStatusLabel(input.tracker?.[s.id] || (s.id === step.id ? input.status : 'todo'))
   ])
 
   const subject = `Golf Sol Ireland — ${step.label} (${st})`

@@ -17,7 +17,7 @@ import { gsolEmailBrand } from './email-constants.mjs'
 import { buildBrandedEnquiryEmailHtml } from './branded-enquiry-email.mjs'
 import { buildBrandedPostEnquiryPortalInviteHtml } from './branded-post-enquiry-portal-invite-email.mjs'
 import { pastCustomersGalleryPlainText } from './email-past-customers-gallery.mjs'
-import { TRIP_TRACKER_STEPS } from '../shared/trip-tracker-steps.mjs'
+import { TRIP_TRACKER_STEPS, tripStepStatusLabel } from '../shared/trip-tracker-steps.mjs'
 import {
   buildCaptainChecklistHtml,
   buildCaptainContactBlockHtml,
@@ -219,11 +219,16 @@ export function buildGsolCatalogEmail(id, overrides = {}) {
       const done = Number(overrides.done ?? 2)
       const total = TRIP_TRACKER_STEPS.length
       const pct = Math.round((done / total) * 100)
-      const statusLabel =
-        status === 'done' ? 'Done' : status === 'doing' ? 'In progress' : status === 'skip' ? 'Skipped' : 'To do'
+      const statusLabel = tripStepStatusLabel(status)
       const progressRows = TRIP_TRACKER_STEPS.map((s, i) => {
         const st =
-          i < done - 1 ? 'Done' : s.id === step.id ? statusLabel : i < done ? 'Done' : 'To do'
+          i < done - 1
+            ? tripStepStatusLabel('done')
+            : s.id === step.id
+              ? statusLabel
+              : i < done
+                ? tripStepStatusLabel('done')
+                : tripStepStatusLabel('todo')
         return [s.label, st]
       })
       const html = finalizeGsolEmailHtml(
