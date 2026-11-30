@@ -37,7 +37,7 @@ export const TRANSFER_FLEET_PHOTOS: readonly TransferFleetPhoto[] = [
     showsVan: true
   },
   {
-    src: '/images/customer-trips/bags-at-the-kerb.jpg',
+    src: '/images/customer-trips/bags-at-the-kerb.webp',
     caption: 'Bags at the kerb',
     alt: 'Three golfers with travel covers beside the Golf Sol van on a Costa del Sol street.',
     showsVan: true
@@ -68,28 +68,32 @@ export const TRANSFER_FLEET_PHOTOS: readonly TransferFleetPhoto[] = [
  * and never the same frame already shown in the adjacent mosaic.
  */
 export const MEET_AND_GREET_FEATURE_PHOTO = {
-  src: '/images/customer-trips/la-reserva-group.webp',
-  caption: 'Irish group van',
-  alt: 'Irish golf group with Golf Sol Ireland white transfer van at La Reserva Club — bags loading for the next tee.',
-  /** Favour the van + group on narrow crops. */
-  objectPosition: '42% 45%'
+  src: '/images/customer-trips/bags-at-the-kerb.webp',
+  caption: 'Bags at the kerb',
+  alt: 'Three Irish golfers with travel covers and bags beside the Golf Sol Ireland transfer van after a Costa del Sol drop-off.',
+  /** Favour faces + bags on narrow crops. */
+  objectPosition: '50% 38%'
 } as const
 
-/** Primary kerbside proof photo for the Meet & Greet band. */
+/** Primary kerbside proof photo for the homepage Meet & Greet band. */
 export const MEET_AND_GREET_KERB_PHOTO = {
-  src: '/images/customer-trips/bags-at-the-kerb.jpg',
+  src: '/images/customer-trips/bags-at-the-kerb.webp',
   caption: 'Friendly Irish crew',
-  alt: 'Three golfers with travel bags beside the Golf Sol van on a Costa del Sol street.'
+  alt: 'Three golfers with travel bags beside the Golf Sol van on a Costa del Sol street.',
+  objectPosition: '50% 38%'
 } as const
 
-/** Compact set for the homepage Meet & Greet feature mosaic — gallery vans only. */
+/**
+ * Compact mosaic under the Meet & Greet feature —
+ * gallery vans only; never repeat the feature frame (bags-at-the-kerb).
+ */
 export const MEET_AND_GREET_HOME_FLEET_PHOTOS = TRANSFER_FLEET_PHOTOS.filter((photo) =>
   [
     '/images/customer-trips/van-at-la-reserva.jpg',
     '/images/customer-trips/van-doors-open.jpg',
     '/images/customer-trips/van-to-buggy.jpg',
     '/images/customer-trips/sunset-bag-drop.jpg',
-    '/images/customer-trips/bags-at-the-kerb.jpg',
+    '/images/customer-trips/la-reserva-group.webp',
     '/images/golfsol-fleet-sunny-costa-del-sol.webp'
   ].includes(photo.src)
 )
