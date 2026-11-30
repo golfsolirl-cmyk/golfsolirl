@@ -1,5 +1,12 @@
 import { CaptainFieldHint } from './captain-field-hint'
-import { PREFERRED_FIRST_NAME_MAX_LEN, SURNAME_MAX_LEN } from '../lib/preferred-first-name'
+import {
+  PREFERRED_FIRST_NAME_MAX_LEN,
+  SURNAME_MAX_LEN,
+  sanitizePreferredFirstName,
+  sanitizeSurname
+} from '../lib/preferred-first-name'
+import { InlineFieldMessage } from './inline-field-message'
+import { validatePersonNamePart } from '../lib/form-logical-validation'
 
 type CaptainNameFieldsProps = {
   readonly firstName: string
@@ -12,11 +19,14 @@ type CaptainNameFieldsProps = {
   readonly idPrefix?: string
   /** When false, skip the captain speech-bubble on first name (dense layouts). */
   readonly withHint?: boolean
+  /** Show inline letters-only errors while typing / after blur. */
+  readonly showInlineErrors?: boolean
 }
 
 /**
  * First name + Surname — First name may be prefilled from localStorage preferred name.
  * Callers join both into `fullName` for the enquiry / email payload.
+ * Input is stripped to letters / spaces / hyphens / apostrophes.
  */
 export function CaptainNameFields({
   firstName,
@@ -27,8 +37,16 @@ export function CaptainNameFields({
   inputClass,
   required = true,
   idPrefix = 'captain',
-  withHint = true
+  withHint = true,
+  showInlineErrors = true
 }: CaptainNameFieldsProps) {
+  const firstErr =
+    showInlineErrors && firstName.trim()
+      ? validatePersonNamePart(firstName, 'First name')
+      : null
+  const surnameErr =
+    showInlineErrors && surname.trim() ? validatePersonNamePart(surname, 'Surname') : null
+
   const firstField = (
     <label className="block" htmlFor={`${idPrefix}-first-name`}>
       <span className={labelClass}>First name</span>
@@ -42,8 +60,23 @@ export function CaptainNameFields({
         required={required}
         placeholder="e.g. Thomas"
         value={firstName}
-        onChange={(e) => onFirstNameChange(e.target.value)}
+        aria-invalid={firstErr && !firstErr.ok ? true : undefined}
+        onChange={(e) => {
+          const next = e.target.value
+          const cleaned = sanitizePreferredFirstName(next)
+          // Allow intermediate typing (spaces) — keep raw letters filter without forcing capitalise mid-edit
+          const soft = next
+            .normalize('NFKC')
+            .replace(/[^\p{L}\s'\-]/gu, '')
+            .slice(0, PREFERRED_FIRST_NAME_MAX_LEN)
+          onFirstNameChange(soft.length ? soft : cleaned ?? '')
+        }}
+        onBlur={() => {
+          const cleaned = sanitizePreferredFirstName(firstName)
+          if (cleaned && cleaned !== firstName) onFirstNameChange(cleaned)
+        }}
       />
+      {firstErr && !firstErr.ok ? <InlineFieldMessage>{firstErr.message}</InlineFieldMessage> : null}
     </label>
   )
 
@@ -62,8 +95,16 @@ export function CaptainNameFields({
           required={required}
           placeholder="Surname"
           value={surname}
-          onChange={(e) => onSurnameChange(e.target.value)}
+          aria-invalid={surnameErr && !surnameErr.ok ? true : undefined}
+          onChange={(e) => onSurnameChange(sanitizeSurname(e.target.value) || e.target.value.replace(/[^\p{L}\s'\-]/gu, '').slice(0, SURNAME_MAX_LEN))}
+          onBlur={() => {
+            const cleaned = sanitizeSurname(surname)
+            if (cleaned !== surname) onSurnameChange(cleaned)
+          }}
         />
+        {surnameErr && !surnameErr.ok ? (
+          <InlineFieldMessage>{surnameErr.message}</InlineFieldMessage>
+        ) : null}
       </label>
     </div>
   )

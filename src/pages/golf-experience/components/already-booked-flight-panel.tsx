@@ -6,6 +6,11 @@ import { normalizeTimeOfDay } from '../../../lib/time-of-day'
 import { cx } from '../../../lib/utils'
 import { WEBSITE_ENQUIRY_FORM } from '../../../lib/enquiry-form-registry'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
+import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact
+} from '../../../lib/form-logical-validation'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
 import {
   joinPersonFullName,
@@ -69,18 +74,20 @@ export function GeAlreadyBookedFlightPanel() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim().toLowerCase()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp: mobile,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setError(contact.message)
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim().toLowerCase()
     const phone = mobile.trim()
-
-    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
-      setError('Please add your first name, surname, email and mobile so we can reach you.')
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setError('Please enter a valid email address.')
-      return
-    }
     if (!travelMode) {
       setError(alreadyBookedHotelCopy.modeRequiredError)
       return
@@ -143,6 +150,12 @@ export function GeAlreadyBookedFlightPanel() {
               'Travel mode': 'Already arrived',
               'Collection time': collectionHhmm
             }
+      const logical = assertLogicalEnquiryFields(formFields)
+      if (!logical.ok) {
+        setSubmitting(false)
+        setError(logical.message)
+        return
+      }
 
       const result = await postWebsiteEnquiry({
         fullName: name,

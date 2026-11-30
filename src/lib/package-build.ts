@@ -284,8 +284,8 @@ const WEBSITE_FORM_FIELD_LABELS: Readonly<Record<string, string>> = {
   [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId]: 'Drop-off reference',
   [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffLabel]: 'Drop-off location',
   [ENQUIRY_STRUCTURED_FIELD_KEYS.quoteIntent]: 'Quote intent',
-  [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateFrom]: 'Travel start date',
-  [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo]: 'Travel end date',
+  [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateFrom]: 'Tee-off / travel start',
+  [ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo]: 'Homeward / travel end',
   [ENQUIRY_STRUCTURED_FIELD_KEYS.alreadyAtMalagaAgp]: 'Already at Málaga (AGP)',
   Passengers: 'Passengers',
   'Trip timing': 'Trip timing',
@@ -293,14 +293,24 @@ const WEBSITE_FORM_FIELD_LABELS: Readonly<Record<string, string>> = {
   Destination: 'Destination',
   'Collection timing': 'Collection timing',
   ASAP: 'ASAP',
-  'Travel start date': 'Travel start date',
-  'Travel end date': 'Travel end date',
+  'Travel start date': 'Tee-off / travel start',
+  'Travel end date': 'Homeward / travel end',
+  'Start date': 'Tee-off / travel start',
+  'End date': 'Homeward / travel end',
+  'Arrival date': 'Arrival date',
+  'Landing date': 'Landing date',
+  'Homeward date': 'Homeward / travel end',
+  'Return date': 'Homeward / travel end',
   'Service date (already here)': 'Service date (already here)',
   'Public form': 'Public form',
   Interest: 'Interest',
   interest: 'Interest',
   Topic: 'Topic',
   'Group size': 'Group size',
+  Golfers: 'Golfers',
+  'Non-golfers': 'Non-golfers',
+  Nights: 'Nights',
+  Rounds: 'Rounds',
   'Trip brief': 'Trip brief',
   'Preferred location': 'Preferred location',
   Page: 'Submitted from',
@@ -353,6 +363,12 @@ const WEBSITE_FORM_DATE_VALUE_KEYS = new Set<string>([
   ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo,
   'Travel start date',
   'Travel end date',
+  'Start date',
+  'End date',
+  'Arrival date',
+  'Landing date',
+  'Return date',
+  'Homeward date',
   'Service date (already here)',
   'Collection timing'
 ])
@@ -361,6 +377,9 @@ const WEBSITE_FORM_DATE_VALUE_KEYS = new Set<string>([
 export const formatWebsiteFormFieldValueForDisplay = (key: string, raw: string): string => {
   const k = key.replace(/^form\./i, '').trim()
   const v = raw.trim()
+  if (!v || v === '[object Object]') {
+    return ''
+  }
   if (k === ENQUIRY_STRUCTURED_FIELD_KEYS.pickupType || k === ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffType) {
     return humanizePickupDropoffTypeForDisplay(v)
   }
@@ -368,8 +387,8 @@ export const formatWebsiteFormFieldValueForDisplay = (key: string, raw: string):
     return v.includes('T') && v.length >= 13 ? formatDateTimeDdMmYy(v) : formatDateDdMmYy(v)
   }
   // Do not match "collection" here — it appears in "Collection point" (a place name). Date-like collection times use
-  // WEBSITE_FORM_DATE_VALUE_KEYS ("Collection timing") or keys containing "date" / "timing" / "landing".
-  if (looksLikeIsoOrYmdDate(v) && /date|timing|landing/i.test(k)) {
+  // WEBSITE_FORM_DATE_VALUE_KEYS ("Collection timing") or keys containing "date" / "timing" / "landing" / homeward.
+  if (looksLikeIsoOrYmdDate(v) && /date|timing|landing|homeward|tee.?off|return|arrival|depart/i.test(k)) {
     return v.includes('T') && v.length >= 13 ? formatDateTimeDdMmYy(v) : formatDateDdMmYy(v)
   }
   return raw

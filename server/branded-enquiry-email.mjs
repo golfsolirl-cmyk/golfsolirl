@@ -23,6 +23,59 @@ import {
   captainSubjects,
   htmlToEmailPlainText
 } from './email-captain-theme.mjs'
+import {
+  pdfFieldLabel,
+  pdfFieldValueDisplay,
+  pdfVisibleFieldEntries
+} from './website-form-field-labels-pdf.mjs'
+
+const EMAIL_SKIP_FIELD_NORM = new Set([
+  'page',
+  'submittedfrom',
+  'publicform',
+  'termsaccepted',
+  'termsacceptedat',
+  'privacynoticeacknowledged',
+  'gdprnoticeacknowledgedat',
+  'formtypelabel',
+  'topic',
+  'interest',
+  'servicestages',
+  'serviceprimary',
+  'portaltripworkspace',
+  'accountanchorref',
+  'sourcepage'
+])
+
+/**
+ * Pull human trip answers from formPayload for email tables (skip blanks / internals).
+ * @param {Record<string, unknown>} payload
+ * @returns {[string, string][]}
+ */
+function formAnswerRowsForEmail(payload) {
+  const formPayload =
+    payload.formPayload && typeof payload.formPayload === 'object' ? payload.formPayload : null
+  const fields =
+    formPayload && formPayload.fields && typeof formPayload.fields === 'object'
+      ? /** @type {Record<string, unknown>} */ (formPayload.fields)
+      : null
+  if (!fields) return []
+  const out = []
+  const seen = new Set()
+  for (const [key, display] of pdfVisibleFieldEntries(fields)) {
+    const label = pdfFieldLabel(key)
+    const norm = label.toLowerCase().replace(/[^a-z0-9]+/g, '')
+    if (EMAIL_SKIP_FIELD_NORM.has(norm)) continue
+    if (seen.has(norm)) continue
+    if (!display.trim() || display.trim() === '[object Object]') continue
+    // Prefer formatted display (already dd/mm/yyyy from pdfFieldValueDisplay)
+    const value = pdfFieldValueDisplay(key, display) || display
+    if (!value.trim()) continue
+    seen.add(norm)
+    out.push([label, value])
+  }
+  return out
+}
 
 /**
  * @param {Record<string, unknown>} payload
@@ -77,6 +130,8 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
   const hasDays = Boolean(daysHtml)
   const interest = interestForRows(String(payload.interest ?? ''), hasDays)
 
+  const formRows = formAnswerRowsForEmail(payload)
+
   if (isAdmin) {
     const rows = /** @type {[string, string][]} */ (
       [
@@ -86,7 +141,8 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
         ['Best time to call', String(payload.bestTimeToCall ?? '')],
         ['Reference', enquiryId],
         ['Submitted', String(payload.enquiryDate ?? '')],
-        ['Trip interest', interest]
+        ['Trip interest', interest],
+        ...formRows
       ].filter(([, v]) => String(v).trim())
     )
     const mailto = email
@@ -116,7 +172,8 @@ export function buildBrandedEnquiryEmailHtml(payload, variant = 'customer') {
       ['Best time to call', String(payload.bestTimeToCall ?? '')],
       ['Reference', enquiryId],
       ['Submitted', String(payload.enquiryDate ?? '')],
-      ['Trip interest', interest]
+      ['Trip interest', interest],
+      ...formRows
     ].filter(([, v]) => String(v).trim())
   )
 

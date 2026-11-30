@@ -8,6 +8,7 @@ import { handlePortalInvoiceSend } from './portal-invoice-send-service.mjs'
 import { handleDeskCustomers } from './desk-quote-service.mjs'
 import { handleTransferPaymentAdmin } from './transfer-payment-service.mjs'
 import { handlePortalInterestTicketReply } from './portal-interest-ticket-reply-service.mjs'
+import { pdfFieldValueDisplay } from './website-form-field-labels-pdf.mjs'
 
 const throwStatus = (message, statusCode) => {
   const err = new Error(message)
@@ -56,9 +57,12 @@ const routeLabelsFromEnquiry = (enquiry) => {
     fields.Destination ||
     fields['Drop-off'] ||
     'Trip desk — confirm with guest'
-  const from = fields._travelDateFrom || fields['Travel start date'] || ''
-  const to = fields._travelDateTo || fields['Travel end date'] || ''
-  const dates = [from, to].filter(Boolean).join(' → ')
+  const from = fields._travelDateFrom || fields['Travel start date'] || fields['Start date'] || ''
+  const to = fields._travelDateTo || fields['Travel end date'] || fields['End date'] || ''
+  const dates = [from, to]
+    .filter(Boolean)
+    .map((raw, i) => pdfFieldValueDisplay(i === 0 ? '_travelDateFrom' : '_travelDateTo', raw))
+    .join(' → ')
   const timingNote = dates
     ? `Quoted from website form ${enquiry.reference_id} · ${dates}`
     : `Quoted from website form ${enquiry.reference_id}`

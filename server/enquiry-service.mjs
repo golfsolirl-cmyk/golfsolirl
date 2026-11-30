@@ -25,6 +25,12 @@ import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-del
 import { assertFormTravelDatesNotPast } from '../shared/travel-date-bounds.mjs'
 import { assertFormTravelMonthNotPast } from '../shared/travel-month-options.mjs'
 import { clampFormPayloadSquadFields } from '../shared/squad-size.mjs'
+import {
+  assertLogicalEnquiryFields,
+  INVALID_DATE_RANGE_CODE,
+  PAST_TRAVEL_DATE_CODE,
+  validatePersonNamePart
+} from '../shared/form-logical-validation.mjs'
 /** Real imports (not `export { … } from './…'` only): handlers call these by name in module scope. */
 import {
   createBrandedEnquiryPdf,
@@ -313,13 +319,47 @@ export const validateEnquiryPayload = (payload) => {
     throw error
   }
 
-  // New customer submissions only — reject past travel dates/times/months (admin historic edits use other APIs).
+  // Person name: letters only (fullName is "First Surname").
+  if (fullName) {
+    const parts = fullName.split(/\s+/).filter(Boolean)
+    const first = parts[0] ?? ''
+    const last = parts.slice(1).join(' ')
+    const firstCheck = validatePersonNamePart(first, 'First name')
+    if (!firstCheck.ok) {
+      const error = new Error(firstCheck.message)
+      error.statusCode = 400
+      error.code = firstCheck.code
+      throw error
+    }
+    if (last) {
+      const lastCheck = validatePersonNamePart(last, 'Surname')
+      if (!lastCheck.ok) {
+        const error = new Error(lastCheck.message)
+        error.statusCode = 400
+        error.code = lastCheck.code
+        throw error
+      }
+    }
+  }
+
+  // New customer submissions only — reject illogical travel dates / sizes / rounds (admin historic edits use other APIs).
   if (formPayload?.fields) {
+    const logical = assertLogicalEnquiryFields(formPayload.fields)
+    if (!logical.ok) {
+      const error = new Error(logical.message)
+      error.statusCode = 400
+      error.code = logical.code || PAST_TRAVEL_DATE_CODE
+      throw error
+    }
+    // Defence in depth — keep legacy past-date scan if logical helper is bypassed.
     const pastMsg = assertFormTravelDatesNotPast(formPayload.fields)
     if (pastMsg) {
       const error = new Error(pastMsg)
       error.statusCode = 400
-      error.code = 'PAST_TRAVEL_DATE'
+      error.code =
+        /on or after the departure|return date must/i.test(pastMsg)
+          ? INVALID_DATE_RANGE_CODE
+          : PAST_TRAVEL_DATE_CODE
       throw error
     }
     const pastMonthMsg = assertFormTravelMonthNotPast(formPayload.fields)

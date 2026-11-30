@@ -70,8 +70,14 @@ function buildOpenCardFormAnswers(row: AdminEnquiryCardRow): {
   const skipNorm = new Set(['tripbrief', 'page', 'termsaccepted', 'publicform'])
   const byLabel = new Map<string, FormAnswerRow>()
 
-  const startEntry = entries.find(([k]) => getWebsiteFormFieldLabel(k) === 'Travel start date')
-  const endEntry = entries.find(([k]) => getWebsiteFormFieldLabel(k) === 'Travel end date')
+  const startEntry = entries.find(([k]) => {
+    const label = getWebsiteFormFieldLabel(k)
+    return label === 'Tee-off / travel start' || label === 'Travel start date'
+  })
+  const endEntry = entries.find(([k]) => {
+    const label = getWebsiteFormFieldLabel(k)
+    return label === 'Homeward / travel end' || label === 'Travel end date'
+  })
   const startDisp = startEntry ? formatWebsiteFormFieldValueForDisplay(startEntry[0], startEntry[1]).trim() : ''
   const endDisp = endEntry ? formatWebsiteFormFieldValueForDisplay(endEntry[0], endEntry[1]).trim() : ''
   if (startDisp || endDisp) {

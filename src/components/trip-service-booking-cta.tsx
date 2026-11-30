@@ -29,7 +29,14 @@ import {
   preferredFirstNamePrefill
 } from '../lib/preferred-first-name'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../lib/terms-acceptance'
-import { plannedTravelDatesErrorMessage, travelEndMinIso, travelStartMinIso } from '../lib/travel-date-bounds'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact,
+  validateNotesLength
+} from '../lib/form-logical-validation'
+import { validateMobilePhoneInput } from '../lib/phone-mobile'
+import { useSyncedTravelDatePair } from '../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from './inline-field-message'
 import { cx } from '../lib/utils'
 import { useAuth } from '../providers/auth-provider'
 import { GeButton } from '../pages/golf-experience/components/ge-button'
@@ -184,6 +191,41 @@ export function TripServiceBookingCta({
     [pageLabel]
   )
 
+  const setTravelDateFrom = useCallback(
+    (value: string) => {
+      setDraft((prev) => {
+        const withMeta = { ...prev, travelDateFrom: value, pageLabel, updatedAt: new Date().toISOString() }
+        saveServiceCtaDraft(withMeta)
+        return withMeta
+      })
+    },
+    [pageLabel]
+  )
+  const setTravelDateTo = useCallback(
+    (value: string) => {
+      setDraft((prev) => {
+        const withMeta = { ...prev, travelDateTo: value, pageLabel, updatedAt: new Date().toISOString() }
+        saveServiceCtaDraft(withMeta)
+        return withMeta
+      })
+    },
+    [pageLabel]
+  )
+  const {
+    startMin,
+    endMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(
+    draft.travelDateFrom.slice(0, 10),
+    draft.travelDateTo.slice(0, 10),
+    setTravelDateFrom,
+    setTravelDateTo
+  )
+
   const openForPrimary = (primary: ServiceCtaPrimary) => {
     const stored = loadServiceCtaDraft()
     const base = stored ?? draft
@@ -224,37 +266,37 @@ export function TripServiceBookingCta({
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = draft.email.trim().toLowerCase()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email: draft.email,
+      phoneWhatsApp: draft.phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
+      setStatus('error')
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? draft.email.trim().toLowerCase()
     const phone = draft.phoneWhatsApp.trim()
-
-    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
-      setErrorMessage('Please add your first name, surname, email, and phone/WhatsApp.')
-      setStatus('error')
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setErrorMessage('Please enter a valid email address.')
-      setStatus('error')
-      return
-    }
     if (!draft.stages.transfer && !draft.stages.golf && !draft.stages.accommodation) {
       setErrorMessage('Select at least one service — transfer, golf, or accommodation.')
       setStatus('error')
       return
     }
 
-    const df = draft.travelDateFrom.trim().slice(0, 10)
-    const dt = draft.travelDateTo.trim().slice(0, 10)
-    if (df && dt) {
-      const plannedErr = plannedTravelDatesErrorMessage(df, dt)
-      if (plannedErr) {
-        setErrorMessage(plannedErr)
-        setStatus('error')
-        return
-      }
-    } else if (df || dt) {
-      setErrorMessage('Add both travel start and end dates, or leave both blank for now.')
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
+      setErrorMessage(pairErr)
+      setStatus('error')
+      return
+    }
+    const notesBlob = [draft.transferNotes, draft.accommodationNotes].filter(Boolean).join('\n')
+    const notesCheck = validateNotesLength(notesBlob)
+    if (!notesCheck.ok) {
+      setErrorMessage(notesCheck.message)
       setStatus('error')
       return
     }
@@ -267,10 +309,16 @@ export function TripServiceBookingCta({
 
     setStatus('submitting')
 
-    const draftWithName = { ...draft, fullName: name }
+    const draftWithName = { ...draft, fullName: name, email: mail }
     persistDraft(draftWithName)
     const workspace = serviceCtaToTripWorkspace(draftWithName, 'GSI-PENDING')
     const fields = buildServiceCtaEnquiryFields(draftWithName, workspace)
+    const logical = assertLogicalEnquiryFields(fields)
+    if (!logical.ok) {
+      setErrorMessage(logical.message)
+      setStatus('error')
+      return
+    }
 
     const result = await postWebsiteEnquiry({
       fullName: name,
@@ -569,9 +617,9 @@ export function TripServiceBookingCta({
                     id={`${formId}-from`}
                     type="date"
                     className={inputClass}
-                    min={travelStartMinIso()}
+                    min={startMin}
                     value={draft.travelDateFrom.slice(0, 10)}
-                    onChange={(e) => persistDraft({ ...draft, travelDateFrom: e.target.value })}
+                    onChange={(e) => onStartInput(e.target.value)}
                   />
                 </div>
                 <div>
@@ -582,10 +630,12 @@ export function TripServiceBookingCta({
                     id={`${formId}-to`}
                     type="date"
                     className={inputClass}
-                    min={draft.travelDateFrom.trim() ? travelEndMinIso(draft.travelDateFrom.slice(0, 10)) : travelStartMinIso()}
+                    min={endMin}
                     value={draft.travelDateTo.slice(0, 10)}
-                    onChange={(e) => persistDraft({ ...draft, travelDateTo: e.target.value })}
+                    onChange={(e) => onEndInput(e.target.value)}
                   />
+                  {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+                  {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
                 </div>
               </div>
 
