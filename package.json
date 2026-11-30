@@ -30,7 +30,7 @@
   },
   "type": "module",
   "dependencies": {
-    "@sparticuz/chromium": "^138.0.2",
+    "@sparticuz/chromium-min": "^138.0.2",
     "@supabase/supabase-js": "^2.100.1",
     "@types/qrcode": "^1.5.6",
     "@vercel/functions": "^1.6.0",

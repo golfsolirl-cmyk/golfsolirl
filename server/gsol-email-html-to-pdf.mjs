@@ -1,13 +1,17 @@
 /**
  * Render transactional email HTML to A4 PDF via Chromium.
- * Uses puppeteer-core + @sparticuz/chromium so Vercel serverless can ship
- * without Playwright browser binaries (which break preview deploys).
+ * Uses puppeteer-core + @sparticuz/chromium-min so the Vercel gateway
+ * stays under the serverless unzipped size limit (full Chromium pack is
+ * downloaded into /tmp at cold start, not shipped in the function bundle).
  */
-import chromium from '@sparticuz/chromium'
-import puppeteer from 'puppeteer-core'
 
 /** @type {import('puppeteer-core').Browser | null} */
 let sharedBrowser = null
+
+/** Match installed @sparticuz/chromium-min major. */
+const CHROMIUM_PACK_URL =
+  process.env.GSOL_CHROMIUM_PACK_URL ||
+  'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.tar'
 
 /** Zero-clip rules — Thomas: no truncated / overlapping text on any PDF. */
 export const GSOL_PDF_ZERO_CLIP_CSS = `
@@ -96,17 +100,21 @@ body.gsol-pdf-print-root { margin: 0; padding: 0; background: #ffffff !important
 export const getGsolPdfChromium = async () => {
   if (sharedBrowser?.connected) return sharedBrowser
   try {
+    const [{ default: chromium }, { default: puppeteer }] = await Promise.all([
+      import('@sparticuz/chromium-min'),
+      import('puppeteer-core')
+    ])
     sharedBrowser = await puppeteer.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(),
+      executablePath: await chromium.executablePath(CHROMIUM_PACK_URL),
       headless: chromium.headless
     })
     return sharedBrowser
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     throw new Error(
-      `PDF Chromium failed to launch (${msg}). Ensure @sparticuz/chromium and puppeteer-core are installed.`
+      `PDF Chromium failed to launch (${msg}). Ensure @sparticuz/chromium-min and puppeteer-core are installed, and ${CHROMIUM_PACK_URL} is reachable.`
     )
   }
 }
