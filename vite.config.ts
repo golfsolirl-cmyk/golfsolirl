@@ -49,6 +49,8 @@ import {
 } from './server/client-enquiry-document-email.mjs'
 import { handleAdminMail, handleGmailOauthCallback } from './server/admin-mail-service.mjs'
 import { handleDeskCustomers, handleDeskQuoteDecision } from './server/desk-quote-service.mjs'
+import { handleExtraTransferRequest } from './server/extra-transfer-request-service.mjs'
+import { handlePriceOffer, handlePriceOfferSweep } from './server/price-offer-service.mjs'
 import { handleNewsletterSubscribe } from './server/newsletter-subscribe-service.mjs'
 import { handleWeatherRequest } from './server/weather-service.mjs'
 import { handleStripeWebhook } from './server/stripe-webhook-service.mjs'
@@ -1227,6 +1229,9 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
     jsonApi('/api/client-enquiry-document-email', handleClientEnquiryDocumentEmail as never, { auth: true })
     jsonApi('/api/desk-customers', handleDeskCustomers as never, { auth: true })
     jsonApi('/api/desk-quote-decision', handleDeskQuoteDecision as never)
+    jsonApi('/api/extra-transfer-request', handleExtraTransferRequest as never, { auth: true })
+    jsonApi('/api/price-offer', handlePriceOffer as never, { auth: true })
+    jsonApi('/api/price-offer-sweep', handlePriceOfferSweep as never)
 
     server.middlewares.use('/api/admin-mail', async (request, response) => {
       if (request.method !== 'POST') {

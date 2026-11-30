@@ -32,6 +32,7 @@ import {
 import { handleTransferRebook } from '../server/transfer-unpaid-cancel-service.mjs'
 import { handleTransferBalanceReminderSweep, handleTransferPaymentAdmin } from '../server/transfer-payment-service.mjs'
 import { handleExtraTransferRequest } from '../server/extra-transfer-request-service.mjs'
+import { handlePriceOffer, handlePriceOfferSweep } from '../server/price-offer-service.mjs'
 import { handleAdminRevenueStats } from '../server/admin-revenue-stats-service.mjs'
 import { handleTransferRefund } from '../server/transfer-refund-service.mjs'
 import { handleRegeneratePortalPdfs } from '../server/transfer-portal-regenerate-pdfs.mjs'
@@ -560,6 +561,34 @@ export default async function handler(req, res) {
           jsonEnd(res, 503, result)
           return
         }
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'price-offer': {
+        if (req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const raw = await readIncomingMessageBodyUtf8(req)
+        const payload = raw ? JSON.parse(raw) : {}
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const result = await handlePriceOffer(payload, process.env, { authHeader })
+        if (result && result.ok === false && result.code === 'TABLE_MISSING') {
+          jsonEnd(res, 503, result)
+          return
+        }
+        jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'price-offer-sweep': {
+        if (req.method !== 'GET' && req.method !== 'POST') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : ''
+        const result = await handlePriceOfferSweep(process.env, { authHeader })
         jsonEnd(res, 200, result)
         return
       }

@@ -28,6 +28,7 @@ import { PortalClientDataCard } from '../components/portal-client-data-card'
 import { EnquiryTripStageStrip } from '../components/enquiry-trip-stage-strip'
 import { PortalTransferRequestsSection } from '../components/portal-transfer-requests-section'
 import { PortalExtraTransferRequestPanel } from '../components/portal-extra-transfer-request-form'
+import { PortalPriceOffersSection } from '../components/portal-price-offers-section'
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
 import { PortalItineraryJourneySection } from '../components/portal-itinerary-journey-section'
 import { PortalInvoicesPanel } from '../components/portal-invoices-panel'
@@ -2085,6 +2086,7 @@ export function ClientDashboardPage() {
               context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
               firstName={greetingFirst}
             />
+            <PortalPriceOffersSection />
             <PortalTransferRequestsSection
               bookings={transferBookingsPortal}
               enquiries={enquiries}

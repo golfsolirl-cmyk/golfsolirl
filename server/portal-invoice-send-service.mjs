@@ -231,6 +231,24 @@ export const handlePortalInvoiceSend = async (body, env = process.env, meta = {}
     meta
   )
 
+  try {
+    const { upsertPriceOfferFromSend } = await import('./price-offer-service.mjs')
+    const ownerId = String(clientProfile.id || '').trim()
+    if (ownerId && invoiceRowId && amountEur >= 0.5) {
+      await upsertPriceOfferFromSend(supabase, {
+        kind: 'portal_invoice',
+        sourceId: invoiceRowId,
+        ownerId,
+        title: `Trip invoice ${invoiceNumber}`,
+        summary: referenceId || invoiceNumber,
+        amountEur,
+        paymentReference: referenceId || invoiceNumber
+      })
+    }
+  } catch (e) {
+    console.warn('[portal-invoice-send] price offer upsert', e instanceof Error ? e.message : e)
+  }
+
   return {
     ok: true,
     invoiceId: invoiceRowId,

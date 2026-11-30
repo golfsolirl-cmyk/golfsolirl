@@ -39,7 +39,9 @@ const statusCopy = (status: string) =>
     priced: 'Price ready — accept if you are happy',
     confirmed: 'Accepted',
     declined: 'Declined',
-    paid: 'Paid'
+    paid: 'Paid',
+    refunded: 'Refunded',
+    cancelled_unpaid: 'Cancelled'
   })[status] || status
 
 const chipClass = (active: boolean) =>
@@ -380,7 +382,7 @@ export function PortalExtraTransferRequestPanel(props: {
     }
   }
 
-  const acceptPrice = async (id: string) => {
+  const acceptPrice = async (id: string, expectedAmountEur: number) => {
     if (!token) return
     setAcceptBusyId(id)
     setError(null)
@@ -391,7 +393,7 @@ export function PortalExtraTransferRequestPanel(props: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ action: 'accept', requestId: id })
+        body: JSON.stringify({ action: 'accept', requestId: id, expectedAmountEur })
       })
       const data = (await res.json().catch(() => ({}))) as { message?: string }
       if (!res.ok) {
@@ -601,19 +603,39 @@ export function PortalExtraTransferRequestPanel(props: {
           <h3 className="font-ge text-lg font-extrabold text-forest-950">Your transfer requests</h3>
           <ul className="mt-3 space-y-3">
             {requests.map((r) => {
+              const frozen = r.status === 'cancelled_unpaid' || r.status === 'refunded'
               const showPrice =
                 r.client_price_eur != null &&
                 r.price_sent_at &&
-                (r.status === 'priced' || r.status === 'confirmed' || r.status === 'paid')
+                (r.status === 'priced' ||
+                  r.status === 'confirmed' ||
+                  r.status === 'paid' ||
+                  r.status === 'refunded' ||
+                  r.status === 'cancelled_unpaid')
               return (
                 <li
-                  className="rounded-2xl border border-forest-100 bg-forest-50/60 px-4 py-3"
+                  className={cx(
+                    'rounded-2xl border border-forest-100 bg-forest-50/60 px-4 py-3',
+                    frozen && 'opacity-60 grayscale-[0.35]'
+                  )}
                   key={r.id}
                 >
-                  <p className="font-ge text-sm font-bold text-forest-950">
-                    {formatDateDdMmYyyy(r.transfer_date)} ·{' '}
-                    {String(r.pickup_hour).padStart(2, '0')}:{String(r.pickup_minute).padStart(2, '0')}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-ge text-sm font-bold text-forest-950">
+                      {formatDateDdMmYyyy(r.transfer_date)} ·{' '}
+                      {String(r.pickup_hour).padStart(2, '0')}:{String(r.pickup_minute).padStart(2, '0')}
+                    </p>
+                    {r.status === 'cancelled_unpaid' ? (
+                      <span className="rounded-full bg-rose-700 px-2.5 py-0.5 font-ge text-[10px] font-bold uppercase tracking-wide text-white">
+                        Cancelled
+                      </span>
+                    ) : null}
+                    {r.status === 'refunded' ? (
+                      <span className="rounded-full bg-violet-700 px-2.5 py-0.5 font-ge text-[10px] font-bold uppercase tracking-wide text-white">
+                        Refunded
+                      </span>
+                    ) : null}
+                  </div>
                   <p className="mt-1 font-ge text-sm text-forest-800">
                     {r.from_kind === 'other' ? r.from_detail || r.from_label : r.from_label}
                     {' → '}
@@ -625,11 +647,14 @@ export function PortalExtraTransferRequestPanel(props: {
                       ? ` · ${new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(r.client_price_eur as number)}`
                       : ''}
                   </p>
-                  {r.status === 'priced' && showPrice ? (
+                  {r.status === 'cancelled_unpaid' ? (
+                    <p className="mt-2 font-ge text-sm text-forest-700">Cancelled — payment not received</p>
+                  ) : null}
+                  {r.status === 'priced' && showPrice && !frozen ? (
                     <button
                       className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-gs-green px-4 py-2.5 font-ge text-sm font-bold text-white disabled:opacity-60"
                       disabled={acceptBusyId === r.id}
-                      onClick={() => void acceptPrice(r.id)}
+                      onClick={() => void acceptPrice(r.id, Number(r.client_price_eur))}
                       type="button"
                     >
                       {acceptBusyId === r.id ? 'Accepting…' : 'Accept this price'}

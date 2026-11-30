@@ -234,6 +234,38 @@ export const handleTransferPaymentAdmin = async (body, env = process.env, meta =
     const content = buildTransferPaymentRequestEmail(row, payment)
     await sendResendHtml(admin, row, content, env)
     const to = await resolveClientEmail(admin, row)
+    const price = Number(row.admin_price_eur)
+    if (Number.isFinite(price) && price >= 0.5 && row.client_user_id) {
+      try {
+        const { upsertPriceOfferFromSend } = await import('./price-offer-service.mjs')
+        const nowIso = new Date().toISOString()
+        await admin
+          .from('transfer_bookings')
+          .update({
+            price_offer_status: 'priced',
+            price_sent_at: nowIso,
+            customer_accepted_at: null,
+            accepted_amount_eur: null,
+            payment_reminder_sent_at: null,
+            price_paid_at: null,
+            price_paid_by: null,
+            price_cancelled_at: null,
+            updated_at: nowIso
+          })
+          .eq('id', bookingId)
+        await upsertPriceOfferFromSend(admin, {
+          kind: 'transfer_booking',
+          sourceId: bookingId,
+          ownerId: row.client_user_id,
+          title: [row.pickup_label, row.dropoff_label].filter(Boolean).join(' → ') || 'Transfer',
+          summary: 'Private transfer quote',
+          amountEur: price,
+          paymentReference: built.paymentReference || row.enquiry_reference_id || ''
+        })
+      } catch (e) {
+        console.warn('[transfer-payment] price offer upsert', e instanceof Error ? e.message : e)
+      }
+    }
     await admin.from('transfer_booking_events').insert({
       booking_id: bookingId,
       actor_kind: 'admin',

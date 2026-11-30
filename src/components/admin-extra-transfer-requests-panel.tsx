@@ -15,7 +15,7 @@ type AdminRow = ExtraTransferRequestRow & {
   readonly status_label?: string
 }
 
-const STATUS_OPTIONS = ['new', 'priced', 'confirmed', 'declined', 'paid'] as const
+const STATUS_OPTIONS = ['new', 'priced', 'confirmed', 'declined', 'paid', 'refunded', 'cancelled_unpaid'] as const
 
 const fmtEur = (n: number) =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(n)
@@ -245,10 +245,16 @@ export function AdminExtraTransferRequestsPanel() {
                         r.status === 'priced' && 'bg-sky-100 text-sky-950',
                         r.status === 'confirmed' && 'bg-emerald-100 text-emerald-950',
                         r.status === 'declined' && 'bg-rose-100 text-rose-950',
-                        r.status === 'paid' && 'bg-forest-900 text-white'
+                        r.status === 'paid' && 'bg-forest-900 text-white',
+                        r.status === 'refunded' && 'bg-violet-100 text-violet-950',
+                        r.status === 'cancelled_unpaid' && 'bg-rose-700 text-white'
                       )}
                     >
-                      {r.status}
+                      {r.status === 'cancelled_unpaid'
+                        ? 'Cancelled'
+                        : r.status === 'refunded'
+                          ? 'Refunded'
+                          : r.status}
                     </span>
                   </div>
 

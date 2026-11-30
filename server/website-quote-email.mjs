@@ -157,5 +157,22 @@ export const handleSendWebsiteQuoteEmail = async (body, env = process.env, meta 
     throw err
   }
 
+  if (Number.isFinite(gross) && gross >= 0.5 && build.owner_id) {
+    try {
+      const { upsertPriceOfferFromSend } = await import('./price-offer-service.mjs')
+      await upsertPriceOfferFromSend(supabase, {
+        kind: 'package_build',
+        sourceId: build.id,
+        ownerId: build.owner_id,
+        title: typeof build.label === 'string' && build.label.trim() ? build.label.trim() : 'Package quote',
+        summary: ref,
+        amountEur: gross,
+        paymentReference: ref
+      })
+    } catch (e) {
+      console.warn('[website-quote-email] price offer upsert', e instanceof Error ? e.message : e)
+    }
+  }
+
   return { ok: true, to, subject, reference: ref }
 }
