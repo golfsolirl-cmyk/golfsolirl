@@ -10,6 +10,10 @@ import { ENQUIRY_STRUCTURED_FIELD_KEYS, WEBSITE_ENQUIRY_FORM } from '../../lib/e
 import { postWebsiteEnquiry } from '../../lib/post-enquiry-client'
 import { joinPersonFullName, preferredFirstNamePrefill } from '../../lib/preferred-first-name'
 import { validateMobilePhoneInput } from '../../lib/phone-mobile'
+import {
+  validateCaptainContact,
+  validateNotesLength
+} from '../../lib/form-logical-validation'
 import { gdprNoticeAcknowledgementFields } from '../../lib/terms-acceptance'
 import { Phone } from 'lucide-react'
 
@@ -51,17 +55,25 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setMessage(null)
-    const name = joinPersonFullName(firstName, surname)
-    const tel = phone.trim()
-    if (!firstName.trim() || !surname.trim() || !tel) {
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp: phone,
+      emailRequired: false,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
       setStatus('error')
-      setMessage('Please leave your first name, surname and phone number.')
+      setMessage(contact.message)
       return
     }
-    const phoneCheck = validateMobilePhoneInput(tel)
-    if (!phoneCheck.ok) {
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const tel = phone.trim()
+    const notesCheck = validateNotesLength(note)
+    if (!notesCheck.ok) {
       setStatus('error')
-      setMessage(phoneCheck.message)
+      setMessage(notesCheck.message)
       return
     }
     setStatus('submitting')
@@ -69,12 +81,12 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
       'Callback request — not tech savvy / prefer a call',
       `Best time: ${bestTime}`,
       `Page: ${path}`,
-      note.trim() ? `Note: ${note.trim()}` : null
+      notesCheck.value ? `Note: ${notesCheck.value}` : null
     ].filter(Boolean)
 
     const result = await postWebsiteEnquiry({
       fullName: name,
-      email: email.trim() || undefined,
+      email: contact.email || email.trim() || undefined,
       phoneWhatsApp: tel,
       interest: interestLines.join('\n'),
       bestTimeToCall: bestTime,
@@ -85,7 +97,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
           Page: path,
           Topic: 'Callback request',
           'Best time': bestTime,
-          ...(note.trim() ? { Note: note.trim() } : {}),
+          ...(notesCheck.value ? { Note: String(notesCheck.value) } : {}),
           [ENQUIRY_STRUCTURED_FIELD_KEYS.sourcePage]: path,
           ...gdprNoticeAcknowledgementFields()
         }

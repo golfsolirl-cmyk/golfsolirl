@@ -20,11 +20,12 @@ import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
 import {
-  plannedTravelDatesErrorMessage,
-  pastDateErrorMessage,
-  travelEndMinIso,
-  travelStartMinIso
-} from '../../../lib/travel-date-bounds'
+  assertLogicalEnquiryFields,
+  validateCaptainContact,
+  validateNotesLength
+} from '../../../lib/form-logical-validation'
+import { useSyncedTravelDatePair } from '../../../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import { CaptainFieldHint } from '../../../components/captain-field-hint'
 import { CaptainNameFields } from '../../../components/captain-name-fields'
 import {
@@ -90,6 +91,15 @@ export function BundleQuoteForm({
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [bookedDays, setBookedDays] = useState<Set<string>>(() => new Set())
   const confirmationRef = useRef<HTMLDivElement>(null)
+  const {
+    startMin,
+    endMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(travelDateFrom, travelDateTo, setTravelDateFrom, setTravelDateTo)
 
   const tierMeta = useMemo(() => BUNDLE_TIERS.find((t) => t.id === tier) ?? BUNDLE_TIERS[1], [tier])
 
@@ -121,20 +131,21 @@ export function BundleQuoteForm({
     setErrorMessage(null)
     setErrorCode(null)
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
+      setStatus('error')
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim()
     const phone = phoneWhatsApp.trim()
-    if (!firstName.trim() || !surname.trim() || !mail || !phone) {
-      setErrorMessage('First name, surname, email and mobile are required.')
-      setStatus('error')
-      return
-    }
-    const phoneCheck = validateMobilePhoneInput(phone)
-    if (!phoneCheck.ok) {
-      setErrorMessage(phoneCheck.message)
-      setStatus('error')
-      return
-    }
     if (!groupSize) {
       setErrorMessage('Select how many golfers.')
       setStatus('error')
@@ -146,27 +157,17 @@ export function BundleQuoteForm({
       return
     }
 
-    if (travelDateFrom && travelDateTo) {
-      const rangeErr = plannedTravelDatesErrorMessage(travelDateFrom, travelDateTo)
-      if (rangeErr) {
-        setErrorMessage(rangeErr)
-        setStatus('error')
-        return
-      }
-    } else if (travelDateFrom) {
-      const e = pastDateErrorMessage(travelDateFrom)
-      if (e) {
-        setErrorMessage(e)
-        setStatus('error')
-        return
-      }
-    } else if (travelDateTo) {
-      const e = pastDateErrorMessage(travelDateTo)
-      if (e) {
-        setErrorMessage(e)
-        setStatus('error')
-        return
-      }
+    const pairErr = validatePairForSubmit()
+    if (pairErr) {
+      setErrorMessage(pairErr)
+      setStatus('error')
+      return
+    }
+    const notesCheck = validateNotesLength(notes)
+    if (!notesCheck.ok) {
+      setErrorMessage(notesCheck.message)
+      setStatus('error')
+      return
     }
 
     const bookedMsg = assertDatesNotBooked(
@@ -208,7 +209,7 @@ export function BundleQuoteForm({
       formFields['End date'] = travelDateTo
       formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.travelDateTo] = travelDateTo
     }
-    if (notes.trim()) formFields.Notes = notes.trim()
+    if (notesCheck.value) formFields.Notes = String(notesCheck.value)
     if (presetCourses.length) formFields.Courses = presetCourses.join(', ')
     const hotels = [...presetHotels, ...(presetHotel ? [presetHotel] : [])].filter(
       (v, i, arr) => v && arr.indexOf(v) === i
@@ -219,11 +220,18 @@ export function BundleQuoteForm({
     const paxMatch = groupSize.match(/^(\d+)/)
     if (paxMatch) formFields[ENQUIRY_STRUCTURED_FIELD_KEYS.pax] = paxMatch[1] ?? ''
 
+    const logical = assertLogicalEnquiryFields(formFields)
+    if (!logical.ok) {
+      setErrorMessage(logical.message)
+      setStatus('error')
+      return
+    }
+
     const result = await postWebsiteEnquiry({
       fullName: name,
       email: mail,
       phoneWhatsApp: phone,
-      interest: [`Bundle quote: ${bundleLabel}`, notes.trim() || null].filter(Boolean).join('\n'),
+      interest: [`Bundle quote: ${bundleLabel}`, notesCheck.value || null].filter(Boolean).join('\n'),
       bestTimeToCall: 'Any time',
       spamGuard: await spamGuard(),
       formPayload: {
@@ -252,9 +260,6 @@ export function BundleQuoteForm({
     setAddTransfers(false)
     setTermsAccepted(false)
   }
-
-  const startMin = travelStartMinIso()
-  const endMin = travelEndMinIso(travelDateFrom)
 
   return (
     <div
@@ -338,7 +343,7 @@ export function BundleQuoteForm({
                     type="date"
                     min={startMin}
                     value={travelDateFrom}
-                    onChange={(e) => setTravelDateFrom(e.target.value)}
+                    onChange={(e) => onStartInput(e.target.value)}
                   />
                 </label>
               </CaptainFieldHint>
@@ -350,9 +355,11 @@ export function BundleQuoteForm({
                     type="date"
                     min={endMin || startMin}
                     value={travelDateTo}
-                    onChange={(e) => setTravelDateTo(e.target.value)}
+                    onChange={(e) => onEndInput(e.target.value)}
                   />
                 </label>
+                {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+                {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
               </CaptainFieldHint>
             </div>
 

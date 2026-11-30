@@ -13,10 +13,7 @@ import { assertDatesNotBooked, loadBookedServiceDayIsoSet } from '../../../lib/b
 import { getLocalDateIso } from '../../../lib/local-date-iso'
 import {
   datetimeLocalMinIso,
-  pastDatetimeLocalErrorMessage,
-  plannedTravelDatesErrorMessage,
-  travelEndMinIso,
-  travelStartMinIso
+  pastDatetimeLocalErrorMessage
 } from '../../../lib/travel-date-bounds'
 import {
   ENQUIRY_STRUCTURED_FIELD_KEYS,
@@ -28,6 +25,12 @@ import { getSupabaseBrowserClient } from '../../../lib/supabase-client'
 import { ENQUIRY_CONFLICT_EXISTING_PHONE, postWebsiteEnquiry } from '../../../lib/post-enquiry-client'
 import { validateMobilePhoneInput } from '../../../lib/phone-mobile'
 import { TERMS_ACCEPTANCE_ERROR, termsAcceptanceFormFields } from '../../../lib/terms-acceptance'
+import {
+  assertLogicalEnquiryFields,
+  validateCaptainContact
+} from '../../../lib/form-logical-validation'
+import { useSyncedTravelDatePair } from '../../../hooks/use-synced-travel-date-pair'
+import { InlineFieldMessage } from '../../../components/inline-field-message'
 import {
   EnquirySpamGuardFields,
   useEnquirySpamGuardState
@@ -81,6 +84,22 @@ export function TransportHeroEnquiryForm() {
   const [tripArrivalMode, setTripArrivalMode] = useState<(typeof TRIP_ARRIVAL_MODE)[keyof typeof TRIP_ARRIVAL_MODE]>(TRIP_ARRIVAL_MODE.planned)
   const [travelDateFrom, setTravelDateFrom] = useState('')
   const [travelDateTo, setTravelDateTo] = useState('')
+  const pairEnabled = tripArrivalMode === TRIP_ARRIVAL_MODE.planned && !asap
+  const {
+    startMin: plannedStartMin,
+    endMin: plannedEndMin,
+    rangeHint,
+    endFieldError,
+    onStartInput,
+    onEndInput,
+    validatePairForSubmit
+  } = useSyncedTravelDatePair(
+    travelDateFrom,
+    travelDateTo,
+    setTravelDateFrom,
+    setTravelDateTo,
+    pairEnabled
+  )
   const [bookedDays, setBookedDays] = useState<Set<string>>(() => new Set())
   const [hideCollectionByAdmin, setHideCollectionByAdmin] = useState(false)
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
@@ -152,25 +171,6 @@ export function TransportHeroEnquiryForm() {
   }, [travelDateFrom, tripArrivalMode, asap, hideCollectionByAdmin, collectionTime])
 
   useEffect(() => {
-    if (tripArrivalMode !== TRIP_ARRIVAL_MODE.planned || asap) {
-      return
-    }
-    const t = travelStartMinIso()
-    const df = travelDateFrom.trim().slice(0, 10)
-    const dt = travelDateTo.trim().slice(0, 10)
-    if (df.length === 10 && df < t) {
-      setTravelDateFrom(t)
-      return
-    }
-    if (df.length === 10 && dt.length === 10) {
-      const endMin = travelEndMinIso(df)
-      if (dt < endMin) {
-        setTravelDateTo(endMin)
-      }
-    }
-  }, [tripArrivalMode, asap, travelDateFrom, travelDateTo])
-
-  useEffect(() => {
     if (status === 'success') {
       confirmationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
@@ -185,30 +185,31 @@ export function TransportHeroEnquiryForm() {
     event.preventDefault()
     resetIdle()
 
-    const name = joinPersonFullName(firstName, surname)
-    const mail = email.trim().toLowerCase()
+    const contact = validateCaptainContact({
+      firstName,
+      surname,
+      email,
+      phoneWhatsApp,
+      validatePhone: validateMobilePhoneInput
+    })
+    if (!contact.ok) {
+      setErrorMessage(contact.message)
+      setStatus('error')
+      return
+    }
+    const name = joinPersonFullName(contact.firstName ?? firstName, contact.surname ?? surname)
+    const mail = contact.email ?? email.trim().toLowerCase()
     const phone = phoneWhatsApp.trim()
     const from = collectionPoint.trim()
     const to = destination.trim()
 
-    if (!firstName.trim() || !surname.trim() || !mail || !phone || !from || !to) {
+    if (!from || !to) {
       setErrorMessage(transportEnquiryFormCopy.validationRequired)
       setStatus('error')
       return
     }
     if (isMalagaAirportCollectionPoint(from) && !inboundFlightNumber.trim()) {
       setErrorMessage('Add your inbound flight number for airport pickup (e.g. FR 7044).')
-      setStatus('error')
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setErrorMessage(transportEnquiryFormCopy.validationEmail)
-      setStatus('error')
-      return
-    }
-    const phoneCheck = validateMobilePhoneInput(phone)
-    if (!phoneCheck.ok) {
-      setErrorMessage(phoneCheck.message)
       setStatus('error')
       return
     }
@@ -243,9 +244,9 @@ export function TransportHeroEnquiryForm() {
         setStatus('error')
         return
       }
-      const plannedErr = plannedTravelDatesErrorMessage(df, dt)
-      if (plannedErr) {
-        setErrorMessage(plannedErr)
+      const pairErr = validatePairForSubmit()
+      if (pairErr) {
+        setErrorMessage(pairErr)
         setStatus('error')
         return
       }
@@ -373,6 +374,13 @@ export function TransportHeroEnquiryForm() {
       ...(courseDest ? { [ENQUIRY_STRUCTURED_FIELD_KEYS.dropoffId]: courseDest.id } : {})
     }
 
+    const logical = assertLogicalEnquiryFields(formFields)
+    if (!logical.ok) {
+      setErrorMessage(logical.message)
+      setStatus('error')
+      return
+    }
+
     setStatus('submitting')
     setErrorCode(null)
     try {
@@ -422,8 +430,6 @@ export function TransportHeroEnquiryForm() {
   })
 
   const todayIsoForPicker = getLocalDateIso()
-  const plannedStartMin = travelStartMinIso()
-  const plannedEndMin = travelEndMinIso(travelDateFrom)
   const transportWatchDates = [
     ...(tripArrivalMode === TRIP_ARRIVAL_MODE.planned && !asap ? [travelDateFrom, travelDateTo] : []),
     ...(tripArrivalMode === TRIP_ARRIVAL_MODE.alreadyAtAgp && !asap ? [todayIsoForPicker] : []),
@@ -559,7 +565,7 @@ export function TransportHeroEnquiryForm() {
                 onChange={(e) => {
                   setTripArrivalMode(TRIP_ARRIVAL_MODE.planned)
                   setAsap(false)
-                  setTravelDateFrom(e.target.value)
+                  onStartInput(e.target.value)
                 }}
                 className={inputClass}
               />
@@ -574,10 +580,12 @@ export function TransportHeroEnquiryForm() {
                 onChange={(e) => {
                   setTripArrivalMode(TRIP_ARRIVAL_MODE.planned)
                   setAsap(false)
-                  setTravelDateTo(e.target.value)
+                  onEndInput(e.target.value)
                 }}
                 className={inputClass}
               />
+              {rangeHint ? <InlineFieldMessage tone="info">{rangeHint}</InlineFieldMessage> : null}
+              {endFieldError ? <InlineFieldMessage>{endFieldError}</InlineFieldMessage> : null}
             </label>
 
             <div className="block min-w-0">
