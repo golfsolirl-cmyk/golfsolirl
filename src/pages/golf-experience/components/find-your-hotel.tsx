@@ -3,6 +3,11 @@ import { Check, Plus } from 'lucide-react'
 import { DismissCloseButton } from '../../../components/ui/dismiss-close-button'
 import { usePersistedDismiss } from '../../../hooks/use-persisted-dismiss'
 import { useEscapeDismiss } from '../../../hooks/use-escape-dismiss'
+import {
+  labelWithCount,
+  optionsWithCounts,
+  resolveCatalogDisplay
+} from '../../../lib/catalog-smart-filters'
 import { writeTripPins } from '../../../lib/itinerary-builder/trip-pins'
 import { DISMISS_STORAGE_KEYS } from '../../../lib/persisted-dismiss'
 import { HotelPhotosButton } from '../../../components/creative/hotel-photos-button'
@@ -50,6 +55,9 @@ const AREA_FILTERS = [
   { id: 'marbella', label: 'Marbella' }
 ] as const
 
+/** Coast corridor order for nearest-area fallback. */
+const AREA_ORDER = ['torremolinos', 'benalmadena', 'fuengirola', 'marbella'] as const
+
 const LEVEL_FILTERS = [
   { id: 'all', label: 'Any level' },
   { id: 'value', label: 'Value' },
@@ -57,9 +65,19 @@ const LEVEL_FILTERS = [
   { id: 'premium', label: 'Premium' }
 ] as const
 
+const LEVEL_ORDER = ['value', 'classic', 'premium'] as const
+
+type AreaId = (typeof AREA_FILTERS)[number]['id']
+type LevelId = (typeof LEVEL_FILTERS)[number]['id']
+
 function hotelMatchesArea(hotel: GeHotel, areaId: string) {
   if (areaId === 'all') return true
   return hotel.area.toLowerCase().includes(areaId)
+}
+
+function hotelMatchesLevel(hotel: GeHotel, levelId: string) {
+  if (levelId === 'all') return true
+  return hotelLevelFromStars(hotel.stars) === levelId
 }
 
 function oneLineNote(hotel: GeHotel) {
@@ -76,25 +94,97 @@ export function FindYourHotel() {
     'session'
   )
   useEscapeDismiss(dismissSticky, stickyReady && !stickyDismissed)
-  const [area, setArea] = useState<(typeof AREA_FILTERS)[number]['id']>('all')
-  const [level, setLevel] = useState<(typeof LEVEL_FILTERS)[number]['id']>('all')
+  const [area, setArea] = useState<AreaId>('all')
+  const [level, setLevel] = useState<LevelId>('all')
   const [nearCourse, setNearCourse] = useState('')
+  const [filterNote, setFilterNote] = useState<string | null>(null)
   const [selectedHotels, setSelectedHotels] = useState<string[]>([])
   const [selectedCourses, setSelectedCourses] = useState<string[]>([])
   const [addTransfers, setAddTransfers] = useState(false)
   const [expandedName, setExpandedName] = useState<string | null>(null)
 
-  const filtered = useMemo(() => {
+  const matchesNearCourse = (hotel: GeHotel) => {
+    if (!nearCourse) return true
+    const course = coursesSpain.find((c) => c.name === nearCourse)
+    if (!course) return true
+    return courseMatchesHotelArea(course, hotel.area)
+  }
+
+  const areaOptions = useMemo(
+    () =>
+      optionsWithCounts(
+        AREA_FILTERS,
+        hotelsSpain,
+        (hotel, id) => hotelMatchesArea(hotel, id),
+        (hotel) => hotelMatchesLevel(hotel, level) && matchesNearCourse(hotel)
+      ).filter((opt) => opt.id === 'all' || !opt.empty),
+    [level, nearCourse]
+  )
+
+  const levelOptions = useMemo(
+    () =>
+      optionsWithCounts(
+        LEVEL_FILTERS,
+        hotelsSpain,
+        (hotel, id) => hotelMatchesLevel(hotel, id),
+        (hotel) => hotelMatchesArea(hotel, area) && matchesNearCourse(hotel)
+      ).filter((opt) => opt.id === 'all' || !opt.empty),
+    [area, nearCourse]
+  )
+
+  const exactFiltered = useMemo(() => {
     return hotelsSpain.filter((hotel) => {
       if (!hotelMatchesArea(hotel, area)) return false
-      if (level !== 'all' && hotelLevelFromStars(hotel.stars) !== level) return false
-      if (nearCourse) {
-        const course = coursesSpain.find((c) => c.name === nearCourse)
-        if (course && !courseMatchesHotelArea(course, hotel.area)) return false
-      }
+      if (!hotelMatchesLevel(hotel, level)) return false
+      if (!matchesNearCourse(hotel)) return false
       return true
     })
   }, [area, level, nearCourse])
+
+  const display = useMemo(
+    () =>
+      resolveCatalogDisplay({
+        items: hotelsSpain,
+        exact: exactFiltered,
+        areaOrder: AREA_ORDER,
+        levelOrder: LEVEL_ORDER,
+        area,
+        level,
+        matchesArea: hotelMatchesArea,
+        matchesLevel: hotelMatchesLevel,
+        matchesExtra: nearCourse ? matchesNearCourse : undefined,
+        entityPlural: 'hotels'
+      }),
+    [exactFiltered, area, level, nearCourse]
+  )
+
+  const onAreaChange = (next: AreaId) => {
+    setArea(next)
+    const levelStillValid =
+      next === 'all' ||
+      level === 'all' ||
+      hotelsSpain.some((h) => hotelMatchesArea(h, next) && hotelMatchesLevel(h, level) && matchesNearCourse(h))
+    if (!levelStillValid) {
+      setLevel('all')
+      setFilterNote('No hotels at that level in this area — showing any level.')
+    } else {
+      setFilterNote(null)
+    }
+  }
+
+  const onLevelChange = (next: LevelId) => {
+    setLevel(next)
+    const areaStillValid =
+      next === 'all' ||
+      area === 'all' ||
+      hotelsSpain.some((h) => hotelMatchesArea(h, area) && hotelMatchesLevel(h, next) && matchesNearCourse(h))
+    if (!areaStillValid) {
+      setArea('all')
+      setFilterNote('No hotels in that area at this level — showing all areas.')
+    } else {
+      setFilterNote(null)
+    }
+  }
 
   const toggleHotel = (name: string) => {
     setSelectedHotels((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
@@ -134,6 +224,21 @@ export function FindYourHotel() {
     return qs ? `/plan-your-trip?${qs}` : '/plan-your-trip'
   }, [selectedCourses, selectedHotels])
 
+  // Keep select values aligned with visible options (e.g. after near-course changes).
+  useEffect(() => {
+    if (!areaOptions.some((o) => o.id === area)) {
+      setArea('all')
+    }
+  }, [area, areaOptions])
+
+  useEffect(() => {
+    if (!levelOptions.some((o) => o.id === level)) {
+      setLevel('all')
+    }
+  }, [level, levelOptions])
+
+  const softNote = filterNote ?? (display.mode !== 'exact' ? display.note : null)
+
   return (
     <section id="hotel-list" className="mx-auto max-w-[920px] px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-12">
       <div className="max-w-2xl">
@@ -154,11 +259,11 @@ export function FindYourHotel() {
           <select
             className="min-h-12 w-full rounded-xl border border-chrome-300 bg-white px-3 font-ge text-base text-gs-dark"
             value={area}
-            onChange={(e) => setArea(e.target.value as typeof area)}
+            onChange={(e) => onAreaChange(e.target.value as AreaId)}
           >
-            {AREA_FILTERS.map((f) => (
+            {areaOptions.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.label}
+                {labelWithCount(f.label, f.count)}
               </option>
             ))}
           </select>
@@ -170,11 +275,11 @@ export function FindYourHotel() {
           <select
             className="min-h-12 w-full rounded-xl border border-chrome-300 bg-white px-3 font-ge text-base text-gs-dark"
             value={level}
-            onChange={(e) => setLevel(e.target.value as typeof level)}
+            onChange={(e) => onLevelChange(e.target.value as LevelId)}
           >
-            {LEVEL_FILTERS.map((f) => (
+            {levelOptions.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.label}
+                {labelWithCount(f.label, f.count)}
               </option>
             ))}
           </select>
@@ -186,7 +291,29 @@ export function FindYourHotel() {
           <select
             className="min-h-12 w-full rounded-xl border border-chrome-300 bg-white px-3 font-ge text-base text-gs-dark"
             value={nearCourse}
-            onChange={(e) => setNearCourse(e.target.value)}
+            onChange={(e) => {
+              const nextCourse = e.target.value
+              setNearCourse(nextCourse)
+              const stillOk = (h: GeHotel) => {
+                if (!hotelMatchesArea(h, area) || !hotelMatchesLevel(h, level)) return false
+                if (!nextCourse) return true
+                const course = coursesSpain.find((c) => c.name === nextCourse)
+                return !course || courseMatchesHotelArea(course, h.area)
+              }
+              if (!hotelsSpain.some(stillOk)) {
+                if (level !== 'all') {
+                  setLevel('all')
+                  setFilterNote('No hotels for that course pin at this level — showing any level.')
+                } else if (area !== 'all') {
+                  setArea('all')
+                  setFilterNote('No hotels for that course pin in this area — showing all areas.')
+                } else {
+                  setFilterNote(null)
+                }
+              } else {
+                setFilterNote(null)
+              }
+            }}
           >
             <option value="">Any course</option>
             {coursesSpain.map((c) => (
@@ -198,8 +325,18 @@ export function FindYourHotel() {
         </label>
       </div>
 
-      <ul className="gsol-fly-scope mt-8 space-y-3">
-        {filtered.map((hotel, index) => {
+      {softNote ? (
+        <p className="mt-3 font-ge text-sm text-ge-gray500" role="status">
+          {softNote}
+        </p>
+      ) : null}
+
+      {display.heading ? (
+        <h3 className="mt-8 font-ge text-[1.05rem] font-extrabold tracking-[-0.01em] text-gs-dark">{display.heading}</h3>
+      ) : null}
+
+      <ul className={`gsol-fly-scope space-y-3 ${display.heading ? 'mt-4' : 'mt-8'}`}>
+        {display.items.map((hotel, index) => {
           const selected = selectedHotels.includes(hotel.name)
           const open = expandedName === hotel.name
           const hotelLevel = hotelLevelFromStars(hotel.stars)
@@ -304,10 +441,6 @@ export function FindYourHotel() {
           )
         })}
       </ul>
-
-      {filtered.length === 0 ? (
-        <p className="mt-6 font-ge text-base text-ge-gray600">No hotels match these filters. Try another area or level.</p>
-      ) : null}
 
       {stickyReady && !stickyDismissed ? (
         <div className="relative sticky bottom-3 z-20 mt-8 rounded-2xl border border-gs-dark/15 bg-white/95 p-4 pr-14 shadow-[0_12px_40px_rgba(6,32,22,0.14)] backdrop-blur-sm">
