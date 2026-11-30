@@ -224,12 +224,32 @@ export function DriverPassPage() {
   const banner = data?.statusBanner ? BANNER_COPY[data.statusBanner] : null
   const next = data?.nextTransfer
 
+  const showDriverConfirm =
+    Boolean(data?.canConfirmPickup) && !data?.pickupConfirmed?.at
+  const showDriverOnlyNote =
+    Boolean(data) &&
+    !data?.driverModeActive &&
+    !data?.pickupConfirmed?.at &&
+    (data?.statusBanner === 'paid_in_full' || data?.statusBanner === 'deposit_paid')
+
   return (
     <div className="min-h-[100dvh] bg-gradient-to-b from-fairway-50 via-white to-fairway-50/80">
-      <header className="border-b border-forest-100 bg-brand-900 px-5 py-5 text-white">
-        <p className="font-ge text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-100/90">Golf Sol Ireland</p>
-        <h1 className="mt-2 font-display text-2xl font-bold leading-tight">Driver trip pass</h1>
-        <p className="mt-2 text-base leading-relaxed text-emerald-50/90">Live payment status · no login required</p>
+      <header
+        className="border-b border-forest-950 px-5 py-5"
+        style={{ backgroundColor: '#062016', color: '#ffffff' }}
+      >
+        <p
+          className="font-ge text-xs font-extrabold uppercase tracking-[0.2em]"
+          style={{ color: '#F3E6C0' }}
+        >
+          Golf Sol Ireland
+        </p>
+        <h1 className="mt-2 font-display text-2xl font-bold leading-tight" style={{ color: '#ffffff' }}>
+          Driver trip pass
+        </h1>
+        <p className="mt-2 text-base leading-relaxed" style={{ color: '#E8F5EE' }}>
+          Live payment status · no login required
+        </p>
       </header>
 
       <main className="mx-auto max-w-md px-4 pb-16 pt-6">
@@ -303,9 +323,9 @@ export function DriverPassPage() {
               </div>
             ) : null}
 
-            {data.canConfirmPickup ? (
+            {showDriverConfirm ? (
               <button
-                className="inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl bg-brand-800 px-5 py-4 text-lg font-bold text-white shadow-md transition hover:bg-brand-700 disabled:opacity-60"
+                className="inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl bg-brand-800 px-5 py-4 text-lg font-bold text-white shadow-md transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-80"
                 disabled={confirmBusy}
                 onClick={() => void confirmPickup()}
                 type="button"
@@ -314,8 +334,19 @@ export function DriverPassPage() {
               </button>
             ) : null}
 
-            {data.driverModeActive && !data.canConfirmPickup && !data.pickupConfirmed ? (
-              <p className="text-center text-sm text-forest-600">Driver mode is active on this phone.</p>
+            {showDriverOnlyNote ? (
+              <p
+                className="rounded-2xl border-2 border-forest-300 bg-white px-5 py-4 text-center text-base font-semibold leading-relaxed text-forest-950"
+                role="note"
+              >
+                Only the assigned driver can confirm pickup.
+              </p>
+            ) : null}
+
+            {data.driverModeActive && !showDriverConfirm && !data.pickupConfirmed ? (
+              <p className="rounded-2xl border border-forest-200 bg-forest-50 px-4 py-3 text-center text-base font-medium text-forest-900">
+                Driver mode is active on this phone.
+              </p>
             ) : null}
 
             {confirmFlash ? (

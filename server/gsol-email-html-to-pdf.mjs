@@ -29,16 +29,20 @@ body, p, td, th, li, span, a, h1, h2, h3, h4, div {
   overflow: visible !important;
   max-width: 100% !important;
 }
-/* Numeric line-item cells must stay readable — never crush into vertical glyphs */
+/* Line items: description ~62%, compact Qty/Unit/Total — readable prose, no glyph crush */
 table.gsol-line-items {
   table-layout: fixed !important;
   width: 100% !important;
 }
-table.gsol-line-items col.gsol-li-col-num {
-  width: 96px !important;
-}
 table.gsol-line-items col.gsol-li-col-desc {
-  width: auto !important;
+  width: 62% !important;
+}
+table.gsol-line-items col.gsol-li-col-qty {
+  width: 10% !important;
+}
+table.gsol-line-items col.gsol-li-col-unit,
+table.gsol-line-items col.gsol-li-col-total {
+  width: 14% !important;
 }
 td.gsol-li-num, th.gsol-li-num,
 .gsol-li-num {
@@ -51,8 +55,8 @@ td.gsol-li-num, th.gsol-li-num,
 td.gsol-li-desc, th.gsol-li-desc,
 .gsol-li-desc {
   white-space: normal !important;
-  overflow-wrap: anywhere !important;
-  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
 }
 pre, .mono, code {
   white-space: pre-wrap !important;

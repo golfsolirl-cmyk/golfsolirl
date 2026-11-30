@@ -233,6 +233,7 @@
     { "source": "/api/desk-quote-decision", "destination": "/api/gateway?r=desk-quote-decision" },
     { "source": "/api/monzo-pay", "destination": "/api/gateway?r=monzo-pay" },
     { "source": "/api/driver-pass", "destination": "/api/gateway?r=driver-pass" },
+    { "source": "/api/pdf-runtime-smoke", "destination": "/api/gateway?r=pdf-runtime-smoke" },
     { "source": "/api/admin-login", "destination": "/api/gateway?r=admin-login" },
     { "source": "/api/admin-logout", "destination": "/api/gateway?r=admin-logout" },
     { "source": "/api/admin-session-check", "destination": "/api/gateway?r=admin-session-check" },

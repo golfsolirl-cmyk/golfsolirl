@@ -514,6 +514,25 @@ const devEnquiryApiPlugin = (serverEnv: Record<string, string>) => ({
       }
     })
 
+    server.middlewares.use('/api/pdf-runtime-smoke', async (_request, response) => {
+      try {
+        const { handlePdfRuntimeSmoke } = await import('./server/pdf-runtime-smoke-service.mjs')
+        const result = await handlePdfRuntimeSmoke({ ...process.env, ...serverEnv })
+        response.statusCode = 200
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(result))
+      } catch (error) {
+        response.statusCode = 500
+        response.setHeader('Content-Type', 'application/json')
+        response.end(
+          JSON.stringify({
+            ok: false,
+            message: error instanceof Error ? error.message : 'PDF runtime smoke failed.'
+          })
+        )
+      }
+    })
+
     server.middlewares.use('/api/homepage-client-pdf', async (request, response) => {
       if (request.method !== 'POST') {
         response.statusCode = 405

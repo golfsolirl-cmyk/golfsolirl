@@ -40,30 +40,30 @@ export const GSOL_PORTAL_DOCUMENT_KINDS = [
 export const leanLineItemsTableHtml = (lineItems) => {
   const items = Array.isArray(lineItems) ? lineItems.filter((r) => r && String(r.description ?? '').trim()) : []
   if (!items.length) return ''
-  // Fixed numeric columns so long item descriptions never crush Qty/Unit/Total into
-  // single-character vertical stacks (Thomas: zero text clipping / cut-off).
+  // Description owns ~62% width so prose reads normally; Qty/Unit/Total stay compact
+  // and nowrap so long item text never crushes prices into vertical glyphs.
   const head = `<tr style="background:${lean.forest};color:#fff;">
-    <th align="left" class="gsol-li-desc" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Item</th>
-    <th align="right" class="gsol-li-num" style="padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Qty</th>
-    <th align="right" class="gsol-li-num" style="padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Unit</th>
-    <th align="right" class="gsol-li-num" style="padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Total</th>
+    <th align="left" class="gsol-li-desc" width="62%" style="width:62%;padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};">Item</th>
+    <th align="right" class="gsol-li-num" width="10%" style="width:10%;padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Qty</th>
+    <th align="right" class="gsol-li-num" width="14%" style="width:14%;padding:12px 8px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Unit</th>
+    <th align="right" class="gsol-li-num" width="14%" style="width:14%;padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-family:${leanFont};white-space:nowrap;">Total</th>
   </tr>`
   const body = items
     .map(
       (row, i) => `<tr style="background:${i % 2 ? lean.rowAlt : lean.card};">
-      <td class="gsol-li-desc" style="padding:12px 14px;font-size:15px;line-height:22px;color:${lean.ink};font-family:${leanFont};white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;vertical-align:top;">${escapeHtml(row.description)}</td>
-      <td class="gsol-li-num" style="padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.qty || '—')}</td>
-      <td class="gsol-li-num" style="padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.unit || '—')}</td>
-      <td class="gsol-li-num" style="padding:12px 14px;font-size:14px;font-weight:700;color:${lean.forest};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.total || '—')}</td>
+      <td class="gsol-li-desc" width="62%" style="width:62%;padding:12px 14px;font-size:15px;line-height:22px;color:${lean.ink};font-family:${leanFont};white-space:pre-wrap;word-break:normal;overflow-wrap:break-word;vertical-align:top;">${escapeHtml(row.description)}</td>
+      <td class="gsol-li-num" width="10%" style="width:10%;padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.qty || '—')}</td>
+      <td class="gsol-li-num" width="14%" style="width:14%;padding:12px 8px;font-size:14px;color:${lean.body};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.unit || '—')}</td>
+      <td class="gsol-li-num" width="14%" style="width:14%;padding:12px 14px;font-size:14px;font-weight:700;color:${lean.forest};font-family:${leanFont};text-align:right;vertical-align:top;white-space:nowrap;">${escapeHtml(row.total || '—')}</td>
     </tr>`
     )
     .join('')
   return `<table class="gsol-line-items" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border-collapse:collapse;table-layout:fixed;width:100%;border:1px solid ${lean.border};border-radius:14px;">
     <colgroup>
-      <col class="gsol-li-col-desc" style="width:auto;" />
-      <col class="gsol-li-col-num" style="width:72px;" />
-      <col class="gsol-li-col-num" style="width:96px;" />
-      <col class="gsol-li-col-num" style="width:104px;" />
+      <col class="gsol-li-col-desc" style="width:62%;" />
+      <col class="gsol-li-col-num gsol-li-col-qty" style="width:10%;" />
+      <col class="gsol-li-col-num gsol-li-col-unit" style="width:14%;" />
+      <col class="gsol-li-col-num gsol-li-col-total" style="width:14%;" />
     </colgroup>
     ${head}${body}
   </table>`

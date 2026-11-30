@@ -74,6 +74,7 @@ import { handleDriverPassConfirmPickup, handleDriverPassLookup } from '../server
 import { generateDriverPassQrPng } from '../server/driver-pass-qr.mjs'
 import { handlePortalReportPaid } from '../server/portal-report-paid-service.mjs'
 import { handlePortalDocumentView } from '../server/portal-document-view-service.mjs'
+import { handlePdfRuntimeSmoke } from '../server/pdf-runtime-smoke-service.mjs'
 import { readIncomingMessageBodyUtf8, readIncomingMessageBodyBuffer } from '../server/vercel-read-body.mjs'
 import {
   handleAdminLogin,
@@ -1230,6 +1231,27 @@ export default async function handler(req, res) {
           query
         })
         jsonEnd(res, 200, result)
+        return
+      }
+
+      case 'pdf-runtime-smoke': {
+        if (req.method !== 'GET') {
+          jsonEnd(res, 405, { message: 'Method not allowed' })
+          return
+        }
+        try {
+          const result = await handlePdfRuntimeSmoke(process.env)
+          jsonEnd(res, 200, result)
+        } catch (e) {
+          jsonEnd(res, 500, {
+            ok: false,
+            message: e instanceof Error ? e.message : 'PDF runtime smoke failed.',
+            vercel: Boolean(process.env.VERCEL),
+            chromiumPackUrl:
+              process.env.GSOL_CHROMIUM_PACK_URL ||
+              'https://github.com/Sparticuz/chromium/releases/download/v138.0.2/chromium-v138.0.2-pack.tar'
+          })
+        }
         return
       }
 
