@@ -67,7 +67,7 @@ export function DashboardLayout({
   if (isClient) {
     return (
       <div
-        className="ge-page flex min-h-screen flex-col overflow-x-hidden bg-[#f7f8f6] font-ge text-gs-dark [scroll-padding-top:calc(var(--client-app-header-h)+0.75rem)] [scroll-padding-bottom:calc(var(--client-bottom-nav-h)+env(safe-area-inset-bottom,0px))]"
+        className="ge-page flex min-h-screen flex-col overflow-x-hidden bg-[#f7f8f6] font-ge text-gs-dark [scroll-padding-top:calc(var(--client-app-header-h)+env(safe-area-inset-top,0px)+0.75rem)] [scroll-padding-bottom:calc(var(--client-bottom-nav-h)+env(safe-area-inset-bottom,0px))]"
         data-dashboard-variant="client"
       >
         <main className="flex flex-1 flex-col" id="main">

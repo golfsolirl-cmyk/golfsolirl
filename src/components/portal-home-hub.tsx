@@ -30,13 +30,16 @@ type PortalHomeHubProps = {
 function HubCard({
   eyebrow,
   title,
+  titleLines,
   detail,
   icon: Icon,
   onActivate,
   accent
 }: {
   readonly eyebrow: string
-  readonly title: string
+  readonly title?: string
+  /** Prefer over `title` when the headline needs two lines (e.g. transfer from → to). */
+  readonly titleLines?: readonly string[]
   readonly detail: string
   readonly icon: typeof Car
   readonly onActivate: () => void
@@ -45,7 +48,7 @@ function HubCard({
   return (
     <button
       className={cx(
-        'flex min-h-[5.5rem] w-full items-start gap-3 rounded-2xl border bg-white px-4 py-4 text-left shadow-soft transition',
+        'flex min-h-[5.5rem] w-full items-start gap-3 rounded-2xl border bg-[#ffffff] px-4 py-4 text-left shadow-soft transition',
         'hover:border-fairway-700/35 hover:shadow-[0_12px_32px_rgba(6,59,42,0.08)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-600/30',
         accent ? 'border-brand-300/80 bg-brand-50/40' : 'border-forest-100'
@@ -65,7 +68,20 @@ function HubCard({
         <span className="block font-ge text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-brand-700">
           {eyebrow}
         </span>
-        <span className="mt-1 block truncate font-display text-lg font-semibold text-forest-950">{title}</span>
+        {titleLines && titleLines.length > 0 ? (
+          <span className="mt-1 block font-display text-lg font-semibold leading-snug text-forest-950">
+            {titleLines.map((line, i) => (
+              <span className="block break-words" key={`${i}-${line.slice(0, 24)}`}>
+                {i > 0 ? <span className="text-forest-700">→ </span> : null}
+                {line}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="mt-1 block break-words font-display text-lg font-semibold leading-snug text-forest-950 [overflow-wrap:anywhere]">
+            {title}
+          </span>
+        )}
         <span className="mt-0.5 block text-sm leading-snug text-forest-700">{detail}</span>
       </span>
     </button>
@@ -89,15 +105,26 @@ export function PortalHomeHub({
 }: PortalHomeHubProps) {
   const dates = clientTripDatesLineFromEnquiries(enquiries)
   const latest = enquiries[0]
-  let planDetail = 'Open your day-by-day plan'
+  let hotel = ''
   if (latest) {
     const { fields } = parseClientEnquiryFormPayload(latest.form_payload)
-    const hotel =
+    hotel =
       fields['Hotel preference']?.trim() || fields.Hotel?.trim() || fields.Accommodation?.trim() || ''
-    if (dates && hotel) planDetail = `${dates} · ${hotel}`
-    else if (dates) planDetail = dates
-    else if (hotel) planDetail = hotel
-  } else if (!dates) {
+  }
+
+  // Title once — never repeat the same date in title and detail.
+  let planTitle = 'Your trip'
+  let planDetail = 'Open your day-by-day plan'
+  if (hotel && dates) {
+    planTitle = hotel
+    planDetail = dates
+  } else if (hotel) {
+    planTitle = hotel
+    planDetail = 'Open your day-by-day plan'
+  } else if (dates) {
+    planTitle = dates
+    planDetail = 'Open your day-by-day plan'
+  } else {
     planDetail = 'Trip details appear when your enquiry is on file'
   }
 
@@ -110,9 +137,9 @@ export function PortalHomeHub({
     const tb = b.scheduled_at ? new Date(b.scheduled_at).getTime() : Number.POSITIVE_INFINITY
     return ta - tb
   })[0]
-  const transferTitle = upcoming
-    ? `${upcoming.pickup_label} → ${upcoming.dropoff_label}`
-    : 'No transfers yet'
+  const transferLines = upcoming
+    ? ([upcoming.pickup_label, upcoming.dropoff_label].filter(Boolean) as string[])
+    : null
   const transferDetail = upcoming?.scheduled_at
     ? new Date(upcoming.scheduled_at).toLocaleString('en-IE', {
         dateStyle: 'medium',
@@ -137,20 +164,24 @@ export function PortalHomeHub({
 
   return (
     <div className="space-y-4">
-      <HubCard
-        detail={planDetail}
-        eyebrow="Plan"
-        icon={MapPin}
-        onActivate={onOpenPlan}
-        title={dates || 'Your trip'}
-      />
-      <HubCard
-        detail={transferDetail}
-        eyebrow="Transfers"
-        icon={Car}
-        onActivate={onOpenTransfers}
-        title={transferTitle}
-      />
+      <HubCard detail={planDetail} eyebrow="Plan" icon={MapPin} onActivate={onOpenPlan} title={planTitle} />
+      {transferLines && transferLines.length >= 2 ? (
+        <HubCard
+          detail={transferDetail}
+          eyebrow="Transfers"
+          icon={Car}
+          onActivate={onOpenTransfers}
+          titleLines={transferLines}
+        />
+      ) : (
+        <HubCard
+          detail={transferDetail}
+          eyebrow="Transfers"
+          icon={Car}
+          onActivate={onOpenTransfers}
+          title={transferLines?.[0] ?? 'No transfers yet'}
+        />
+      )}
       <HubCard
         accent={due.length > 0}
         detail={payDetail}

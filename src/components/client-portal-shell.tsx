@@ -50,7 +50,7 @@ export function ClientPortalShell({
   )
 
   return (
-    <div className="portal-ui-root client-portal-app min-h-screen max-w-full min-w-0 overflow-x-hidden bg-[#f7f8f6] pb-[calc(var(--client-bottom-nav-h)+env(safe-area-inset-bottom,0px))] pt-[var(--client-app-header-h)] lg:pb-8">
+    <div className="portal-ui-root client-portal-app min-h-screen max-w-full min-w-0 overflow-x-hidden bg-[#f7f8f6] pb-[calc(var(--client-bottom-nav-h)+env(safe-area-inset-bottom,0px))] pt-[calc(var(--client-app-header-h)+env(safe-area-inset-top,0px))] lg:pb-8">
       <ClientPortalAppHeader
         bookingRef={clientBookingRef}
         firstName={clientFirstName}
@@ -84,11 +84,14 @@ export function ClientPortalShell({
         />
 
         <div className="min-w-0 flex-1">
-          <div className="mb-5 lg:mb-6">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-forest-950 sm:text-3xl">
-              {activeLabel}
-            </h1>
-          </div>
+          {/* Home uses the app bar as its title; other tabs get one screen title. */}
+          {navId !== 'home' ? (
+            <div className="mb-4 lg:mb-5">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-forest-950 sm:text-3xl">
+                {activeLabel}
+              </h1>
+            </div>
+          ) : null}
 
           <div className="min-w-0" id="client-trip-desk-active-section">
             <AnimatePresence mode="wait">

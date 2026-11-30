@@ -1,4 +1,4 @@
-import { Bell, Menu } from 'lucide-react'
+import { Bell, Menu, X } from 'lucide-react'
 import { BrandLogoPicture } from './brand-logo-picture'
 import { GOLFSOL_BRAND_LOGO_INTRINSIC } from '../lib/brand-logo-assets'
 import { cx } from '../lib/utils'
@@ -16,7 +16,6 @@ type ClientPortalAppHeaderProps = {
 
 /**
  * Compact app-style top bar for the client desk — logo, name/ref, menu, messages.
- * Replaces the public GeNavbar + separate Hello block.
  */
 export function ClientPortalAppHeader({
   firstName,
@@ -31,25 +30,26 @@ export function ClientPortalAppHeader({
   const name = firstName.trim()
   const ref = bookingRef?.trim() ?? ''
   const dates = tripDatesLine?.trim() ?? ''
-  const meta = [ref ? `Ref ${ref}` : null, dates || null].filter(Boolean).join(' · ')
+  const metaParts = [ref ? `Ref ${ref}` : null, dates || null].filter(Boolean) as string[]
+  const meta = metaParts.join(' · ')
 
   return (
     <header
-      className="client-portal-app-header fixed inset-x-0 top-0 z-50 border-b border-forest-100 bg-white/95 backdrop-blur-md"
+      className="client-portal-app-header fixed inset-x-0 top-0 z-50 border-b border-forest-200/90 bg-[#ffffff] pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_0_rgba(6,32,22,0.04),0_8px_24px_rgba(6,32,22,0.06)]"
       data-client-header="app"
     >
-      <div className="mx-auto flex h-[var(--client-app-header-h)] w-full max-w-[1680px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[var(--client-app-header-h)] w-full max-w-[1680px] items-center gap-3 px-4 sm:gap-3.5 sm:px-6 lg:px-8">
         <button
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           className={cx(
-            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-forest-200/90 bg-white',
+            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-forest-200 bg-[#ffffff]',
             'text-forest-800 shadow-sm lg:hidden'
           )}
           onClick={onMenuToggle}
           type="button"
         >
-          <Menu aria-hidden className="h-5 w-5" />
+          {menuOpen ? <X aria-hidden className="h-5 w-5" /> : <Menu aria-hidden className="h-5 w-5" />}
         </button>
 
         <BrandLogoPicture
@@ -59,12 +59,12 @@ export function ClientPortalAppHeader({
           width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
         />
 
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <p className="truncate font-display text-base font-semibold tracking-tight text-forest-950 sm:text-lg">
+        <div className="min-w-0 flex-1 overflow-hidden leading-tight">
+          <p className="truncate font-display text-[1.05rem] font-semibold tracking-tight text-forest-950 sm:text-lg">
             {name || 'Your trip desk'}
           </p>
-          <p className="truncate font-ge text-xs text-forest-600 sm:text-sm" title={meta || sectionLabel}>
-            {ref ? `Ref ${ref}` : meta || sectionLabel}
+          <p className="mt-0.5 truncate font-ge text-[0.75rem] text-forest-600 sm:text-sm" title={meta || sectionLabel}>
+            {meta || sectionLabel}
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export function ClientPortalAppHeader({
             'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-sm transition',
             unreadMessages
               ? 'border-brand-300 bg-brand-50 text-brand-800'
-              : 'border-forest-200 bg-white text-forest-600'
+              : 'border-forest-200 bg-[#ffffff] text-forest-600'
           )}
           onClick={onOpenMessages}
           title="Messages"

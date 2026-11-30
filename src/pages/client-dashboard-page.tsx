@@ -2475,12 +2475,9 @@ export function ClientDashboardPage() {
 
         <ClientPortalSection activeSection={activeClientSection} section="contact" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
-      <section className="rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Golf Sol Ireland</p>
-        <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950 md:text-3xl">Contact our trip desk</h2>
-        <p className="mt-2 max-w-2xl text-base text-forest-700">
-          Call, WhatsApp, or email — we are on Ireland time and reply as soon as we can.
-        </p>
+      <section className="rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
+        <h2 className="font-display text-lg font-semibold text-forest-950">Contact</h2>
+        <p className="mt-1 max-w-2xl text-sm text-forest-700">Call, WhatsApp, or email — Ireland time.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-4">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Phone (Ireland)</p>
@@ -2507,9 +2504,8 @@ export function ClientDashboardPage() {
           </li>
         </ul>
       </section>
-      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Your details</p>
-        <h2 className="font-display mt-2 text-3xl font-semibold text-forest-950 md:text-4xl">How we reach you</h2>
+      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
+        <h2 className="font-display text-lg font-semibold text-forest-950">Your details</h2>
 
         {needsManualContactForm ? (
           <>
@@ -2679,19 +2675,15 @@ export function ClientDashboardPage() {
           context={resolveExtraTransferBookingContext(enquiries, profile?.account_reference_id)}
           firstName={greetingFirst}
         />
-      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
+      <section className="relative rounded-[2rem] border border-forest-100 bg-white p-5 shadow-soft md:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Messages</p>
-              <h2 className="font-display mt-2 text-xl font-semibold text-forest-950 md:text-2xl">Ask Golf Sol Ireland</h2>
-              <p className="mt-1 max-w-2xl text-sm text-forest-600">
-                Message us about transfers, golf courses, or hotels — we reply in the same thread.
-              </p>
-            </div>
+            <p className="max-w-2xl text-sm text-forest-600">
+              Ask about transfers, golf, or hotels — we reply in the same thread.
+            </p>
             <button
               aria-expanded={teamMessagingOpen}
               className={cx(
-                'group relative inline-flex shrink-0 items-center gap-2.5 overflow-hidden rounded-full border border-fairway-600/40',
+                'group relative inline-flex min-h-11 shrink-0 items-center gap-2.5 overflow-hidden rounded-full border border-fairway-600/40',
                 'ge-on-dark bg-gradient-to-r from-forest-950 via-[#0c3d2c] to-forest-950 px-6 py-3.5 text-sm font-semibold text-white',
                 'shadow-[0_10px_36px_rgba(16,185,129,0.28)] ring-1 ring-white/15 transition duration-300',
                 'hover:-translate-y-0.5 hover:border-brand-400/50 hover:shadow-[0_14px_44px_rgba(16,185,129,0.38)]',
@@ -2959,34 +2951,10 @@ export function ClientDashboardPage() {
         ) : null}
 
         <ClientPortalSection activeSection={activeClientSection} section="documents">
-        <div className="min-w-0 max-w-full space-y-8 overflow-x-hidden">
-          <section className="rounded-[1.75rem] border border-forest-100 bg-white px-5 py-6 shadow-soft sm:px-7 sm:py-7">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Documents</p>
-            <h2 className="font-display mt-2 text-2xl font-semibold text-forest-950 sm:text-3xl">
-              Quotes &amp; letters from us
-            </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-forest-600 md:text-lg">
-              Every PDF Golf Sol Ireland sends you — quotes, letters, terms, and receipts — opens here. Tap a file on the
-              left, then read, download, or print.
-            </p>
-            <ol className="mt-5 grid gap-3 sm:grid-cols-3">
-              <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">1</p>
-                <p className="mt-1 text-sm font-semibold text-forest-950">Pick a file</p>
-                <p className="mt-0.5 text-sm text-forest-600">From the list below</p>
-              </li>
-              <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">2</p>
-                <p className="mt-1 text-sm font-semibold text-forest-950">Read the preview</p>
-                <p className="mt-0.5 text-sm text-forest-600">Opens on the right</p>
-              </li>
-              <li className="rounded-2xl border border-forest-100 bg-offwhite/80 px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">3</p>
-                <p className="mt-1 text-sm font-semibold text-forest-950">Download or print</p>
-                <p className="mt-0.5 text-sm text-forest-600">Keep a copy for your trip</p>
-              </li>
-            </ol>
-          </section>
+        <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
+          <p className="max-w-2xl text-sm leading-relaxed text-forest-600">
+            Quotes and letters from Golf Sol — tap a file to read, download, or print.
+          </p>
 
           {showProposalsPortal ? (
             <section>
