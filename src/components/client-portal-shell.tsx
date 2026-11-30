@@ -1,6 +1,11 @@
 import { Bell, Menu } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { ClientSidebar, CLIENT_SIDEBAR_ITEMS, type ClientPortalSectionId } from './client-sidebar'
+import {
+  ClientSidebar,
+  CLIENT_SIDEBAR_ITEMS,
+  clientNavIdForSection,
+  type ClientPortalSectionId
+} from './client-sidebar'
 import { PortalBottomNav } from './portal-bottom-nav'
 import { CLIENT_MOBILE_TAB_ITEMS } from '../lib/portal-mobile-nav'
 import { cx } from '../lib/utils'
@@ -15,8 +20,7 @@ type ClientPortalShellProps = {
 }
 
 /**
- * Client desk shell — sidebar (desktop) + sticky section title + bottom tabs (mobile).
- * Jump pills removed (they duplicated the sidebar).
+ * Client desk shell — five-item sidebar (desktop) + matching bottom tabs (mobile).
  */
 export function ClientPortalShell({
   activeSection,
@@ -25,8 +29,9 @@ export function ClientPortalShell({
   children
 }: ClientPortalShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const activeItem = CLIENT_SIDEBAR_ITEMS.find((i) => i.id === activeSection)
-  const activeLabel = activeItem?.label ?? 'Section'
+  const navId = clientNavIdForSection(activeSection)
+  const activeItem = CLIENT_SIDEBAR_ITEMS.find((i) => i.id === navId)
+  const activeLabel = activeItem?.label ?? 'Home'
 
   const mobileTabs = CLIENT_MOBILE_TAB_ITEMS.map((item) =>
     item.id === 'messages' && unreadMessages ? { ...item, badge: true } : item
@@ -59,7 +64,7 @@ export function ClientPortalShell({
             <p className="truncate font-display text-lg font-semibold text-forest-950 lg:text-xl">{activeLabel}</p>
           </div>
           <button
-            aria-label={unreadMessages ? 'New reply in Requests' : 'Open Requests'}
+            aria-label={unreadMessages ? 'New reply in Messages' : 'Open Messages'}
             className={cx(
               'relative inline-flex h-10 w-10 items-center justify-center rounded-xl border shadow-sm transition',
               unreadMessages
@@ -67,7 +72,7 @@ export function ClientPortalShell({
                 : 'border-forest-200 bg-white text-forest-600'
             )}
             onClick={() => onSectionChange('messages')}
-            title="Requests"
+            title="Messages"
             type="button"
           >
             <Bell aria-hidden className="h-4 w-4" />
@@ -83,9 +88,7 @@ export function ClientPortalShell({
       </div>
 
       <PortalBottomNav
-        activeId={
-          CLIENT_MOBILE_TAB_ITEMS.some((t) => t.id === activeSection) ? activeSection : 'home'
-        }
+        activeId={navId}
         ariaLabel="Client portal primary navigation"
         items={mobileTabs}
         onChange={onSectionChange}
@@ -97,13 +100,17 @@ export function ClientPortalShell({
 export function ClientPortalSection({
   section,
   activeSection,
-  children
+  children,
+  showWhen
 }: {
   readonly section: ClientPortalSectionId
   readonly activeSection: ClientPortalSectionId
   readonly children: ReactNode
+  /** Folded nav: also show this block when another section id is active. */
+  readonly showWhen?: readonly ClientPortalSectionId[]
 }) {
-  if (activeSection !== section) {
+  const visibleIds = showWhen ?? [section]
+  if (!visibleIds.includes(activeSection)) {
     return null
   }
   return <div className="space-y-8 lg:space-y-10">{children}</div>

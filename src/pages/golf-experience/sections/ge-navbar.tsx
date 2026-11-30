@@ -117,9 +117,12 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
 
           <div className="flex shrink-0 items-center justify-self-end gap-2 lg:flex lg:flex-1 lg:items-center lg:justify-end lg:gap-4">
             <nav aria-label="Primary navigation" className="hidden items-center gap-x-4 xl:gap-x-5 lg:flex">
-              {primaryNav.map((link) => (
-                <DesktopNavItem key={link.label} link={link} colorClass={linkColor} />
-              ))}
+              {/* Client desk: logo + account actions only — marketing links clutter the signed-in trip desk. */}
+              {portalSlot?.variant === 'client' ? null : (
+                primaryNav.map((link) => (
+                  <DesktopNavItem key={link.label} link={link} colorClass={linkColor} />
+                ))
+              )}
               {portalSlot ? <PortalNavActions portalSlot={portalSlot} layout="desktop" /> : null}
               {!portalSlot ? (
                 <>
@@ -159,70 +162,72 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
             className="overflow-y-auto overscroll-contain border-t border-ge-gray100 bg-white lg:hidden"
           >
             <nav aria-label="Mobile navigation" className="mx-auto max-w-[1280px] px-5 py-4">
-              <ul className="flex flex-col divide-y divide-ge-gray100">
-                {primaryNav.map((link) => (
-                  <li key={link.label}>
-                    {link.children?.length ? (
-                      <div>
-                        <button
-                          type="button"
-                          className="flex min-h-[48px] w-full items-center justify-between py-3 text-left font-ge text-sm font-bold uppercase tracking-[0.1em] text-gs-dark"
-                          onClick={() =>
-                            setOpenSubmenu((current) => (current === link.label ? null : link.label))
-                          }
-                          aria-expanded={openSubmenu === link.label}
+              {portalSlot?.variant === 'client' ? null : (
+                <ul className="flex flex-col divide-y divide-ge-gray100">
+                  {primaryNav.map((link) => (
+                    <li key={link.label}>
+                      {link.children?.length ? (
+                        <div>
+                          <button
+                            type="button"
+                            className="flex min-h-[48px] w-full items-center justify-between py-3 text-left font-ge text-sm font-bold uppercase tracking-[0.1em] text-gs-dark"
+                            onClick={() =>
+                              setOpenSubmenu((current) => (current === link.label ? null : link.label))
+                            }
+                            aria-expanded={openSubmenu === link.label}
+                          >
+                            <span>{link.label}</span>
+                            <ChevronDown
+                              className={cx(
+                                'h-4 w-4 transition-transform',
+                                openSubmenu === link.label ? 'rotate-180' : ''
+                              )}
+                            />
+                          </button>
+                          <AnimatePresence initial={false}>
+                            {openSubmenu === link.label ? (
+                              <m.ul
+                                key="sublist"
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.2 }}
+                                className="overflow-hidden pb-3 pl-4"
+                              >
+                                {link.children.map((child) => (
+                                  <li key={child.label}>
+                                    <a
+                                      href={child.href}
+                                      className="block min-h-[44px] py-2 text-sm text-ge-gray500 hover:text-gs-green"
+                                      onClick={() => setIsMenuOpen(false)}
+                                      onFocus={() => prefetchRouteChunk(child.href)}
+                                      onMouseEnter={() => prefetchRouteChunk(child.href)}
+                                    >
+                                      {child.label}
+                                    </a>
+                                  </li>
+                                ))}
+                              </m.ul>
+                            ) : null}
+                          </AnimatePresence>
+                        </div>
+                      ) : (
+                        <a
+                          href={link.href}
+                          className="block min-h-[48px] py-3 font-ge text-sm font-bold uppercase tracking-[0.1em] text-gs-dark hover:text-gs-green"
+                          onClick={() => setIsMenuOpen(false)}
+                          onFocus={() => prefetchRouteChunk(link.href)}
+                          onMouseEnter={() => prefetchRouteChunk(link.href)}
                         >
-                          <span>{link.label}</span>
-                          <ChevronDown
-                            className={cx(
-                              'h-4 w-4 transition-transform',
-                              openSubmenu === link.label ? 'rotate-180' : ''
-                            )}
-                          />
-                        </button>
-                        <AnimatePresence initial={false}>
-                          {openSubmenu === link.label ? (
-                            <m.ul
-                              key="sublist"
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden pb-3 pl-4"
-                            >
-                              {link.children.map((child) => (
-                                <li key={child.label}>
-                                  <a
-                                    href={child.href}
-                                    className="block min-h-[44px] py-2 text-sm text-ge-gray500 hover:text-gs-green"
-                                    onClick={() => setIsMenuOpen(false)}
-                                    onFocus={() => prefetchRouteChunk(child.href)}
-                                    onMouseEnter={() => prefetchRouteChunk(child.href)}
-                                  >
-                                    {child.label}
-                                  </a>
-                                </li>
-                              ))}
-                            </m.ul>
-                          ) : null}
-                        </AnimatePresence>
-                      </div>
-                    ) : (
-                      <a
-                        href={link.href}
-                        className="block min-h-[48px] py-3 font-ge text-sm font-bold uppercase tracking-[0.1em] text-gs-dark hover:text-gs-green"
-                        onClick={() => setIsMenuOpen(false)}
-                        onFocus={() => prefetchRouteChunk(link.href)}
-                        onMouseEnter={() => prefetchRouteChunk(link.href)}
-                      >
-                        {link.label}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {portalSlot ? (
-                <div className="mt-4 border-t border-ge-gray100 pt-4">
+                <div className={portalSlot.variant === 'client' ? '' : 'mt-4 border-t border-ge-gray100 pt-4'}>
                   <p className="mb-2 text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-ge-gray500">
                     {portalSlot.variant === 'admin' ? 'Admin' : 'Your account'}
                   </p>

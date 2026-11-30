@@ -968,7 +968,7 @@ export function ClientDashboardPage() {
                   setInvoiceHighlightId(data.invoiceId)
                   if (typeof data.bookingId === 'string' && data.bookingId.trim()) {
                     setStripePaidTransferBookingId(data.bookingId.trim())
-                    setActiveClientSection('pass')
+                    setActiveClientSection('trip')
                   }
                 } else if (typeof data.bookingId === 'string' && data.bookingId.trim()) {
                   setStripePaidTransferBookingId(data.bookingId.trim())
@@ -1014,7 +1014,7 @@ export function ClientDashboardPage() {
         setInvoicePanelRefresh((n) => n + 1)
         stripeSuccessPoll = true
         void loadData().then(() => {
-          setActiveClientSection('pass')
+          setActiveClientSection('trip')
         })
       } else if (sp.get('invoice_cancel') === '1') {
         stripUrl = true
@@ -1031,7 +1031,7 @@ export function ClientDashboardPage() {
         if (payKind === 'deposit') {
           setActiveClientSection('payments')
         } else if (payKind === 'balance' || payKind === 'full') {
-          setActiveClientSection('pass')
+          setActiveClientSection('trip')
         } else {
           setActiveClientSection('payments')
         }
@@ -2117,7 +2117,7 @@ export function ClientDashboardPage() {
           </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="pass">
+        <ClientPortalSection activeSection={activeClientSection} section="pass" showWhen={['trip', 'pass', 'perks']}>
           <ClientTransferPassPanel
             guestName={greetingFullName || greetingFirst || 'Guest'}
             onSelectUnpaid={() => setActiveClientSection('payments')}
@@ -2125,7 +2125,7 @@ export function ClientDashboardPage() {
           />
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="perks">
+        <ClientPortalSection activeSection={activeClientSection} section="perks" showWhen={['trip', 'pass', 'perks']}>
           <PortalPerksPanel clubConciergeEnabled={profile?.portal_club_concierge_enabled === true} />
         </ClientPortalSection>
 
@@ -2172,7 +2172,7 @@ export function ClientDashboardPage() {
           </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="trip">
+        <ClientPortalSection activeSection={activeClientSection} section="trip" showWhen={['trip', 'pass', 'perks']}>
       <div className="space-y-8">
         <PortalTripPlannerSection
           enquiries={enquiries}
@@ -2451,7 +2451,7 @@ export function ClientDashboardPage() {
       </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="contact">
+        <ClientPortalSection activeSection={activeClientSection} section="contact" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
       <section className="rounded-[2rem] border border-forest-100 bg-white p-6 shadow-soft md:p-8">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-600">Golf Sol Ireland</p>
@@ -2650,7 +2650,7 @@ export function ClientDashboardPage() {
       </div>
         </ClientPortalSection>
 
-        <ClientPortalSection activeSection={activeClientSection} section="messages">
+        <ClientPortalSection activeSection={activeClientSection} section="messages" showWhen={['messages', 'contact']}>
       <div className="space-y-8">
         <PortalExtraTransferRequestPanel
           accessToken={session.access_token}
