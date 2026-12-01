@@ -235,24 +235,13 @@ export const handleTransferPaymentAdmin = async (body, env = process.env, meta =
     await sendResendHtml(admin, row, content, env)
     const to = await resolveClientEmail(admin, row)
     const price = Number(row.admin_price_eur)
-    if (Number.isFinite(price) && price >= 0.5 && row.client_user_id) {
+    const payState = String(row.payment_status ?? 'unpaid').toLowerCase()
+    const received = Number(row.amount_received_eur)
+    const moneyAlreadyIn =
+      payState === 'paid' || payState === 'deposit' || (Number.isFinite(received) && received > 0)
+    if (Number.isFinite(price) && price >= 0.5 && row.client_user_id && !moneyAlreadyIn) {
       try {
         const { upsertPriceOfferFromSend } = await import('./price-offer-service.mjs')
-        const nowIso = new Date().toISOString()
-        await admin
-          .from('transfer_bookings')
-          .update({
-            price_offer_status: 'priced',
-            price_sent_at: nowIso,
-            customer_accepted_at: null,
-            accepted_amount_eur: null,
-            payment_reminder_sent_at: null,
-            price_paid_at: null,
-            price_paid_by: null,
-            price_cancelled_at: null,
-            updated_at: nowIso
-          })
-          .eq('id', bookingId)
         await upsertPriceOfferFromSend(admin, {
           kind: 'transfer_booking',
           sourceId: bookingId,

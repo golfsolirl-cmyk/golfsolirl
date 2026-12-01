@@ -485,6 +485,12 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
       throwStatus(loadErr.message, 500)
     }
     if (!row) throwStatus('Request not found.', 404)
+    if (row.status === 'paid' || row.status === 'refunded' || row.paid_at || row.refunded_at) {
+      throwStatus(
+        'This request already has a payment or refund on file. Sending the price again would clear it.',
+        409
+      )
+    }
 
     let price = Number(row.admin_price_eur)
     if (payload.adminPriceEur != null || payload.admin_price_eur != null) {

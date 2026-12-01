@@ -31,3 +31,12 @@ export const priceOfferAdminUnpaidLabel: string
 export const PRICE_OFFER_ADMIN_FILTERS: readonly { readonly value: string; readonly label: string }[]
 export function isPriceOfferFrozen(status: unknown): boolean
 export function isPriceOfferExcludedFromPayTimers(row: Record<string, unknown>): boolean
+export function priceOfferHasSettledPayment(row: Record<string, unknown> | null | undefined): boolean
+export function sourceSettlementForPriceOffer(
+  kind: string,
+  row: Record<string, unknown> | null | undefined
+): 'paid' | 'partial' | 'refunded' | 'open'
+export function priceOfferTimerGuard(
+  offer: Record<string, unknown>,
+  settlement: 'paid' | 'partial' | 'refunded' | 'open' | 'unknown'
+): 'skip' | 'reconcile_paid' | 'hold' | 'run'
