@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cx } from '../lib/utils'
 
 interface FocusTrapDialogProps {
   readonly active: boolean
@@ -13,8 +12,14 @@ interface FocusTrapDialogProps {
 
 /**
  * Accessible modal shell. Portals to document.body so `position: fixed` is never
- * trapped by dashboard overflow/transform ancestors, and stacks above the
- * GeNavbar (z-50) and portal bottom tabs (z-40) via --z-modal (90).
+ * trapped by dashboard overflow/transform ancestors.
+ *
+ * Callers pass `className` for the dialog panel (admin build detail, photo
+ * lightboxes) or for a full-screen sheet (`fixed inset-0` on How to pay and
+ * client desk modals). The portaled root is always the backdrop. Putting panel
+ * classes on the portaled root left those panels `position: relative` under a
+ * separate full-screen overlay, with body scroll locked, so the panel could
+ * not be seen or used.
  */
 export function FocusTrapDialog({
   active,
@@ -86,13 +91,28 @@ export function FocusTrapDialog({
 
   return createPortal(
     <div
-      aria-labelledby={labelledBy}
-      aria-modal="true"
-      className={cx('gsol-modal-overlay', className)}
-      ref={panelRef}
-      role={role}
+      className="gsol-modal-overlay fixed inset-0 z-[120] overflow-y-auto"
+      data-gsol-modal-shell=""
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
     >
-      {children}
+      <div
+        className="flex min-h-full items-end justify-center p-4 sm:items-center sm:p-6"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
+      >
+        <div
+          aria-labelledby={labelledBy}
+          aria-modal="true"
+          className={className}
+          ref={panelRef}
+          role={role}
+        >
+          {children}
+        </div>
+      </div>
     </div>,
     document.body
   )
