@@ -17,6 +17,7 @@
     "verify:pdf-no-text-clipping": "node scripts/verify-pdf-no-text-clipping.mjs",
     "render:pdf-fixture-pngs": "node scripts/render-pdf-fixture-pngs.mjs",
     "verify:time-of-day-field": "node scripts/verify-time-of-day-field.mjs",
+    "verify:portal-forgot-reference": "node scripts/verify-portal-forgot-reference.mjs",
     "generate:business-card-pngs": "node scripts/regenerate-business-card-pngs.mjs",
     "generate:blank-business-cards": "node scripts/generate-blank-business-card-templates.mjs",
     "build:hero-malaga-composed": "node scripts/build-hero-malaga-composed.mjs",
