@@ -36,6 +36,7 @@ import { PortalExtraTransferRequestPanel } from '../components/portal-extra-tran
 import { PortalPriceOffersSection } from '../components/portal-price-offers-section'
 import { PortalHomeHub } from '../components/portal-home-hub'
 import { resolveExtraTransferBookingContext } from '../lib/extra-transfer-booking-context'
+import { postgrestEq } from '../../shared/postgrest-filter.mjs'
 import { PortalTripPlannerSection } from '../components/portal-trip-planner-section'
 import { PortalTransfersTab } from '../components/portal-transfers-tab'
 import { PortalYourDriverCard } from '../components/portal-your-driver-card'
@@ -479,19 +480,19 @@ export function ClientDashboardPage() {
     }
 
     const enquiryRows = (enqRes.data ?? []) as ClientEnquiryRowLite[]
-    const orTransfer: string[] = [`client_user_id.eq.${session.user.id}`]
+    const orTransfer: string[] = [postgrestEq('client_user_id', session.user.id)]
     const loginEmail = session.user.email?.trim()
     if (loginEmail) {
-      orTransfer.push(`client_email.eq.${loginEmail}`)
+      orTransfer.push(postgrestEq('client_email', loginEmail))
     }
     const accountRefForTb = profile?.account_reference_id?.trim()
     if (accountRefForTb) {
-      orTransfer.push(`enquiry_reference_id.eq.${accountRefForTb}`)
+      orTransfer.push(postgrestEq('enquiry_reference_id', accountRefForTb))
     }
     for (const row of enquiryRows) {
       const rid = typeof row.reference_id === 'string' ? row.reference_id.trim() : ''
       if (rid) {
-        orTransfer.push(`enquiry_reference_id.eq.${rid}`)
+        orTransfer.push(postgrestEq('enquiry_reference_id', rid))
       }
     }
     const transferSelect =
