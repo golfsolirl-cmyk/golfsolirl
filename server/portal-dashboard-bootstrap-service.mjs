@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { postgrestEq } from '../shared/postgrest-filter.mjs'
 
 /**
  * Single parallel fetch of everything the client trip desk needs on first paint.
@@ -47,22 +48,23 @@ export const handlePortalDashboardBootstrap = async (env = process.env, meta = {
     throw err
   }
 
+  const profileEmailRaw = typeof profile?.email === 'string' ? profile.email.trim() : ''
+  // profiles.email is not a capability. A mismatched value must not widen the service-role read.
   const profileEmail =
-    (typeof profile?.email === 'string' && profile.email.trim()) || loginEmail || ''
+    loginEmail && profileEmailRaw.toLowerCase() === loginEmail.toLowerCase() ? profileEmailRaw : loginEmail
   const accountRef =
     typeof profile?.account_reference_id === 'string' ? profile.account_reference_id.trim() : ''
 
-  const quoteFilter = (value) => `"${String(value).replace(/"/g, '\\"')}"`
   const enquiryOr = []
   if (profileEmail) {
-    enquiryOr.push(`email.eq.${quoteFilter(profileEmail)}`)
+    enquiryOr.push(postgrestEq('email', profileEmail))
     const lower = profileEmail.toLowerCase()
     if (lower !== profileEmail) {
-      enquiryOr.push(`email.eq.${quoteFilter(lower)}`)
+      enquiryOr.push(postgrestEq('email', lower))
     }
   }
   if (accountRef) {
-    enquiryOr.push(`reference_id.eq.${quoteFilter(accountRef)}`)
+    enquiryOr.push(postgrestEq('reference_id', accountRef))
   }
 
   const enquiryPromise =
@@ -114,17 +116,20 @@ export const handlePortalDashboardBootstrap = async (env = process.env, meta = {
 
   const enquiries = enqRes.error ? [] : enqRes.data ?? []
 
-  const orTransfer = [`client_user_id.eq.${userId}`]
+  const orTransfer = [postgrestEq('client_user_id', userId)]
   if (loginEmail) {
-    orTransfer.push(`client_email.eq.${loginEmail}`)
-    orTransfer.push(`client_email.eq.${loginEmail.toLowerCase()}`)
+    orTransfer.push(postgrestEq('client_email', loginEmail))
+    const lowerLogin = loginEmail.toLowerCase()
+    if (lowerLogin !== loginEmail) {
+      orTransfer.push(postgrestEq('client_email', lowerLogin))
+    }
   }
   if (accountRef) {
-    orTransfer.push(`enquiry_reference_id.eq.${accountRef}`)
+    orTransfer.push(postgrestEq('enquiry_reference_id', accountRef))
   }
   for (const row of enquiries) {
     const rid = typeof row.reference_id === 'string' ? row.reference_id.trim() : ''
-    if (rid) orTransfer.push(`enquiry_reference_id.eq.${rid}`)
+    if (rid) orTransfer.push(postgrestEq('enquiry_reference_id', rid))
   }
 
   const transferSelect =
