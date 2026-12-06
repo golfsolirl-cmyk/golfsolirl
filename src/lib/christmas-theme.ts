@@ -63,12 +63,15 @@ export const CHRISTMAS_WORDMARK = {
   fullFestiveWebp: '/images/golfsolirl-wordmark-festive.webp',
   compactFestive: '/images/golfsolirl-wordmark-festive-compact.png',
   compactFestiveWebp: '/images/golfsolirl-wordmark-festive-compact.webp',
-  /** Footer-only on dark green: white / cream wordmark (Santa hat kept) */
+  /**
+   * Footer-only on dark green: same poster-extracted mark as the header,
+   * recoloured white/cream (Santa hat kept). Padded so the hat isn’t clipped.
+   */
   footerOnDark: '/images/golfsolirl-wordmark-festive-footer-on-dark.png',
   footerOnDarkWebp: '/images/golfsolirl-wordmark-festive-footer-on-dark.webp',
-  footerOnDarkSvg: '/images/golfsolirl-wordmark-festive-footer-on-dark.svg',
   footerOnDarkCompact: '/images/golfsolirl-wordmark-festive-footer-on-dark-compact.png',
   footerOnDarkCompactWebp: '/images/golfsolirl-wordmark-festive-footer-on-dark-compact.webp',
+  intrinsicFooterOnDark: { width: 1696, height: 588 },
   /** Full Christmas poster — framed card only, never behind text */
   poster: '/images/golfsolirl-christmas-poster.webp',
   posterJpg: '/images/golfsolirl-christmas-poster.jpg',

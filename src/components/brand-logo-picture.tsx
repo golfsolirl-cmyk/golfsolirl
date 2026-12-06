@@ -144,17 +144,19 @@ export function FooterBrandLogoPicture({
 }: BrandLogoPictureProps) {
   void _unused
   if (isChristmasThemeEnabled() && !forceCrest) {
-    const width = widthProp ?? CHRISTMAS_WORDMARK.intrinsicFullFestive.width
-    const height = heightProp ?? CHRISTMAS_WORDMARK.intrinsicFullFestive.height
+    const width = widthProp ?? CHRISTMAS_WORDMARK.intrinsicFooterOnDark.width
+    const height = heightProp ?? CHRISTMAS_WORDMARK.intrinsicFooterOnDark.height
     return (
-      <div className="relative inline-flex w-fit max-w-full justify-center [isolation:isolate]">
-        <picture className="inline-flex max-w-full leading-none" data-gsol-logo="christmas-wordmark-footer-on-dark">
-          {/* SVG first: flat white/cream fills, crisp on dark green (no raster halo). */}
-          <source srcSet={CHRISTMAS_WORDMARK.footerOnDarkSvg} type="image/svg+xml" />
+      <div className="relative inline-flex w-fit max-w-full justify-center overflow-visible [isolation:isolate]">
+        <picture
+          className="inline-flex max-w-full overflow-visible leading-none"
+          data-gsol-logo="christmas-wordmark-footer-on-dark"
+        >
+          {/* Same poster-extracted mark as header, white/cream recolour — PNG/WebP only. */}
           <source srcSet={CHRISTMAS_WORDMARK.footerOnDarkWebp} type="image/webp" />
           <img
             alt={alt}
-            className={cx('block h-auto w-auto max-w-full object-contain', className)}
+            className={cx('block h-auto w-auto max-w-full object-contain object-left', className)}
             decoding={decoding}
             fetchPriority={fetchPriority}
             height={height}

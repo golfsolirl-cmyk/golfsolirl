@@ -21,9 +21,10 @@ white + off-white cream neutrals, deep forest / mid / lime greens, golden yellow
 
 ### Footer logo (dark green only)
 
-Header keeps the colour festive wordmark. Footer uses a white/cream recolour
-(`golfsolirl-wordmark-festive-footer-on-dark.{webp,png,svg}`) so “GolfSol” /
-“irl” / swoosh / ball / tagline read cleanly on forest — Santa hat stays red/white.
+Header keeps the colour festive wordmark. Footer uses the **same poster-extracted**
+PNG, recoloured for dark green (`golfsolirl-wordmark-festive-footer-on-dark.{webp,png}`):
+white letters + tagline, cream swoosh `#F7F4EC`, white ball with soft dimples,
+Santa hat kept red/white, with top padding so the hat isn’t clipped. Not the SVG.
 
 ## Turn off after Christmas
 
