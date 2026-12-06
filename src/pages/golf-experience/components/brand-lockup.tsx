@@ -105,20 +105,20 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
   const crestImgClass = cx(
     'relative z-10 block origin-top select-none object-contain',
     xmas
-      ? 'h-full w-full drop-shadow-[0_1px_0_rgba(255,255,255,0.7),0_4px_10px_rgba(6,32,22,0.16)] lg:drop-shadow-[0_2px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(6,32,22,0.22),0_18px_36px_rgba(6,32,22,0.16)]'
+      ? 'h-full w-full max-lg:drop-shadow-none lg:drop-shadow-[0_2px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(2,56,22,0.18)]'
       : 'h-full w-auto drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]'
   )
 
   return (
-    <div className={cx('flex items-center', className)}>
+    <div className={cx('flex items-center bg-transparent', className)}>
       <m.div
-        className="relative shrink-0 overflow-visible"
+        className="relative shrink-0 overflow-visible bg-transparent"
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 18, mass: 0.7, delay: 0.05 }}
       >
         <div
-          className={cx('relative inline-block', crestSize, crestShift)}
+          className={cx('relative inline-block bg-transparent', crestSize, crestShift)}
           data-crest-lockup={waveEnabled ? 'waving' : 'static'}
         >
           {waveEnabled ? (
@@ -142,25 +142,28 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
             />
           )}
         </div>
-        <m.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-          style={{ mixBlendMode: 'screen' }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 1.6, times: [0, 0.15, 0.85, 1], delay: 0.6 }}
-        >
+        {/* Skip gold shimmer plate behind Christmas wordmark — reads as a faint gold box on mobile. */}
+        {!xmas ? (
           <m.div
-            className="absolute inset-y-0 w-[55%] -skew-x-[20deg]"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(217,190,122,0.0) 25%, rgba(217,190,122,0.85) 50%, rgba(217,190,122,0.0) 75%, transparent 100%)'
-            }}
-            initial={{ x: '-120%' }}
-            animate={{ x: '220%' }}
-            transition={{ duration: 1.2, ease: 'easeInOut', delay: 0.7 }}
-          />
-        </m.div>
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{ mixBlendMode: 'screen' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 1, 0] }}
+            transition={{ duration: 1.6, times: [0, 0.15, 0.85, 1], delay: 0.6 }}
+          >
+            <m.div
+              className="absolute inset-y-0 w-[55%] -skew-x-[20deg]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 0%, rgba(217,190,122,0.0) 25%, rgba(217,190,122,0.85) 50%, rgba(217,190,122,0.0) 75%, transparent 100%)'
+              }}
+              initial={{ x: '-120%' }}
+              animate={{ x: '220%' }}
+              transition={{ duration: 1.2, ease: 'easeInOut', delay: 0.7 }}
+            />
+          </m.div>
+        ) : null}
       </m.div>
     </div>
   )

@@ -48,13 +48,14 @@ export type LeanPublicHeroProps = {
 function ChristmasSkyBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#5eb3e8_0%,#9fd0ef_38%,#d7eef8_72%,#f4f8f5_100%)]" />
-      {/* Soft sparkle dots only — no line-art trees/sticks */}
+      {/* Van neutrals: white → off-white cream (no sky blue) */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,#ffffff_0%,#faf8f3_50%,#f7f4ec_100%)]" />
+      {/* Subtle sparkles — soft forest/lime/yellow so they read on white/cream */}
       <div
-        className="absolute inset-0 opacity-80"
+        className="absolute inset-0 opacity-55"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 12% 14%, rgba(255,255,255,0.95) 0 2px, transparent 3px), radial-gradient(circle at 28% 8%, rgba(255,255,255,0.7) 0 1.5px, transparent 3px), radial-gradient(circle at 48% 18%, rgba(255,255,255,0.85) 0 2px, transparent 3px), radial-gradient(circle at 68% 10%, rgba(255,255,255,0.75) 0 1.5px, transparent 3px), radial-gradient(circle at 84% 16%, rgba(255,255,255,0.9) 0 2px, transparent 3px), radial-gradient(circle at 92% 28%, rgba(255,255,255,0.65) 0 1.5px, transparent 3px)'
+            'radial-gradient(circle at 12% 14%, rgba(11,77,59,0.12) 0 2px, transparent 3px), radial-gradient(circle at 28% 8%, rgba(112,160,0,0.18) 0 1.5px, transparent 3px), radial-gradient(circle at 48% 18%, rgba(11,77,59,0.1) 0 2px, transparent 3px), radial-gradient(circle at 68% 10%, rgba(236,184,4,0.16) 0 1.5px, transparent 3px), radial-gradient(circle at 84% 16%, rgba(11,77,59,0.1) 0 2px, transparent 3px), radial-gradient(circle at 92% 28%, rgba(168,204,0,0.14) 0 1.5px, transparent 3px)'
         }}
       />
     </div>
@@ -142,7 +143,7 @@ export function LeanPublicHero({
               <a
                 href={primaryCta.href}
                 {...(primaryCta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#d4a843] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-forest-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_rgba(6,32,22,0.18)]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#e4b400] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-[#023816] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_rgba(2,56,22,0.18)]"
               >
                 {primaryCta.label}
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -172,7 +173,7 @@ export function LeanPublicHero({
       aria-label={ariaLabel ?? title}
       className={cx(
         'premium-golf-hero relative isolate overflow-hidden',
-        xmas ? 'gsol-xmas-hero ge-on-light bg-sky-300 text-forest-950' : 'ge-on-dark bg-forest-950 text-white',
+        xmas ? 'gsol-xmas-hero ge-on-light bg-white text-forest-950' : 'ge-on-dark bg-forest-950 text-white',
         className
       )}
       data-gsol-xmas-hero={xmas ? 'true' : undefined}
@@ -218,7 +219,7 @@ export function LeanPublicHero({
           className={cx(
             'premium-golf-hero-overlay absolute inset-0',
             xmas
-              ? 'bg-[linear-gradient(180deg,rgba(126,196,232,0.55)_0%,rgba(201,231,248,0.62)_42%,rgba(247,244,236,0.78)_100%)]'
+              ? 'bg-[linear-gradient(180deg,rgba(255,255,255,0.72)_0%,rgba(245,249,244,0.78)_48%,rgba(238,246,234,0.88)_100%)]'
               : 'bg-[linear-gradient(180deg,rgba(4,20,12,0.82)_0%,rgba(6,32,22,0.86)_48%,rgba(6,32,22,0.92)_100%)]'
           )}
         />
@@ -261,7 +262,7 @@ export function LeanPublicHero({
           <a
             href={primaryCta.href}
             {...(primaryCta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#d4a843] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-forest-950 shadow-[0_10px_24px_rgba(0,0,0,0.25)]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#ecb804] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-[#003814] shadow-[0_10px_24px_rgba(0,56,20,0.18)]"
           >
             {primaryCta.label}
             <ArrowRight className="h-4 w-4" aria-hidden />

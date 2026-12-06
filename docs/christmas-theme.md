@@ -1,6 +1,23 @@
 # Christmas theme
 
-Seasonal GolfSolirl wordmark (poster-extracted) + poster-inspired palette.
+Seasonal GolfSolirl wordmark (poster-extracted) + **van livery palette**:
+white + off-white cream neutrals, deep forest / mid / lime greens, golden yellow
+(Christmas red only on Merry ribbon + Santa hat).
+
+| Token | Hex | Source |
+| --- | --- | --- |
+| White | `#FFFFFF` | Van body / primary sections / header |
+| Cream (off-white) | `#F7F4EC` | Alt sections, desk background, soft cards |
+| Cream soft | `#FAF8F3` | Hero wash |
+| Cream deep | `#EFE8DA` | Borders / chrome-200 |
+| Forest deep | `#003814` | GolfSol letters (wordmark sample) |
+| Forest | `#0B4D3B` | Primary UI green |
+| Mid green | `#3D7A12` | Between forest & lime |
+| Lime | `#70A000` | irl lettering (wordmark sample) |
+| Lime bright | `#A8CC00` | Middle stripe / swoosh highlight |
+| Golden yellow | `#ECB804` | Top stripe (van photo sample) |
+| Yellow deep | `#C08D00` | Yellow button shade |
+| Red (accent only) | `#C1272D` | Merry ribbon / Santa hat |
 
 ## Turn off after Christmas
 

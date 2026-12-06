@@ -52,7 +52,7 @@ export function ChristmasSnowfall() {
       ) : null}
       {FLAKES.map((f, i) => (
         <span
-          className="gsol-xmas-snowflake absolute text-white drop-shadow-[0_1px_2px_rgba(6,32,22,0.35)]"
+          className="gsol-xmas-snowflake absolute text-[#0b4d3b]/25 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]"
           key={i}
           style={{
             left: f.left,

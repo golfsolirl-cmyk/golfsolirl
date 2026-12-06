@@ -90,7 +90,10 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
     <header
       ref={headerRef}
       data-site-header
-      className="ge-navbar fixed inset-x-0 top-0 z-50 overflow-visible bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)] transition-all duration-300"
+      className={cx(
+        'ge-navbar fixed inset-x-0 top-0 z-50 overflow-visible transition-all duration-300',
+        xmas ? 'bg-white shadow-[0_2px_12px_rgba(2,56,22,0.06)]' : 'bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)]'
+      )}
     >
       <div ref={chromeRef}>
         <div
@@ -144,7 +147,7 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
                   <PreferredFirstNameControl layout="desktop" />
                   <a
                     href="/quote"
-                    className="header-quote-btn inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#d4a843] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#062016] shadow-[0_6px_16px_rgba(8,46,35,0.16)]"
+                    className="header-quote-btn inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#ecb804] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#003814] shadow-[0_6px_16px_rgba(0,56,20,0.16)]"
                   >
                     Get a quote
                   </a>

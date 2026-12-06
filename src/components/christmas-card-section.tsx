@@ -15,7 +15,7 @@ export function ChristmasCardSection({ className }: ChristmasCardSectionProps) {
     <section
       aria-label="Christmas card from Golf Sol Ireland"
       className={cx(
-        'relative border-y border-[rgba(11,77,59,0.1)] bg-[linear-gradient(180deg,#eaf6fb_0%,#f7f4ec_100%)]',
+        'relative border-y border-[rgba(11,77,59,0.12)] bg-[linear-gradient(180deg,#ffffff_0%,#f7f4ec_100%)]',
         className
       )}
       data-gsol-xmas-card-section=""
