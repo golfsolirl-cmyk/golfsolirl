@@ -3,9 +3,9 @@
   <desc id="gsol-fd-desc">White and cream GolfSolirl wordmark for dark backgrounds, with Santa hat and tagline.</desc>
   <defs>
     <linearGradient id="swooshCreamFd" x1="48" y1="100" x2="560" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="55%" stop-color="#F7F4EC"/>
-      <stop offset="100%" stop-color="#EFE8DA"/>
+      <stop offset="0%" stop-color="#FAF8F3"/>
+      <stop offset="45%" stop-color="#F7F4EC"/>
+      <stop offset="100%" stop-color="#E8DFD0"/>
     </linearGradient>
     <linearGradient id="swooshShineFd" x1="70" y1="70" x2="520" y2="90" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
@@ -40,7 +40,7 @@
   </g>
 
   <path d="M40 100 C175 34, 350 20, 545 58 C556 60, 564 70, 556 80 C548 90, 536 92, 526 90 C350 56, 185 66, 58 122 C48 128, 36 114, 40 100 Z" fill="url(#swooshCreamFd)"/>
-  <path d="M56 88 C190 34, 360 24, 540 58 C548 60, 550 68, 544 72 C360 42, 200 48, 70 100 C62 104, 52 96, 56 88 Z" fill="#FAF8F3"/>
+  <path d="M56 88 C190 34, 360 24, 540 58 C548 60, 550 68, 544 72 C360 42, 200 48, 70 100 C62 104, 52 96, 56 88 Z" fill="#F7F4EC"/>
   <path d="M68 82 C200 36, 365 28, 532 60 C360 44, 210 50, 80 94 C72 98, 64 88, 68 82 Z" fill="url(#swooshShineFd)"/>
   <path d="M490 66 C520 58, 548 60, 572 72" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>
 
