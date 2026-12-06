@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { ChristmasCardSection } from '../../components/christmas-card-section'
 import { PremiumGolfHero } from '../../components/home/premium-golf-hero'
 import { HomeCreativeCanvas } from '../../components/ui/HomeCreativeCanvas'
 import { SiteLaunchOfferBanner } from '../../components/site-launch-offer-banner'
@@ -74,6 +75,7 @@ export function GolfExperienceHome() {
 
       <main id="main">
         <PremiumGolfHero />
+        <ChristmasCardSection />
         <HomeBelowTheFold />
       </main>
     </div>

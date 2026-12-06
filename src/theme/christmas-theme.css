@@ -195,7 +195,7 @@ html.gsol-christmas .gsol-xmas-card::before {
 }
 
 /*
- * Christmas hero copy must stay dark on the bright poster wash.
+ * Christmas hero copy must stay dark on the bright sky wash.
  * Beat the global dark-panel white!important rule that keys off class substrings.
  */
 html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
@@ -204,7 +204,7 @@ html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
   .premium-golf-hero-kicker,
   h1,
   p
-) {
+):not(.gsol-xmas-merry *):not(.gsol-xmas-merry) {
   color: #062016 !important;
   -webkit-text-fill-color: #062016;
 }
@@ -217,6 +217,26 @@ html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-kicker 
 html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-lead {
   color: #123528 !important;
   -webkit-text-fill-color: #123528;
+}
+
+/* Merry ribbon stays in flow — never overlap hero copy; keep white/gold on red */
+html.gsol-christmas .gsol-xmas-merry {
+  position: relative;
+  z-index: 0;
+  max-width: 100%;
+}
+
+html.gsol-christmas .gsol-xmas-merry,
+html.gsol-christmas .gsol-xmas-merry p,
+html.gsol-christmas .gsol-xmas-merry span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
+html.gsol-christmas .gsol-xmas-merry span.font-ge,
+html.gsol-christmas .gsol-xmas-merry .font-ge {
+  color: #f0d48a !important;
+  -webkit-text-fill-color: #f0d48a;
 }
 
 @media (prefers-reduced-motion: reduce) {

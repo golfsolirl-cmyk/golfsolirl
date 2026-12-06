@@ -12,5 +12,5 @@ export function isChristmasThemeEnabledServer() {
 /** Prefer absolute site URL for email clients. */
 export function christmasWordmarkHostedUrl(origin = 'https://www.golfsolirl.com') {
   const base = String(origin).replace(/\/+$/, '')
-  return `${base}/images/golfsolirl-wordmark-festive.svg`
+  return `${base}/images/golfsolirl-wordmark-festive.png`
 }

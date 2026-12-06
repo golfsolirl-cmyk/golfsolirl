@@ -11,5 +11,5 @@ export const GOLFSOL_BRAND_LOGO_HOSTED = isChristmasThemeEnabledServer()
   : CREST_HOSTED
 
 export const GOLFSOL_BRAND_LOGO_SOURCE_FILENAME = isChristmasThemeEnabledServer()
-  ? 'golfsolirl-wordmark-festive.svg'
+  ? 'golfsolirl-wordmark-festive.png'
   : 'newbf9f08a4-8fac-496b-8181-6f6b680d19c3.png'

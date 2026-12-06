@@ -49,20 +49,33 @@ export function applyChristmasThemeClass(enabled = isChristmasThemeEnabled()): v
   document.documentElement.dataset.gsolTheme = enabled ? 'christmas' : 'default'
 }
 
+/**
+ * Festive wordmark is extracted from Thomas’s poster (transparent PNG/WebP).
+ * SVG paths remain as plain / after-Christmas fallbacks.
+ */
 export const CHRISTMAS_WORDMARK = {
+  /** Plain SVG fallback (no Santa hat) */
   full: '/images/golfsolirl-wordmark.svg',
-  fullFestive: '/images/golfsolirl-wordmark-festive.svg',
   compact: '/images/golfsolirl-wordmark-compact.svg',
-  compactFestive: '/images/golfsolirl-wordmark-festive-compact.svg',
   mark: '/images/golfsolirl-wordmark-mark.svg',
+  /** Poster-extracted festive (with Santa hat) — prefer WebP, PNG fallback */
+  fullFestive: '/images/golfsolirl-wordmark-festive.png',
+  fullFestiveWebp: '/images/golfsolirl-wordmark-festive.webp',
+  compactFestive: '/images/golfsolirl-wordmark-festive-compact.png',
+  compactFestiveWebp: '/images/golfsolirl-wordmark-festive-compact.webp',
+  /** Full Christmas poster — framed card only, never behind text */
   poster: '/images/golfsolirl-christmas-poster.webp',
   posterJpg: '/images/golfsolirl-christmas-poster.jpg',
   posterMobile: '/images/golfsolirl-christmas-poster-900.webp',
+  /** Van-only crop for Christmas hero visual hook */
+  van: '/images/golfsolirl-christmas-van.webp',
+  vanJpg: '/images/golfsolirl-christmas-van.jpg',
   intrinsicFull: { width: 720, height: 220 },
-  intrinsicFullFestive: { width: 740, height: 250 },
+  intrinsicFullFestive: { width: 1600, height: 480 },
   intrinsicCompact: { width: 560, height: 150 },
-  intrinsicCompactFestive: { width: 580, height: 176 },
-  intrinsicMark: { width: 128, height: 128 }
+  intrinsicCompactFestive: { width: 1200, height: 290 },
+  intrinsicMark: { width: 128, height: 128 },
+  intrinsicVan: { width: 1678, height: 726 }
 } as const
 
 export { STORAGE_KEY as CHRISTMAS_THEME_STORAGE_KEY }

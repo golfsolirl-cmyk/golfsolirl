@@ -14,7 +14,7 @@ export type BrandLogoPictureProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 's
   readonly sizes?: string
   /**
    * When Christmas theme is on:
-   * - `compact` = header / app chrome (no tagline)
+   * - `compact` = header / app chrome (hat + wordmark, no tagline)
    * - `full` = footer / marketing lockup (with tagline)
    * - `mark` = square mark / favicon-like
    */
@@ -25,16 +25,18 @@ export type BrandLogoPictureProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 's
 
 function christmasLogo(variant: 'compact' | 'full' | 'mark') {
   if (variant === 'mark') {
-    return { src: CHRISTMAS_WORDMARK.mark, ...CHRISTMAS_WORDMARK.intrinsicMark }
+    return { src: CHRISTMAS_WORDMARK.mark, webp: null as string | null, ...CHRISTMAS_WORDMARK.intrinsicMark }
   }
   if (variant === 'full') {
     return {
       src: CHRISTMAS_WORDMARK.fullFestive,
+      webp: CHRISTMAS_WORDMARK.fullFestiveWebp,
       ...CHRISTMAS_WORDMARK.intrinsicFullFestive
     }
   }
   return {
     src: CHRISTMAS_WORDMARK.compactFestive,
+    webp: CHRISTMAS_WORDMARK.compactFestiveWebp,
     ...CHRISTMAS_WORDMARK.intrinsicCompactFestive
   }
 }
@@ -66,6 +68,7 @@ export function BrandLogoPicture({
         className="inline-flex h-full max-h-full max-w-full leading-none [&_img]:h-full [&_img]:w-auto [&_img]:max-w-full"
         data-gsol-logo="christmas-wordmark"
       >
+        {logo.webp ? <source srcSet={logo.webp} type="image/webp" /> : null}
         <img
           src={logo.src}
           alt={alt}
