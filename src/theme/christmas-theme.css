@@ -33,9 +33,9 @@ html.gsol-christmas {
   --flag-spanish-red: #c1272d;
   --flag-spanish-yellow: #d4a843;
 
-  --bg-main: #f4f8f5;
+  --bg-main: #eef6fb;
   --bg-section: #ffffff;
-  --bg-section-alt: #eef6f1;
+  --bg-section-alt: #e7f3ea;
   --header-bg: #f7f4ec;
 
   --heading-accent: #0b4d3b;
@@ -61,41 +61,104 @@ html.gsol-christmas body {
   background-color: var(--bg-main);
 }
 
-/* Soft sky wash behind heroes — calm, not busy */
+/* Bright sky wash — glossy, fresh, poster-like */
 html.gsol-christmas .ge-page > main,
 html.gsol-christmas [data-dashboard-variant] {
-  background-image: linear-gradient(180deg, rgba(94, 179, 232, 0.08) 0%, transparent 18rem);
+  background-image:
+    linear-gradient(180deg, rgba(126, 196, 232, 0.28) 0%, rgba(247, 244, 236, 0.7) 12rem, transparent 26rem);
   background-repeat: no-repeat;
 }
 
-/* Subtle festive ribbon under fixed public header */
+html.gsol-christmas .ge-page {
+  background-color: #eaf5fb;
+}
+
+html.gsol-christmas .bg-offwhite {
+  background-color: #f5faf6 !important;
+}
+
+/* Keep festive wordmark + poster sharp (no dull blur from scaling) */
+html.gsol-christmas img[src*='golfsolirl-wordmark'],
+html.gsol-christmas img[src*='christmas-poster'] {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Glossy cream header with lime/gold edge */
+html.gsol-christmas .ge-navbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, transparent 42%),
+    linear-gradient(180deg, #fbf8f0 0%, #eef8f2 100%);
+  box-shadow:
+    0 1px 0 rgba(168, 210, 8, 0.35),
+    0 10px 28px rgba(6, 32, 22, 0.1);
+}
+
 html.gsol-christmas .ge-navbar::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
+  height: 4px;
   background: linear-gradient(
     90deg,
     var(--xmas-forest) 0%,
-    var(--xmas-lime) 35%,
-    var(--xmas-gold) 55%,
-    var(--xmas-red) 78%,
+    var(--xmas-lime) 32%,
+    var(--xmas-gold) 52%,
+    var(--xmas-red) 74%,
     var(--xmas-forest) 100%
   );
   pointer-events: none;
 }
 
 html.gsol-christmas .client-portal-app-header {
-  border-bottom-color: rgba(168, 210, 8, 0.35);
+  border-bottom-color: rgba(168, 210, 8, 0.4);
   box-shadow:
-    0 1px 0 rgba(193, 39, 45, 0.12),
+    0 1px 0 rgba(193, 39, 45, 0.14),
     0 8px 24px rgba(6, 32, 22, 0.06);
 }
 
 html.gsol-christmas .portal-bottom-nav {
-  border-top-color: rgba(168, 210, 8, 0.28);
+  border-top-color: rgba(168, 210, 8, 0.32);
+}
+
+/* Section dividers — gold/lime chrome line accents */
+html.gsol-christmas .ge-page section + section {
+  box-shadow: inset 0 1px 0 rgba(212, 168, 67, 0.18);
+}
+
+html.gsol-christmas .ge-page [class*='rounded-2xl'],
+html.gsol-christmas .ge-page [class*='rounded-3xl'],
+html.gsol-christmas [data-dashboard-variant] [class*='rounded-2xl'] {
+  border-color: rgba(11, 77, 59, 0.14);
+}
+
+html.gsol-christmas .ge-page .bg-white,
+html.gsol-christmas .ge-page .bg-cream {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 12px 30px rgba(6, 32, 22, 0.07);
+}
+
+html.gsol-christmas .header-quote-btn {
+  background: linear-gradient(180deg, #e6c05a 0%, #d4a843 55%, #c4962f 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px rgba(8, 46, 35, 0.18) !important;
+}
+
+html.gsol-christmas .gsol-xmas-merry {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 14px 30px rgba(154, 28, 33, 0.4);
+}
+
+/* Footer stays deep forest with lime accent bar */
+html.gsol-christmas footer,
+html.gsol-christmas .ge-footer {
+  box-shadow: inset 0 4px 0 var(--xmas-lime);
 }
 
 /* Lime is for accents — never body text on white */
@@ -129,6 +192,31 @@ html.gsol-christmas .gsol-xmas-card::before {
     -0.28rem -0.4rem 0 #1e7558;
   opacity: 0.85;
   pointer-events: none;
+}
+
+/*
+ * Christmas hero copy must stay dark on the bright poster wash.
+ * Beat the global dark-panel white!important rule that keys off class substrings.
+ */
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
+  .premium-golf-hero-title,
+  .premium-golf-hero-lead,
+  .premium-golf-hero-kicker,
+  h1,
+  p
+) {
+  color: #062016 !important;
+  -webkit-text-fill-color: #062016;
+}
+
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-kicker {
+  color: #0b4d3b !important;
+  -webkit-text-fill-color: #0b4d3b;
+}
+
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-lead {
+  color: #123528 !important;
+  -webkit-text-fill-color: #123528;
 }
 
 @media (prefers-reduced-motion: reduce) {

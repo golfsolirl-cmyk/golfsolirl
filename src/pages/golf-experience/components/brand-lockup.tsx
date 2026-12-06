@@ -55,7 +55,7 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
           className={cx(
             'h-auto w-full select-none object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.55)]',
             xmas
-              ? 'max-w-[260px] sm:max-w-[300px] md:max-w-[340px] lg:max-w-[380px]'
+              ? 'max-w-[340px] sm:max-w-[420px] md:max-w-[500px] lg:max-w-[560px] drop-shadow-[0_8px_20px_rgba(6,32,22,0.18)]'
               : testLogo
                 ? 'max-w-[200px] sm:max-w-[220px] md:max-w-[240px] lg:max-w-[260px]'
                 : 'max-w-[220px] sm:max-w-[260px] md:max-w-[280px] lg:max-w-[300px]'
@@ -79,7 +79,7 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
           className={cx(
             'h-auto w-full select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]',
             xmas
-              ? 'max-w-[280px] sm:max-w-[320px] md:max-w-[360px]'
+              ? 'max-w-[360px] sm:max-w-[440px] md:max-w-[520px]'
               : testLogo
                 ? 'max-w-[220px] sm:max-w-[240px] md:max-w-[260px]'
                 : 'max-w-[240px] sm:max-w-[280px] md:max-w-[300px]'
@@ -96,14 +96,17 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
     : xmas
       ? 'translate-y-0'
       : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
+  /* Whopper Christmas wordmark — poster-scale in the sticky header. */
   const crestSize = testLogo
     ? 'h-[100px] sm:h-[104px] md:h-[108px] lg:h-[104px] xl:h-[110px]'
     : xmas
-      ? 'flex h-[48px] w-[min(100%,11.25rem)] items-center sm:h-[54px] sm:w-[13rem] md:h-[58px] md:w-[14.5rem] lg:h-[60px] lg:w-[15.5rem]'
+      ? 'flex h-[78px] w-[min(100%,19.5rem)] items-center sm:h-[88px] sm:w-[22rem] md:h-[96px] md:w-[24rem] lg:h-[92px] lg:w-[23.5rem] xl:h-[108px] xl:w-[28rem] 2xl:h-[116px] 2xl:w-[30rem]'
       : 'h-[112px] sm:h-[118px] md:h-[124px] lg:h-[118px] xl:h-[124px]'
   const crestImgClass = cx(
-    'relative z-10 block origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]',
-    xmas ? 'h-full w-full' : 'h-full w-auto'
+    'relative z-10 block origin-top select-none object-contain',
+    xmas
+      ? 'h-full w-full drop-shadow-[0_2px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(6,32,22,0.22),0_18px_36px_rgba(6,32,22,0.16)]'
+      : 'h-full w-auto drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]'
   )
 
   return (

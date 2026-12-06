@@ -1,18 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-labelledby="gsol-c-title">
-  <title id="gsol-c-title">GolfSolirl</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" fill="none" role="img" aria-labelledby="gsol-c2-title">
+  <title id="gsol-c2-title">GolfSolirl</title>
   <defs>
-    <radialGradient id="gsol-c-ball" cx="50%" cy="42%" r="55%">
+    <linearGradient id="swooshFillC" x1="40" y1="50" x2="470" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A3F2F"/>
+      <stop offset="100%" stop-color="#A4CC1B"/>
+    </linearGradient>
+    <radialGradient id="ballFillC" cx="42%" cy="38%" r="62%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#D9E0DC"/>
+      <stop offset="100%" stop-color="#C9D2CD"/>
     </radialGradient>
   </defs>
-  <path d="M28 52 C120 14, 250 6, 400 34" fill="none" stroke="#0B4D3B" stroke-width="8" stroke-linecap="round"/>
-  <path d="M32 46 C128 10, 256 2, 404 30" fill="none" stroke="#A8D208" stroke-width="4.5" stroke-linecap="round"/>
-  <g transform="translate(404 10)">
-    <circle cx="22" cy="22" r="20" fill="url(#gsol-c-ball)" stroke="#C5CEC8" stroke-width="1"/>
-    <path d="M10 14 C16 17, 22 17, 28 12 M11 22 C17 25, 24 25, 32 20 M12 30 C18 33, 25 32, 32 27" fill="none" stroke="#B7C2BC" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M36 60 C140 16, 280 8, 430 36 C438 38, 444 44, 440 52 C436 60, 428 62, 420 60 C280 34, 150 40, 52 78 C44 82, 34 72, 36 60 Z" fill="url(#swooshFillC)"/>
+  <path d="M48 52 C155 16, 290 10, 428 36 C434 38, 436 44, 432 48 C290 24, 160 28, 58 62 C52 66, 46 58, 48 52 Z" fill="#A4CC1B"/>
+  <g transform="translate(438 12)">
+    <circle cx="28" cy="28" r="28" fill="url(#ballFillC)" stroke="#B8C3BD" stroke-width="1.5"/>
+    <path d="M12 18 C22 24, 34 24, 44 16 M10 30 C22 36, 36 36, 48 28 M14 42 C24 48, 36 46, 46 38" fill="none" stroke="#A8B4AE" stroke-width="2" stroke-linecap="round"/>
   </g>
-  <text x="20" y="98" font-family="Manrope, Rubik, Arial Black, Helvetica, sans-serif" font-size="52" font-style="italic" font-weight="800" letter-spacing="-1">
-    <tspan fill="#0B4D3B">GolfSol</tspan><tspan fill="#A8D208">irl</tspan>
+  <text x="28" y="120" font-family="Manrope, Arial Black, Impact, Helvetica, sans-serif" font-size="72" font-style="italic" font-weight="900" letter-spacing="-2.2">
+    <tspan fill="#0A3F2F" stroke="#0A3F2F" stroke-width="1.2" paint-order="stroke fill">GolfSol</tspan><tspan fill="#A4CC1B">irl</tspan>
   </text>
 </svg>

@@ -2,49 +2,66 @@ import { useReducedMotion } from 'framer-motion'
 import { isChristmasThemeEnabled } from '../lib/christmas-theme'
 
 const FLAKES = [
-  { left: '6%', delay: '0s', dur: '14s', size: 10, opacity: 0.35 },
-  { left: '18%', delay: '2s', dur: '16s', size: 8, opacity: 0.28 },
-  { left: '32%', delay: '4s', dur: '13s', size: 12, opacity: 0.32 },
-  { left: '48%', delay: '1s', dur: '18s', size: 9, opacity: 0.25 },
-  { left: '62%', delay: '3.5s', dur: '15s', size: 11, opacity: 0.3 },
-  { left: '78%', delay: '5s', dur: '17s', size: 8, opacity: 0.26 },
-  { left: '90%', delay: '2.5s', dur: '14s', size: 10, opacity: 0.28 }
+  { left: '4%', delay: '0s', dur: '11s', size: 22, opacity: 0.82 },
+  { left: '12%', delay: '1.4s', dur: '13s', size: 16, opacity: 0.68 },
+  { left: '22%', delay: '3s', dur: '10s', size: 26, opacity: 0.78 },
+  { left: '34%', delay: '0.6s', dur: '14s', size: 18, opacity: 0.62 },
+  { left: '46%', delay: '2.2s', dur: '12s', size: 24, opacity: 0.8 },
+  { left: '58%', delay: '4s', dur: '11s', size: 17, opacity: 0.7 },
+  { left: '68%', delay: '1s', dur: '13s', size: 28, opacity: 0.75 },
+  { left: '78%', delay: '2.8s', dur: '12s', size: 19, opacity: 0.66 },
+  { left: '88%', delay: '0.3s', dur: '10s', size: 23, opacity: 0.8 },
+  { left: '94%', delay: '3.6s', dur: '14s', size: 15, opacity: 0.58 }
 ] as const
 
+function SnowflakeIcon({ size }: { readonly size: number }) {
+  return (
+    <svg aria-hidden height={size} viewBox="0 0 24 24" width={size}>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.6">
+        <path d="M12 2v20M4.5 6.5l15 11M4.5 17.5l15-11" />
+        <path d="M12 6l-2-2m2 2 2-2M12 18l-2 2m2-2 2 2" />
+        <path d="M7 8.5 5 7.5m2 1-1.5 2M17 8.5l2-1m-2 1 1.5 2" />
+        <path d="M7 15.5 5 16.5m2-1-1.5-2M17 15.5l2 1m-2-1 1.5-2" />
+      </g>
+    </svg>
+  )
+}
+
 /**
- * Gentle snowfall overlay — decorative only, pointer-events none.
- * Hidden when Christmas theme is off or reduced motion is preferred.
+ * Visible but gentle snowfall. Static flakes when reduced motion is preferred.
  */
 export function ChristmasSnowfall() {
   const reduce = useReducedMotion()
-  if (!isChristmasThemeEnabled() || reduce) return null
+  if (!isChristmasThemeEnabled()) return null
 
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[45] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[48] overflow-hidden"
       data-gsol-xmas-snow=""
     >
-      <style>{`
-        @keyframes gsol-xmas-fall {
-          0% { transform: translate3d(0,-12vh,0); opacity: 0; }
-          8% { opacity: 1; }
-          92% { opacity: 1; }
-          100% { transform: translate3d(18px, 110vh, 0); opacity: 0; }
-        }
-      `}</style>
+      {!reduce ? (
+        <style>{`
+          @keyframes gsol-xmas-fall {
+            0% { transform: translate3d(0,-8vh,0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate3d(24px, 108vh, 0) rotate(120deg); opacity: 0; }
+          }
+        `}</style>
+      ) : null}
       {FLAKES.map((f, i) => (
         <span
-          className="gsol-xmas-snowflake absolute top-0 text-forest-800/40"
+          className="gsol-xmas-snowflake absolute text-white drop-shadow-[0_1px_2px_rgba(6,32,22,0.35)]"
           key={i}
           style={{
             left: f.left,
-            fontSize: `${f.size}px`,
+            top: reduce ? `${8 + (i % 5) * 16}%` : 0,
             opacity: f.opacity,
-            animation: `gsol-xmas-fall ${f.dur} linear ${f.delay} infinite`
+            animation: reduce ? undefined : `gsol-xmas-fall ${f.dur} linear ${f.delay} infinite`
           }}
         >
-          ❄
+          <SnowflakeIcon size={f.size} />
         </span>
       ))}
     </div>

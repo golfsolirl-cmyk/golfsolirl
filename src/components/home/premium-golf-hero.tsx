@@ -5,6 +5,7 @@ import { IrelandPaymentsTrust } from '../ireland-payments-trust'
 import { IrishFlagEmblem } from '../irish-flag-emblem'
 import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
 import { homepageHeroTitle } from '../../lib/preferred-first-name-copy'
+import { CHRISTMAS_WORDMARK, isChristmasThemeEnabled } from '../../lib/christmas-theme'
 import { NAMED_HERO_IMAGE_SETS, type HeroImageSet } from '../../lib/page-hero-images'
 import { cx } from '../../lib/utils'
 
@@ -38,12 +39,13 @@ export type LeanPublicHeroProps = {
    * Keep short — wraps on narrow screens; never clips the sticky header.
    */
   readonly trustPill?: ReactNode
+  /** Prefer Thomas’s Christmas poster as the hero visual when the theme is on. */
+  readonly christmasPosterHero?: boolean
 }
 
 /**
- * Lean public-page hero — photo + dark overlay, gold eyebrow, white title,
- * one short subtitle, primary + outline CTAs. Shared across marketing pages.
- * Uses `.ge-on-dark` so page-level `.bg-offwhite` cannot force forest body colour onto this copy.
+ * Lean public-page hero — photo + overlay, gold eyebrow, title, CTAs.
+ * Christmas mode swaps the dark night wash for a bright sky-blue festive treatment.
  */
 export function LeanPublicHero({
   ariaLabel,
@@ -56,61 +58,124 @@ export function LeanPublicHero({
   showTrust = true,
   className,
   imageObjectPosition = 'center',
-  trustPill
+  trustPill,
+  christmasPosterHero = false
 }: LeanPublicHeroProps) {
+  const xmas = isChristmasThemeEnabled()
+  const usePoster = xmas && christmasPosterHero
+
   return (
     <section
       aria-label={ariaLabel ?? title}
       className={cx(
-        'premium-golf-hero ge-on-dark relative isolate overflow-hidden bg-forest-950 text-white',
+        'premium-golf-hero relative isolate overflow-hidden',
+        /* Avoid class names containing #062016 — a global dark-panel rule matches that substring and forces white type. */
+        xmas ? 'gsol-xmas-hero ge-on-light bg-sky-300 text-forest-950' : 'ge-on-dark bg-forest-950 text-white',
         className
       )}
+      data-gsol-xmas-hero={xmas ? 'true' : undefined}
       style={{ paddingTop: 'calc(var(--ge-fixed-header-h) + 0.65rem)' }}
     >
       <div className="absolute inset-0">
-        <picture>
-          <source media="(min-width: 1024px)" srcSet={images.desktop} type="image/webp" />
-          <source media="(min-width: 640px)" srcSet={images.tablet} type="image/webp" />
-          <img
-            alt={images.alt}
-            className="h-full w-full object-cover"
-            decoding="async"
-            fetchPriority="high"
-            height={1600}
-            loading="eager"
-            src={images.mobile}
-            style={{ objectPosition: imageObjectPosition }}
-            width={900}
-          />
-        </picture>
+        {usePoster ? (
+          <picture>
+            <source media="(max-width: 639px)" srcSet={CHRISTMAS_WORDMARK.posterMobile} type="image/webp" />
+            <source srcSet={CHRISTMAS_WORDMARK.poster} type="image/webp" />
+            <img
+              alt=""
+              aria-hidden
+              className="h-full w-full object-cover object-[center_28%] sm:object-[center_22%]"
+              decoding="async"
+              fetchPriority="high"
+              height={1200}
+              loading="eager"
+              src={CHRISTMAS_WORDMARK.posterJpg}
+              width={900}
+            />
+          </picture>
+        ) : (
+          <picture>
+            <source media="(min-width: 1024px)" srcSet={images.desktop} type="image/webp" />
+            <source media="(min-width: 640px)" srcSet={images.tablet} type="image/webp" />
+            <img
+              alt={images.alt}
+              className="h-full w-full object-cover"
+              decoding="async"
+              fetchPriority="high"
+              height={1600}
+              loading="eager"
+              src={images.mobile}
+              style={{ objectPosition: imageObjectPosition }}
+              width={900}
+            />
+          </picture>
+        )}
         <div
           aria-hidden
-          className="premium-golf-hero-overlay absolute inset-0 bg-[linear-gradient(180deg,rgba(4,20,12,0.82)_0%,rgba(6,32,22,0.86)_48%,rgba(6,32,22,0.92)_100%)]"
+          className={cx(
+            'premium-golf-hero-overlay absolute inset-0',
+            xmas
+              ? usePoster
+                ? 'bg-[linear-gradient(105deg,rgba(201,231,248,0.55)_0%,rgba(201,231,248,0.28)_38%,rgba(255,255,255,0.08)_72%,rgba(8,46,35,0.18)_100%)]'
+                : 'bg-[linear-gradient(180deg,rgba(126,196,232,0.42)_0%,rgba(201,231,248,0.48)_40%,rgba(247,244,236,0.62)_100%)]'
+              : 'bg-[linear-gradient(180deg,rgba(4,20,12,0.82)_0%,rgba(6,32,22,0.86)_48%,rgba(6,32,22,0.92)_100%)]'
+          )}
         />
+        {xmas ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-70"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 12% 18%, rgba(255,255,255,0.85) 0 2px, transparent 3px), radial-gradient(circle at 78% 12%, rgba(255,255,255,0.75) 0 1.5px, transparent 3px), radial-gradient(circle at 62% 28%, rgba(255,255,255,0.7) 0 2px, transparent 3px), radial-gradient(circle at 30% 8%, rgba(255,255,255,0.8) 0 1.5px, transparent 3px)'
+            }}
+          />
+        ) : null}
       </div>
 
-      <div className="premium-golf-hero-copy relative z-[1] mx-auto flex min-h-[min(72vh,38rem)] max-w-[1100px] flex-col justify-end overflow-visible px-4 pb-14 pt-5 xs:px-5 sm:min-h-[min(78vh,42rem)] sm:px-8 sm:pb-16 sm:pt-6">
-        {/*
-          Eyebrow sits below the measured sticky header (--ge-fixed-header-h).
-          Keep type wrapping; never nowrap / overflow-hidden on the kicker.
-        */}
-        <ChristmasMerryRibbon className="mb-3 border-white/20 bg-[#062016]/70 text-white [&_p]:text-white [&_span]:!text-[#f4dfa6]" compact />
+      <div
+        className={cx(
+          'premium-golf-hero-copy relative z-[1] mx-auto flex min-h-[min(72vh,38rem)] max-w-[1100px] flex-col justify-end overflow-visible px-4 pb-14 pt-5 xs:px-5 sm:min-h-[min(78vh,42rem)] sm:px-8 sm:pb-16 sm:pt-6',
+          xmas && 'sm:min-h-[min(74vh,40rem)]'
+        )}
+      >
+        <ChristmasMerryRibbon className="mb-4" compact />
         <p
-          className="premium-golf-hero-kicker max-w-full font-ge text-[0.62rem] font-extrabold uppercase leading-snug tracking-[0.08em] text-[#f4dfa6] [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.14em]"
+          className={cx(
+            'premium-golf-hero-kicker max-w-full font-ge text-[0.62rem] font-extrabold uppercase leading-snug tracking-[0.08em] [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.14em]',
+            xmas ? 'text-brand-800' : 'text-[#f4dfa6]'
+          )}
           data-keep-color
         >
           {kicker}
         </p>
         {trustPill ? <div className="mt-3 max-w-full">{trustPill}</div> : null}
-        <h1 className="premium-golf-hero-title mt-3 max-w-2xl font-ge text-[2.05rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.55)] sm:text-[3rem]">
+        <h1
+          className={cx(
+            'premium-golf-hero-title mt-3 max-w-2xl font-ge text-[2.05rem] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[3rem]',
+            xmas
+              ? 'text-forest-950 [text-shadow:0_1px_0_rgba(255,255,255,0.55)]'
+              : 'text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.55)]'
+          )}
+        >
           {title}
         </h1>
         <p
-          className="premium-golf-hero-lead mt-4 max-w-xl font-ge text-[1.02rem] leading-7 text-white [text-shadow:0_1px_14px_rgba(0,0,0,0.55)] sm:text-[1.05rem]"
+          className={cx(
+            'premium-golf-hero-lead mt-4 max-w-xl font-ge text-[1.02rem] leading-7 sm:text-[1.05rem]',
+            xmas
+              ? 'text-forest-900 [text-shadow:0_1px_0_rgba(255,255,255,0.4)]'
+              : 'text-white [text-shadow:0_1px_14px_rgba(0,0,0,0.55)]'
+          )}
           data-keep-color
         >
           {lead}
         </p>
+        {xmas ? (
+          <p className="mt-2 font-ge text-[0.82rem] font-semibold italic text-brand-800">
+            Golf Tours on the Costa del Sol
+          </p>
+        ) : null}
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
           <a
             href={primaryCta.href}
@@ -128,13 +193,23 @@ export function LeanPublicHero({
               {...(secondaryCta.external
                 ? { target: '_blank', rel: 'noopener noreferrer' }
                 : {})}
-              className="premium-golf-hero-outline-cta inline-flex min-h-12 items-center justify-center rounded-full border-2 border-white bg-white/15 px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] backdrop-blur-sm"
+              className={cx(
+                'premium-golf-hero-outline-cta inline-flex min-h-12 items-center justify-center rounded-full border-2 px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] shadow-[0_6px_18px_rgba(0,0,0,0.18)] backdrop-blur-sm',
+                xmas
+                  ? 'border-brand-800 bg-white/75 text-brand-800'
+                  : 'border-white bg-white/15 text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)]'
+              )}
             >
               {secondaryCta.label}
             </a>
           ) : null}
         </div>
-        {showTrust ? <IrelandPaymentsTrust className="mt-5 drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]" tone="dark" /> : null}
+        {showTrust ? (
+          <IrelandPaymentsTrust
+            className={cx('mt-5', xmas ? '' : 'drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]')}
+            tone={xmas ? 'light' : 'dark'}
+          />
+        ) : null}
       </div>
     </section>
   )
@@ -146,10 +221,16 @@ type PremiumGolfHeroProps = {
 
 /** Compact Irish-drivers trust pill for marketing heroes. */
 export function IrishDriversTrustPill({ href = '#meet-and-greet' }: { readonly href?: string }) {
+  const xmas = isChristmasThemeEnabled()
   return (
     <a
       href={href}
-      className="premium-golf-hero-trust-pill inline-flex max-w-full items-center gap-2 rounded-full border border-[#d4a843]/65 bg-[#062016]/75 px-3 py-2 font-ge text-[0.62rem] font-extrabold uppercase leading-snug tracking-[0.08em] text-[#f4dfa6] shadow-[0_8px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm [overflow-wrap:anywhere] sm:text-[0.7rem] sm:tracking-[0.12em]"
+      className={cx(
+        'premium-golf-hero-trust-pill inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-2 font-ge text-[0.62rem] font-extrabold uppercase leading-snug tracking-[0.08em] shadow-[0_8px_20px_rgba(0,0,0,0.18)] backdrop-blur-sm [overflow-wrap:anywhere] sm:text-[0.7rem] sm:tracking-[0.12em]',
+        xmas
+          ? 'border-brand-800/35 bg-white/80 text-brand-800'
+          : 'border-[#d4a843]/65 bg-[#062016]/75 text-[#f4dfa6] shadow-[0_8px_20px_rgba(0,0,0,0.28)]'
+      )}
     >
       <IrishFlagEmblem size="sm" title="Irish drivers" />
       <span className="text-balance">Meet &amp; Greet by Irish Drivers</span>
@@ -163,6 +244,7 @@ export function PremiumGolfHero({ className }: PremiumGolfHeroProps) {
   return (
     <LeanPublicHero
       ariaLabel="GolfSol Ireland golf holiday bundles"
+      christmasPosterHero
       className={className}
       images={NAMED_HERO_IMAGE_SETS.homepageFleet}
       kicker="GolfSol Ireland"

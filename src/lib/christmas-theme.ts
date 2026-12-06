@@ -55,10 +55,13 @@ export const CHRISTMAS_WORDMARK = {
   compact: '/images/golfsolirl-wordmark-compact.svg',
   compactFestive: '/images/golfsolirl-wordmark-festive-compact.svg',
   mark: '/images/golfsolirl-wordmark-mark.svg',
-  intrinsicFull: { width: 640, height: 200 },
-  intrinsicFullFestive: { width: 640, height: 220 },
-  intrinsicCompact: { width: 520, height: 120 },
-  intrinsicCompactFestive: { width: 520, height: 140 },
+  poster: '/images/golfsolirl-christmas-poster.webp',
+  posterJpg: '/images/golfsolirl-christmas-poster.jpg',
+  posterMobile: '/images/golfsolirl-christmas-poster-900.webp',
+  intrinsicFull: { width: 720, height: 220 },
+  intrinsicFullFestive: { width: 740, height: 250 },
+  intrinsicCompact: { width: 560, height: 150 },
+  intrinsicCompactFestive: { width: 580, height: 176 },
   intrinsicMark: { width: 128, height: 128 }
 } as const
 
