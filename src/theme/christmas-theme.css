@@ -1,0 +1,138 @@
+/**
+ * Seasonal Christmas overrides — only apply when <html class="gsol-christmas">.
+ * Turn off with VITE_GSOL_CHRISTMAS_THEME=false (see src/lib/christmas-theme.ts).
+ */
+
+html.gsol-christmas {
+  /* Poster-inspired palette */
+  --xmas-forest: #0b4d3b;
+  --xmas-forest-deep: #062016;
+  --xmas-lime: #a8d208;
+  --xmas-lime-deep: #7fad00;
+  --xmas-gold: #d4a843;
+  --xmas-gold-soft: #f0d48a;
+  --xmas-red: #c1272d;
+  --xmas-red-soft: #e85a5f;
+  --xmas-sky: #5eb3e8;
+  --xmas-sky-soft: #c9e7f8;
+  --xmas-cream: #f7f4ec;
+  --xmas-white: #ffffff;
+
+  --brand-950: #04140c;
+  --brand-900: #062016;
+  --brand-800: #0b4d3b;
+  --brand-700: #136047;
+  --brand-600: #1e7558;
+  --brand-500: #2e8b67;
+
+  --chrome-50: #f8faf7;
+  --chrome-100: #f2f6f1;
+  --chrome-200: #e6efe6;
+  --chrome-300: #d4e0d4;
+
+  --flag-spanish-red: #c1272d;
+  --flag-spanish-yellow: #d4a843;
+
+  --bg-main: #f4f8f5;
+  --bg-section: #ffffff;
+  --bg-section-alt: #eef6f1;
+  --header-bg: #f7f4ec;
+
+  --heading-accent: #0b4d3b;
+  --link: #0b4d3b;
+  --link-hover: #136047;
+
+  --btn-primary-bg: linear-gradient(135deg, #0b4d3b, #136047);
+  --btn-primary-hover: linear-gradient(135deg, #136047, #1e7558);
+  --btn-gold-bg: linear-gradient(135deg, #d4a843, #c4962f);
+  --btn-gold-text: #062016;
+
+  --success: #1e7558;
+  --danger: #c1272d;
+
+  --footer-bg: #04140c;
+  --gsol-mustard: #d4a843;
+  --gsol-leaf: #a8d208;
+
+  color-scheme: light;
+}
+
+html.gsol-christmas body {
+  background-color: var(--bg-main);
+}
+
+/* Soft sky wash behind heroes — calm, not busy */
+html.gsol-christmas .ge-page > main,
+html.gsol-christmas [data-dashboard-variant] {
+  background-image: linear-gradient(180deg, rgba(94, 179, 232, 0.08) 0%, transparent 18rem);
+  background-repeat: no-repeat;
+}
+
+/* Subtle festive ribbon under fixed public header */
+html.gsol-christmas .ge-navbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--xmas-forest) 0%,
+    var(--xmas-lime) 35%,
+    var(--xmas-gold) 55%,
+    var(--xmas-red) 78%,
+    var(--xmas-forest) 100%
+  );
+  pointer-events: none;
+}
+
+html.gsol-christmas .client-portal-app-header {
+  border-bottom-color: rgba(168, 210, 8, 0.35);
+  box-shadow:
+    0 1px 0 rgba(193, 39, 45, 0.12),
+    0 8px 24px rgba(6, 32, 22, 0.06);
+}
+
+html.gsol-christmas .portal-bottom-nav {
+  border-top-color: rgba(168, 210, 8, 0.28);
+}
+
+/* Lime is for accents — never body text on white */
+html.gsol-christmas .text-xmas-lime,
+html.gsol-christmas .gsol-xmas-lime {
+  color: #5f8200;
+}
+
+html.gsol-christmas .gsol-xmas-gold-text {
+  color: #8a6a14;
+}
+
+/* Card accent: thin holly-berry dots on section cards (optional class) */
+html.gsol-christmas .gsol-xmas-card {
+  position: relative;
+  border-color: rgba(11, 77, 59, 0.14);
+  box-shadow: 0 10px 28px rgba(6, 32, 22, 0.08);
+}
+
+html.gsol-christmas .gsol-xmas-card::before {
+  content: '';
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--xmas-red);
+  box-shadow:
+    -0.55rem 0.15rem 0 var(--xmas-red),
+    -0.28rem -0.4rem 0 #1e7558;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.gsol-christmas .gsol-xmas-snowflake {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,6 @@
 import type { CSSProperties, ImgHTMLAttributes } from 'react'
 import { GOLFSOL_BRAND_LOGO, GOLFSOL_BRAND_LOGO_INTRINSIC } from '../lib/brand-logo-assets'
+import { CHRISTMAS_WORDMARK, isChristmasThemeEnabled } from '../lib/christmas-theme'
 import { useHomepageTestLogo } from '../providers/homepagetest-variant'
 import { cx } from '../lib/utils'
 
@@ -11,10 +12,35 @@ export type BrandLogoPictureProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 's
   readonly ignoreTestVariant?: boolean
   /** Hint for responsive pick (retina-safe). */
   readonly sizes?: string
+  /**
+   * When Christmas theme is on:
+   * - `compact` = header / app chrome (no tagline)
+   * - `full` = footer / marketing lockup (with tagline)
+   * - `mark` = square mark / favicon-like
+   */
+  readonly christmasVariant?: 'compact' | 'full' | 'mark'
+  /** Force crest even during Christmas (rare). */
+  readonly forceCrest?: boolean
+}
+
+function christmasLogo(variant: 'compact' | 'full' | 'mark') {
+  if (variant === 'mark') {
+    return { src: CHRISTMAS_WORDMARK.mark, ...CHRISTMAS_WORDMARK.intrinsicMark }
+  }
+  if (variant === 'full') {
+    return {
+      src: CHRISTMAS_WORDMARK.fullFestive,
+      ...CHRISTMAS_WORDMARK.intrinsicFullFestive
+    }
+  }
+  return {
+    src: CHRISTMAS_WORDMARK.compactFestive,
+    ...CHRISTMAS_WORDMARK.intrinsicCompactFestive
+  }
 }
 
 /**
- * Header + footer logo — Golf Sol Ireland shield crest (WebP + PNG, full-resolution srcset).
+ * Header + footer logo — Christmas wordmark when seasonal theme is on; otherwise crest.
  */
 export function BrandLogoPicture({
   alt,
@@ -23,10 +49,35 @@ export function BrandLogoPicture({
   className,
   sizes: sizesProp,
   ignoreTestVariant = false,
+  christmasVariant = 'compact',
+  forceCrest = false,
   ...imgProps
 }: BrandLogoPictureProps) {
   const testLogo = useHomepageTestLogo()
   const useTestLogo = !ignoreTestVariant && testLogo
+  const xmas = !forceCrest && !useTestLogo && isChristmasThemeEnabled()
+
+  if (xmas) {
+    const logo = christmasLogo(christmasVariant)
+    const width = widthProp ?? logo.width
+    const height = heightProp ?? logo.height
+    return (
+      <picture
+        className="inline-flex h-full max-h-full max-w-full leading-none [&_img]:h-full [&_img]:w-auto [&_img]:max-w-full"
+        data-gsol-logo="christmas-wordmark"
+      >
+        <img
+          src={logo.src}
+          alt={alt}
+          width={width}
+          height={height}
+          className={cx('block h-full w-auto max-w-full object-contain', className)}
+          {...imgProps}
+        />
+      </picture>
+    )
+  }
+
   const logo = useTestLogo ? testLogo : GOLFSOL_BRAND_LOGO
   const width = widthProp ?? (useTestLogo ? testLogo.width : GOLFSOL_BRAND_LOGO_INTRINSIC.width)
   const height = heightProp ?? (useTestLogo ? testLogo.height : GOLFSOL_BRAND_LOGO_INTRINSIC.height)
@@ -34,7 +85,7 @@ export function BrandLogoPicture({
   const sizes = sizesProp ?? `${Math.round(Math.min(Number(width), 360) * 2)}px`
 
   return (
-    <picture className="inline-flex max-w-full leading-none">
+    <picture className="inline-flex max-w-full leading-none" data-gsol-logo="crest">
       {!useTestLogo ? (
         <source srcSet={`${GOLFSOL_BRAND_LOGO.webp} ${LOGO_SRCSET_WIDTH}`} sizes={sizes} type="image/webp" />
       ) : null}
@@ -68,15 +119,29 @@ function crestAlphaMaskStyle(png: string): CSSProperties {
     maskRepeat: 'no-repeat',
     maskPosition: 'center',
     WebkitMaskMode: 'alpha',
-    maskMode: 'alpha',
+    maskMode: 'alpha'
   } as CSSProperties
 }
 
 /**
  * Footer-only: optional white plate clipped to crest alpha so soft edges read cleanly on
  * the dark footer. Foreground uses transparent WebP + PNG (not the black-plate master PNG).
+ * Christmas wordmark skips the crest mask plate.
  */
 export function FooterBrandLogoPicture({ className, ...props }: BrandLogoPictureProps) {
+  if (isChristmasThemeEnabled() && !props.forceCrest) {
+    return (
+      <div className="relative inline-flex w-fit max-w-full justify-center [isolation:isolate]">
+        <BrandLogoPicture
+          {...props}
+          christmasVariant="full"
+          className={cx('drop-shadow-[0_8px_20px_rgba(0,0,0,0.35)]', className)}
+          ignoreTestVariant
+        />
+      </div>
+    )
+  }
+
   const testLogo = useHomepageTestLogo()
   const maskPng = testLogo?.png ?? GOLFSOL_BRAND_LOGO.png
   const crestAlphaMaskPng = crestAlphaMaskStyle(maskPng)

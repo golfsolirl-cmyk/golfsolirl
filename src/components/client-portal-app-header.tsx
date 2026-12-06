@@ -54,7 +54,8 @@ export function ClientPortalAppHeader({
 
         <BrandLogoPicture
           alt="Golf Sol Ireland"
-          className="h-8 w-auto shrink-0 object-contain sm:h-10"
+          christmasVariant="compact"
+          className="h-8 w-auto max-w-[9.5rem] shrink-0 object-contain sm:h-9 sm:max-w-[11rem]"
           height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
           width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
         />

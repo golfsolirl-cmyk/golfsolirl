@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { ChristmasMerryRibbon } from '../christmas-merry-ribbon'
 import { IrelandPaymentsTrust } from '../ireland-payments-trust'
 import { IrishFlagEmblem } from '../irish-flag-emblem'
 import { usePreferredFirstName } from '../../hooks/use-preferred-first-name'
@@ -93,6 +94,7 @@ export function LeanPublicHero({
           Eyebrow sits below the measured sticky header (--ge-fixed-header-h).
           Keep type wrapping; never nowrap / overflow-hidden on the kicker.
         */}
+        <ChristmasMerryRibbon className="mb-3 border-white/20 bg-[#062016]/70 text-white [&_p]:text-white [&_span]:!text-[#f4dfa6]" compact />
         <p
           className="premium-golf-hero-kicker max-w-full font-ge text-[0.62rem] font-extrabold uppercase leading-snug tracking-[0.08em] text-[#f4dfa6] [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.14em]"
           data-keep-color

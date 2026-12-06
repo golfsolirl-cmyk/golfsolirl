@@ -5,6 +5,7 @@ import {
   GOLFSOL_BRAND_LOGO_HEADER_SIZES,
   GOLFSOL_BRAND_LOGO_INTRINSIC
 } from '../../../lib/brand-logo-assets'
+import { CHRISTMAS_WORDMARK, isChristmasThemeEnabled } from '../../../lib/christmas-theme'
 import { useHomepageTestLogo } from '../../../providers/homepagetest-variant'
 import { cx } from '../../../lib/utils'
 
@@ -30,7 +31,14 @@ interface BrandLockupProps {
  */
 export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
   const testLogo = useHomepageTestLogo()
-  const intrinsic = testLogo ?? GOLFSOL_BRAND_LOGO_INTRINSIC
+  const xmas = isChristmasThemeEnabled() && !testLogo
+  const intrinsic = testLogo
+    ? testLogo
+    : xmas
+      ? mode === 'footer' || mode === 'overlay'
+        ? CHRISTMAS_WORDMARK.intrinsicFullFestive
+        : CHRISTMAS_WORDMARK.intrinsicCompactFestive
+      : GOLFSOL_BRAND_LOGO_INTRINSIC
   const reduceMotion = useReducedMotion()
 
   if (mode === 'overlay') {
@@ -39,15 +47,18 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
       <div className={cx('flex flex-col items-start', className)}>
         <BrandLogoPicture
           alt="GolfSol Ireland — Irish-owned Costa del Sol golf travel"
+          christmasVariant="full"
           width={intrinsic.width}
           height={intrinsic.height}
           decoding="async"
           fetchPriority="high"
           className={cx(
             'h-auto w-full select-none object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.55)]',
-            testLogo
-              ? 'max-w-[200px] sm:max-w-[220px] md:max-w-[240px] lg:max-w-[260px]'
-              : 'max-w-[220px] sm:max-w-[260px] md:max-w-[280px] lg:max-w-[300px]'
+            xmas
+              ? 'max-w-[260px] sm:max-w-[300px] md:max-w-[340px] lg:max-w-[380px]'
+              : testLogo
+                ? 'max-w-[200px] sm:max-w-[220px] md:max-w-[240px] lg:max-w-[260px]'
+                : 'max-w-[220px] sm:max-w-[260px] md:max-w-[280px] lg:max-w-[300px]'
           )}
         />
       </div>
@@ -60,15 +71,18 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
       <div className={cx('flex flex-col items-start', className)}>
         <BrandLogoPicture
           alt="GolfSol Ireland"
+          christmasVariant="full"
           width={intrinsic.width}
           height={intrinsic.height}
           loading="lazy"
           decoding="async"
           className={cx(
             'h-auto w-full select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]',
-            testLogo
-              ? 'max-w-[220px] sm:max-w-[240px] md:max-w-[260px]'
-              : 'max-w-[240px] sm:max-w-[280px] md:max-w-[300px]'
+            xmas
+              ? 'max-w-[280px] sm:max-w-[320px] md:max-w-[360px]'
+              : testLogo
+                ? 'max-w-[220px] sm:max-w-[240px] md:max-w-[260px]'
+                : 'max-w-[240px] sm:max-w-[280px] md:max-w-[300px]'
           )}
         />
       </div>
@@ -76,15 +90,20 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
   }
 
   void tone
-  const waveEnabled = !testLogo && !reduceMotion
+  const waveEnabled = !testLogo && !xmas && !reduceMotion
   const crestShift = testLogo
     ? 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
-    : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
+    : xmas
+      ? 'translate-y-0'
+      : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
   const crestSize = testLogo
     ? 'h-[100px] sm:h-[104px] md:h-[108px] lg:h-[104px] xl:h-[110px]'
-    : 'h-[112px] sm:h-[118px] md:h-[124px] lg:h-[118px] xl:h-[124px]'
+    : xmas
+      ? 'flex h-[48px] w-[min(100%,11.25rem)] items-center sm:h-[54px] sm:w-[13rem] md:h-[58px] md:w-[14.5rem] lg:h-[60px] lg:w-[15.5rem]'
+      : 'h-[112px] sm:h-[118px] md:h-[124px] lg:h-[118px] xl:h-[124px]'
   const crestImgClass = cx(
-    'relative z-10 block h-full w-auto origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]'
+    'relative z-10 block origin-top select-none object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]',
+    xmas ? 'h-full w-full' : 'h-full w-auto'
   )
 
   return (
@@ -110,6 +129,7 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
           ) : (
             <BrandLogoPicture
               alt="GolfSol Ireland"
+              christmasVariant="compact"
               width={intrinsic.width}
               height={intrinsic.height}
               sizes={GOLFSOL_BRAND_LOGO_HEADER_SIZES}

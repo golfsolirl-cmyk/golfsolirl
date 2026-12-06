@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img" aria-labelledby="gsol-fest-title gsol-fest-desc">
+  <title id="gsol-fest-title">GolfSolirl — Merry Christmas</title>
+  <desc id="gsol-fest-desc">Festive GolfSolirl wordmark with Santa hat, green swoosh and golf ball.</desc>
+  <defs>
+    <linearGradient id="gsol-fest-swoosh" x1="40" y1="60" x2="520" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B4D3B"/>
+      <stop offset="55%" stop-color="#136047"/>
+      <stop offset="100%" stop-color="#A8D208"/>
+    </linearGradient>
+    <radialGradient id="gsol-fest-ball" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#F4F6F5"/>
+      <stop offset="100%" stop-color="#D9E0DC"/>
+    </radialGradient>
+  </defs>
+  <!-- Santa hat on G -->
+  <g transform="translate(18 2) rotate(-18)">
+    <path d="M8 46 C18 18, 52 8, 78 28 L70 52 C48 42, 28 44, 12 54 Z" fill="#C1272D"/>
+    <ellipse cx="42" cy="50" rx="38" ry="12" fill="#F7F7F5"/>
+    <circle cx="78" cy="22" r="11" fill="#F7F7F5"/>
+    <circle cx="78" cy="22" r="7" fill="#FFFFFF"/>
+  </g>
+  <!-- Dual-tone swoosh -->
+  <path d="M48 98 C160 38, 320 28, 500 62" fill="none" stroke="#0B4D3B" stroke-width="10" stroke-linecap="round"/>
+  <path d="M52 90 C168 32, 328 22, 504 56" fill="none" stroke="#A8D208" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Golf ball -->
+  <g transform="translate(508 38)">
+    <circle cx="28" cy="28" r="26" fill="url(#gsol-fest-ball)" stroke="#C5CEC8" stroke-width="1.2"/>
+    <path d="M12 18 C20 22, 28 22, 36 16 M14 28 C22 32, 30 32, 40 26 M16 38 C24 42, 32 40, 40 34" fill="none" stroke="#B7C2BC" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="28" cy="52" rx="16" ry="4" fill="#062016" opacity="0.12"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="36" y="148" font-family="Manrope, Rubik, Arial Black, Helvetica, sans-serif" font-size="64" font-style="italic" font-weight="800" letter-spacing="-1.2">
+    <tspan fill="#0B4D3B">GolfSol</tspan><tspan fill="#A8D208">irl</tspan>
+  </text>
+  <!-- Tagline -->
+  <text x="40" y="188" font-family="Rubik, Manrope, Helvetica, sans-serif" font-size="18" font-style="italic" font-weight="600" fill="#062016" letter-spacing="0.2">Golf Tours on the Costa del Sol</text>
+</svg>

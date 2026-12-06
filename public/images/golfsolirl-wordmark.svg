@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img" aria-labelledby="gsol-wm-title gsol-wm-desc">
+  <title id="gsol-wm-title">GolfSolirl</title>
+  <desc id="gsol-wm-desc">GolfSolirl wordmark with green swoosh and golf ball. Golf Tours on the Costa del Sol.</desc>
+  <defs>
+    <linearGradient id="gsol-swoosh" x1="40" y1="40" x2="520" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B4D3B"/>
+      <stop offset="55%" stop-color="#136047"/>
+      <stop offset="100%" stop-color="#A8D208"/>
+    </linearGradient>
+    <radialGradient id="gsol-ball" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#F4F6F5"/>
+      <stop offset="100%" stop-color="#D9E0DC"/>
+    </radialGradient>
+  </defs>
+  <!-- Dual-tone swoosh -->
+  <path d="M48 78 C160 18, 320 8, 500 42" fill="none" stroke="#0B4D3B" stroke-width="10" stroke-linecap="round"/>
+  <path d="M52 70 C168 12, 328 2, 504 36" fill="none" stroke="#A8D208" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Golf ball -->
+  <g transform="translate(508 18)">
+    <circle cx="28" cy="28" r="26" fill="url(#gsol-ball)" stroke="#C5CEC8" stroke-width="1.2"/>
+    <path d="M12 18 C20 22, 28 22, 36 16 M14 28 C22 32, 30 32, 40 26 M16 38 C24 42, 32 40, 40 34" fill="none" stroke="#B7C2BC" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="28" cy="52" rx="16" ry="4" fill="#062016" opacity="0.12"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="36" y="128" font-family="Manrope, Rubik, Arial Black, Helvetica, sans-serif" font-size="64" font-style="italic" font-weight="800" letter-spacing="-1.2">
+    <tspan fill="#0B4D3B">GolfSol</tspan><tspan fill="#A8D208">irl</tspan>
+  </text>
+  <!-- Tagline -->
+  <text x="40" y="168" font-family="Rubik, Manrope, Helvetica, sans-serif" font-size="18" font-style="italic" font-weight="600" fill="#062016" letter-spacing="0.2">Golf Tours on the Costa del Sol</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-labelledby="gsol-c-title">
+  <title id="gsol-c-title">GolfSolirl</title>
+  <defs>
+    <radialGradient id="gsol-c-ball" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D9E0DC"/>
+    </radialGradient>
+  </defs>
+  <path d="M28 52 C120 14, 250 6, 400 34" fill="none" stroke="#0B4D3B" stroke-width="8" stroke-linecap="round"/>
+  <path d="M32 46 C128 10, 256 2, 404 30" fill="none" stroke="#A8D208" stroke-width="4.5" stroke-linecap="round"/>
+  <g transform="translate(404 10)">
+    <circle cx="22" cy="22" r="20" fill="url(#gsol-c-ball)" stroke="#C5CEC8" stroke-width="1"/>
+    <path d="M10 14 C16 17, 22 17, 28 12 M11 22 C17 25, 24 25, 32 20 M12 30 C18 33, 25 32, 32 27" fill="none" stroke="#B7C2BC" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+  <text x="20" y="98" font-family="Manrope, Rubik, Arial Black, Helvetica, sans-serif" font-size="52" font-style="italic" font-weight="800" letter-spacing="-1">
+    <tspan fill="#0B4D3B">GolfSol</tspan><tspan fill="#A8D208">irl</tspan>
+  </text>
+</svg>
