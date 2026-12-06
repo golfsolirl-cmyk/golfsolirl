@@ -149,6 +149,8 @@ export function FooterBrandLogoPicture({
     return (
       <div className="relative inline-flex w-fit max-w-full justify-center [isolation:isolate]">
         <picture className="inline-flex max-w-full leading-none" data-gsol-logo="christmas-wordmark-footer-on-dark">
+          {/* SVG first: flat white/cream fills, crisp on dark green (no raster halo). */}
+          <source srcSet={CHRISTMAS_WORDMARK.footerOnDarkSvg} type="image/svg+xml" />
           <source srcSet={CHRISTMAS_WORDMARK.footerOnDarkWebp} type="image/webp" />
           <img
             alt={alt}
