@@ -19,6 +19,12 @@ white + off-white cream neutrals, deep forest / mid / lime greens, golden yellow
 | Yellow deep | `#C08D00` | Yellow button shade |
 | Red (accent only) | `#C1272D` | Merry ribbon / Santa hat |
 
+### Footer logo (dark green only)
+
+Header keeps the colour festive wordmark. Footer uses a white/cream recolour
+(`golfsolirl-wordmark-festive-footer-on-dark.{webp,png,svg}`) so “GolfSol” /
+“irl” / swoosh / ball / tagline read cleanly on forest — Santa hat stays red/white.
+
 ## Turn off after Christmas
 
 1. Set in Vercel (Production + Preview) and local `.env`:

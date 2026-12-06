@@ -129,20 +129,51 @@ function crestAlphaMaskStyle(png: string): CSSProperties {
 /**
  * Footer-only: optional white plate clipped to crest alpha so soft edges read cleanly on
  * the dark footer. Foreground uses transparent WebP + PNG (not the black-plate master PNG).
- * Christmas wordmark skips the crest mask plate.
+ * Christmas: white/cream wordmark asset for dark green footer (header logos unchanged).
  */
-export function FooterBrandLogoPicture({ className, ...props }: BrandLogoPictureProps) {
-  if (isChristmasThemeEnabled() && !props.forceCrest) {
+export function FooterBrandLogoPicture({
+  className,
+  alt,
+  width: widthProp,
+  height: heightProp,
+  loading,
+  decoding,
+  fetchPriority,
+  forceCrest = false,
+  ..._unused
+}: BrandLogoPictureProps) {
+  void _unused
+  if (isChristmasThemeEnabled() && !forceCrest) {
+    const width = widthProp ?? CHRISTMAS_WORDMARK.intrinsicFullFestive.width
+    const height = heightProp ?? CHRISTMAS_WORDMARK.intrinsicFullFestive.height
     return (
       <div className="relative inline-flex w-fit max-w-full justify-center [isolation:isolate]">
-        <BrandLogoPicture
-          {...props}
-          christmasVariant="full"
-          className={cx('drop-shadow-[0_8px_20px_rgba(0,0,0,0.35)]', className)}
-          ignoreTestVariant
-        />
+        <picture className="inline-flex max-w-full leading-none" data-gsol-logo="christmas-wordmark-footer-on-dark">
+          <source srcSet={CHRISTMAS_WORDMARK.footerOnDarkWebp} type="image/webp" />
+          <img
+            alt={alt}
+            className={cx('block h-auto w-auto max-w-full object-contain', className)}
+            decoding={decoding}
+            fetchPriority={fetchPriority}
+            height={height}
+            loading={loading}
+            src={CHRISTMAS_WORDMARK.footerOnDark}
+            width={width}
+          />
+        </picture>
       </div>
     )
+  }
+
+  const props: BrandLogoPictureProps = {
+    alt,
+    width: widthProp,
+    height: heightProp,
+    loading,
+    decoding,
+    fetchPriority,
+    forceCrest,
+    className
   }
 
   const testLogo = useHomepageTestLogo()

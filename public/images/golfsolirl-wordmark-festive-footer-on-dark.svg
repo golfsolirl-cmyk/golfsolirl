@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 250" fill="none" role="img" aria-labelledby="gsol-fd-title gsol-fd-desc">
+  <title id="gsol-fd-title">GolfSolirl</title>
+  <desc id="gsol-fd-desc">White and cream GolfSolirl wordmark for dark backgrounds, with Santa hat and tagline.</desc>
+  <defs>
+    <linearGradient id="swooshCreamFd" x1="48" y1="100" x2="560" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F7F4EC"/>
+      <stop offset="100%" stop-color="#EFE8DA"/>
+    </linearGradient>
+    <linearGradient id="swooshShineFd" x1="70" y1="70" x2="520" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hatRedFd" x1="24" y1="10" x2="130" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5A5F"/>
+      <stop offset="40%" stop-color="#C1272D"/>
+      <stop offset="100%" stop-color="#8E171C"/>
+    </linearGradient>
+    <radialGradient id="ballFillFd" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F7F4EC"/>
+      <stop offset="100%" stop-color="#E2D8C6"/>
+    </radialGradient>
+    <radialGradient id="ballSpecFd" cx="32%" cy="28%" r="35%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Santa hat — keep red/white on dark footer -->
+  <g transform="translate(4 4) rotate(-18)">
+    <path d="M16 68 C34 6, 96 -8, 144 34 C116 40, 106 56, 124 74 L26 80 C18 78, 14 72, 16 68 Z" fill="url(#hatRedFd)"/>
+    <path d="M90 18 C114 6, 136 20, 144 34 C132 30, 118 34, 108 44 Z" fill="#FFFFFF" opacity="0.28"/>
+    <ellipse cx="70" cy="76" rx="64" ry="17" fill="#F7F4EC"/>
+    <ellipse cx="70" cy="74" rx="58" ry="12" fill="#FFFFFF"/>
+    <circle cx="144" cy="32" r="17.5" fill="#F7F4EC"/>
+    <circle cx="144" cy="32" r="13.5" fill="#FFFFFF"/>
+    <circle cx="138" cy="27" r="4" fill="#FFFFFF" opacity="0.7"/>
+  </g>
+
+  <path d="M40 100 C175 34, 350 20, 545 58 C556 60, 564 70, 556 80 C548 90, 536 92, 526 90 C350 56, 185 66, 58 122 C48 128, 36 114, 40 100 Z" fill="url(#swooshCreamFd)"/>
+  <path d="M56 88 C190 34, 360 24, 540 58 C548 60, 550 68, 544 72 C360 42, 200 48, 70 100 C62 104, 52 96, 56 88 Z" fill="#FAF8F3"/>
+  <path d="M68 82 C200 36, 365 28, 532 60 C360 44, 210 50, 80 94 C72 98, 64 88, 68 82 Z" fill="url(#swooshShineFd)"/>
+  <path d="M490 66 C520 58, 548 60, 572 72" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>
+
+  <g transform="translate(552 38)">
+    <circle cx="36" cy="36" r="36" fill="url(#ballFillFd)" stroke="#E2D8C6" stroke-width="1.6"/>
+    <circle cx="36" cy="36" r="36" fill="url(#ballSpecFd)"/>
+    <path d="M14 22 C28 32, 46 32, 58 20 M12 38 C28 48, 48 48, 62 36 M16 52 C30 62, 48 60, 60 48" fill="none" stroke="#D4CBB8" stroke-width="2.3" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="20" cy="18" r="6" fill="#FFFFFF" opacity="0.55"/>
+  </g>
+
+  <text x="34" y="176" font-family="Manrope, Arial Black, Impact, Helvetica, sans-serif" font-size="92" font-style="italic" font-weight="900" letter-spacing="-2.8" fill="#FFFFFF">
+    <tspan>GolfSol</tspan><tspan fill="#F7F4EC">irl</tspan>
+  </text>
+  <text x="40" y="222" font-family="Rubik, Manrope, Helvetica, sans-serif" font-size="26" font-style="italic" font-weight="700" fill="#F7F4EC" letter-spacing="0.35">Golf Tours on the Costa del Sol</text>
+</svg>

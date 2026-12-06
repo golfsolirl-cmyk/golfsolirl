@@ -40,7 +40,7 @@ export function SiteFooter({ footerRef, intro, copyrightNote }: SiteFooterProps)
             sizes={GOLFSOL_BRAND_LOGO_FOOTER_SIZES}
             loading="lazy"
             decoding="async"
-            className="h-auto w-[min(100%,15.5rem)] select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:w-[17rem] md:w-[18.5rem]"
+            className="h-auto w-[min(100%,15.5rem)] select-none object-contain sm:w-[17rem] md:w-[18.5rem]"
           />
           <BrandPlaneToFairwayTagline tone="dark" layout="footer" className="mt-4" />
           <p className="mt-4 text-[1.08rem] leading-8 text-white/76 md:mt-5 md:text-[1.14rem]">{intro}</p>

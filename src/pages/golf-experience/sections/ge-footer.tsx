@@ -154,7 +154,7 @@ export function GeFooter() {
               sizes={GOLFSOL_BRAND_LOGO_FOOTER_SIZES}
               loading="lazy"
               decoding="async"
-              className="h-auto w-full max-w-[min(100%,20rem)] select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:max-w-[21rem] md:max-w-[22.5rem]"
+              className="h-auto w-full max-w-[min(100%,20rem)] select-none object-contain sm:max-w-[21rem] md:max-w-[22.5rem]"
             />
             <BrandPlaneToFairwayTagline tone="dark" layout="footer" className="mt-4 sm:mt-5" />
             <p className="mt-5 font-ge text-[1.05rem] leading-8 text-white sm:mt-6 sm:text-[0.98rem]">{aboutFooterCopy}</p>
