@@ -6,20 +6,17 @@ type ChristmasMerryRibbonProps = {
   readonly compact?: boolean
 }
 
-function HollyAccent({ className }: { readonly className?: string }) {
+/** Clear snowflake accent for the Merry ribbon (unmistakably Christmas). */
+function SnowflakeAccent({ className }: { readonly className?: string }) {
   return (
-    <svg aria-hidden className={className} fill="none" height="20" viewBox="0 0 28 24" width="26">
-      <path
-        d="M8 14c-2.2-1.2-3.8-3.4-3.2-5.2.5-1.5 2.2-1.8 3.4-.8C7.4 6.2 8 4.4 9.6 4c1.4-.3 2.4.8 2.6 2.2.6-1.2 1.8-1.8 3-.9 1.4 1 1.2 2.8.4 4"
-        fill="#1e7558"
-      />
-      <path
-        d="M16 14c2.2-1.2 3.8-3.4 3.2-5.2-.5-1.5-2.2-1.8-3.4-.8.8-1.8.2-3.6-1.4-4-1.4-.3-2.4.8-2.6 2.2-.6-1.2-1.8-1.8-3-.9-1.4 1-1.2 2.8-.4 4"
-        fill="#136047"
-      />
-      <circle cx="12" cy="16.5" fill="#c1272d" r="2.2" />
-      <circle cx="15.2" cy="15.2" fill="#c1272d" r="2" />
-      <circle cx="9.2" cy="15" fill="#a01f24" r="1.8" />
+    <svg aria-hidden className={className} fill="none" height="20" viewBox="0 0 24 24" width="20">
+      <g stroke="#f0d48a" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+        <path d="M12 2.5v19M3.8 7.5l16.4 9M3.8 16.5l16.4-9" />
+        <path d="M12 6.2 9.8 4M12 6.2l2.2-2.2M12 17.8l-2.2 2.2M12 17.8l2.2 2.2" />
+        <path d="M7.2 9.2 5 8M7.2 9.2l-.8 2.4M16.8 9.2 19 8M16.8 9.2l.8 2.4" />
+        <path d="M7.2 14.8 5 16M7.2 14.8l-.8-2.4M16.8 14.8 19 16M16.8 14.8l.8-2.4" />
+      </g>
+      <circle cx="12" cy="12" fill="#ffffff" r="1.6" />
     </svg>
   )
 }
@@ -41,7 +38,7 @@ export function ChristmasMerryRibbon({ className, compact = false }: ChristmasMe
       )}
       data-gsol-xmas-merry=""
     >
-      <HollyAccent className="shrink-0" />
+      <SnowflakeAccent className="shrink-0" />
       <p className="min-w-0 leading-tight">
         <span
           className={cx(

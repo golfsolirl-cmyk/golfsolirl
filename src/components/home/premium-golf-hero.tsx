@@ -49,28 +49,12 @@ function ChristmasSkyBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute inset-0 bg-[linear-gradient(180deg,#5eb3e8_0%,#9fd0ef_38%,#d7eef8_72%,#f4f8f5_100%)]" />
-      {/* Soft palm silhouettes — calm, not busy */}
-      <svg className="absolute bottom-0 left-[-4%] h-[42%] w-[28%] opacity-[0.14]" viewBox="0 0 200 320" fill="none">
-        <path
-          d="M98 320 V140 M98 150 C70 110, 40 70, 28 40 M98 150 C120 105, 150 70, 168 42 M98 160 C60 140, 30 130, 12 120 M98 160 C130 145, 160 140, 188 132"
-          stroke="#0b4d3b"
-          strokeLinecap="round"
-          strokeWidth="7"
-        />
-      </svg>
-      <svg className="absolute bottom-[-2%] right-[-2%] h-[36%] w-[24%] opacity-[0.12]" viewBox="0 0 200 300" fill="none">
-        <path
-          d="M110 300 V130 M110 140 C85 105, 55 70, 40 42 M110 140 C135 100, 160 68, 178 40 M110 150 C75 135, 45 128, 20 118"
-          stroke="#0b4d3b"
-          strokeLinecap="round"
-          strokeWidth="6"
-        />
-      </svg>
+      {/* Soft sparkle dots only — no line-art trees/sticks */}
       <div
-        className="absolute inset-0 opacity-70"
+        className="absolute inset-0 opacity-80"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 14% 16%, rgba(255,255,255,0.9) 0 2px, transparent 3px), radial-gradient(circle at 72% 10%, rgba(255,255,255,0.75) 0 1.5px, transparent 3px), radial-gradient(circle at 40% 8%, rgba(255,255,255,0.8) 0 2px, transparent 3px), radial-gradient(circle at 88% 22%, rgba(255,255,255,0.7) 0 1.5px, transparent 3px)'
+            'radial-gradient(circle at 12% 14%, rgba(255,255,255,0.95) 0 2px, transparent 3px), radial-gradient(circle at 28% 8%, rgba(255,255,255,0.7) 0 1.5px, transparent 3px), radial-gradient(circle at 48% 18%, rgba(255,255,255,0.85) 0 2px, transparent 3px), radial-gradient(circle at 68% 10%, rgba(255,255,255,0.75) 0 1.5px, transparent 3px), radial-gradient(circle at 84% 16%, rgba(255,255,255,0.9) 0 2px, transparent 3px), radial-gradient(circle at 92% 28%, rgba(255,255,255,0.65) 0 1.5px, transparent 3px)'
         }}
       />
     </div>

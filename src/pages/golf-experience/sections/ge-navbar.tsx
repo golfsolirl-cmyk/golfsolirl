@@ -97,11 +97,11 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           className={cx(
             'relative mx-auto w-full max-w-[1340px] overflow-visible px-3 transition-all duration-300 sm:px-5',
             xmas ? 'max-lg:py-2.5 lg:py-2' : 'py-1.5 max-lg:py-2 lg:py-1',
-            'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0',
+            'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-0',
             'lg:flex lg:items-center lg:justify-between lg:gap-4'
           )}
         >
-          <div className="flex shrink-0 items-center justify-self-start lg:hidden">
+          <div className="relative z-20 flex shrink-0 items-center justify-self-start lg:hidden">
             <GeDualPhoneNavMobileButtons
               glint
               lines="irish"
@@ -113,12 +113,18 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           <a
             href="/#top"
             aria-label="GolfSol Ireland home"
-            className="mx-auto flex min-w-0 max-w-full shrink-0 justify-self-center overflow-visible transition-transform duration-300 max-lg:px-1 lg:mx-0 lg:justify-self-auto lg:self-end"
+            className={cx(
+              'mx-auto flex min-w-0 justify-self-center transition-transform duration-300 lg:mx-0 lg:justify-self-auto lg:self-end',
+              /* Christmas mobile: keep wordmark fully between phone + menu, never under either. */
+              xmas
+                ? 'relative z-10 max-lg:max-w-[calc(100vw-10rem)] max-lg:justify-center max-lg:overflow-hidden max-lg:px-1.5 lg:shrink-0 lg:overflow-visible'
+                : 'max-w-full shrink-0 overflow-visible max-lg:px-1'
+            )}
           >
             <GeBrandLockup tone="on-light" mode="sticky" />
           </a>
 
-          <div className="flex shrink-0 items-center justify-self-end gap-2 lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:justify-end lg:gap-3 xl:gap-4">
+          <div className="relative z-20 flex shrink-0 items-center justify-self-end gap-2 lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:justify-end lg:gap-3 xl:gap-4">
             <nav
               aria-label="Primary navigation"
               className="hidden min-w-0 flex-nowrap items-center gap-x-3 lg:flex xl:gap-x-5"

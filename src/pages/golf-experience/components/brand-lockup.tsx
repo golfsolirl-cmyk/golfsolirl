@@ -96,16 +96,16 @@ export function GeBrandLockup({ tone, mode, className }: BrandLockupProps) {
     : xmas
       ? 'translate-y-0'
       : 'translate-y-0.5 sm:translate-y-1 md:translate-y-1.5 lg:translate-y-2 xl:translate-y-2.5'
-  /* Whopper Christmas wordmark — poster-scale in the sticky header. */
+  /* Whopper Christmas wordmark — big on desktop; mobile stays clear of phone + menu. */
   const crestSize = testLogo
     ? 'h-[100px] sm:h-[104px] md:h-[108px] lg:h-[104px] xl:h-[110px]'
     : xmas
-      ? 'flex h-[78px] w-[min(100%,19.5rem)] items-center sm:h-[88px] sm:w-[22rem] md:h-[96px] md:w-[24rem] lg:h-[92px] lg:w-[23.5rem] xl:h-[108px] xl:w-[28rem] 2xl:h-[116px] 2xl:w-[30rem]'
+      ? 'flex h-[44px] w-full max-w-[min(100%,10rem)] items-center min-[390px]:h-[50px] min-[390px]:max-w-[min(100%,11.5rem)] min-[412px]:h-[52px] min-[412px]:max-w-[min(100%,12.25rem)] sm:h-[72px] sm:max-w-[18rem] md:h-[88px] md:max-w-[22rem] lg:h-[92px] lg:max-w-[23.5rem] xl:h-[108px] xl:max-w-[28rem] 2xl:h-[116px] 2xl:max-w-[30rem]'
       : 'h-[112px] sm:h-[118px] md:h-[124px] lg:h-[118px] xl:h-[124px]'
   const crestImgClass = cx(
     'relative z-10 block origin-top select-none object-contain',
     xmas
-      ? 'h-full w-full drop-shadow-[0_2px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(6,32,22,0.22),0_18px_36px_rgba(6,32,22,0.16)]'
+      ? 'h-full w-full drop-shadow-[0_1px_0_rgba(255,255,255,0.7),0_4px_10px_rgba(6,32,22,0.16)] lg:drop-shadow-[0_2px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(6,32,22,0.22),0_18px_36px_rgba(6,32,22,0.16)]'
       : 'h-full w-auto drop-shadow-[0_3px_10px_rgba(0,0,0,0.18),0_14px_34px_rgba(0,0,0,0.28),0_28px_56px_rgba(0,0,0,0.14)]'
   )
 
