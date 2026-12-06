@@ -110,24 +110,26 @@ html.gsol-christmas .ge-navbar {
   box-shadow: 0 8px 24px rgba(2, 56, 22, 0.06);
 }
 
-html.gsol-christmas .ge-navbar::after {
+/* Prefer the real stripe node; keep ::after as fallback */
+html.gsol-christmas .ge-navbar:not(:has([data-gsol-van-stripe]))::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 6px;
-  /* Stacked like the van: yellow over lime over forest */
+  z-index: 60;
+  height: 9px;
   background: linear-gradient(
     180deg,
-    var(--xmas-yellow) 0%,
-    var(--xmas-yellow) 33.33%,
-    var(--xmas-lime-bright) 33.33%,
-    var(--xmas-lime-bright) 66.66%,
-    var(--xmas-forest-deep) 66.66%,
-    var(--xmas-forest-deep) 100%
+    var(--xmas-yellow) 0 33.33%,
+    var(--xmas-lime-bright) 33.33% 66.66%,
+    var(--xmas-forest-deep) 66.66% 100%
   );
   pointer-events: none;
+}
+
+html.gsol-christmas [data-gsol-van-stripe] {
+  box-shadow: 0 1px 0 rgba(0, 56, 20, 0.08);
 }
 
 /* No gold/cream plate behind the Christmas wordmark */
@@ -146,15 +148,9 @@ html.gsol-christmas .ge-navbar a[aria-label='GolfSol Ireland home'] {
 }
 
 html.gsol-christmas .client-portal-app-header {
+  position: relative;
   background: #ffffff !important;
-  border-bottom: 6px solid transparent;
-  border-image: linear-gradient(
-      180deg,
-      var(--xmas-yellow) 0 33%,
-      var(--xmas-lime-bright) 33% 66%,
-      var(--xmas-forest-deep) 66% 100%
-    )
-    1;
+  border-bottom: none !important;
   box-shadow: 0 8px 24px rgba(2, 56, 22, 0.05);
 }
 

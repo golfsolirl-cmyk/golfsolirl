@@ -1,6 +1,7 @@
 import { Bell, Menu, X } from 'lucide-react'
 import { BrandLogoPicture } from './brand-logo-picture'
 import { GOLFSOL_BRAND_LOGO_INTRINSIC } from '../lib/brand-logo-assets'
+import { isChristmasThemeEnabled } from '../lib/christmas-theme'
 import { cx } from '../lib/utils'
 
 type ClientPortalAppHeaderProps = {
@@ -90,6 +91,17 @@ export function ClientPortalAppHeader({
           ) : null}
         </button>
       </div>
+      {isChristmasThemeEnabled() ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] grid h-[9px] grid-rows-3"
+          data-gsol-van-stripe=""
+        >
+          <span className="bg-[#ecb804]" />
+          <span className="bg-[#a8cc00]" />
+          <span className="bg-[#003814]" />
+        </div>
+      ) : null}
     </header>
   )
 }

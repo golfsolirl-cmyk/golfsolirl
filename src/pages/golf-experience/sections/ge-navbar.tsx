@@ -277,6 +277,17 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           </m.div>
         ) : null}
       </AnimatePresence>
+      {xmas ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] grid h-[9px] grid-rows-3"
+          data-gsol-van-stripe=""
+        >
+          <span className="bg-[#ecb804]" />
+          <span className="bg-[#a8cc00]" />
+          <span className="bg-[#003814]" />
+        </div>
+      ) : null}
     </header>
   )
 }
