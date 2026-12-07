@@ -81,16 +81,18 @@ html.gsol-christmas-lite .airport-poster-copy {
 }
 
 @media (max-width: 640px) {
-  html.gsol-christmas-lite .gsol-christmas-lite-hero-snow {
-    mask-image:
-      linear-gradient(to bottom, transparent 0%, transparent 12%, #000 24%, #000 100%),
-      linear-gradient(90deg, #000 0%, #000 10%, transparent 22%, transparent 78%, #000 90%, #000 100%);
-    mask-composite: intersect;
-    -webkit-mask-composite: source-in;
+  html.gsol-christmas-lite .gsol-christmas-lite-hero-snow--gutter-left {
+    right: auto;
+    width: 16%;
+  }
+
+  html.gsol-christmas-lite .gsol-christmas-lite-hero-snow--gutter-right {
+    left: auto;
+    width: 16%;
   }
 
   html.gsol-christmas-lite .gsol-christmas-lite-hero-snow .gsol-christmas-lite-flake {
-    opacity: 0.3 !important;
+    opacity: 0.32 !important;
     filter: drop-shadow(0 1px 2px rgba(6, 32, 22, 0.28));
   }
 

@@ -66,27 +66,41 @@ function buildSnowLayer(reduceMotion: boolean, mode: 'mobile' | 'desktop') {
   return layer
 }
 
+function insertSnowBeforeCopy(hero: HTMLElement, ...layers: HTMLElement[]) {
+  const golfCopy = hero.querySelector('.premium-golf-hero-copy')
+  const anchor = golfCopy ?? hero.querySelector('.ge-fixed-header-spacer')
+  if (anchor) {
+    for (const layer of layers) {
+      hero.insertBefore(layer, anchor)
+    }
+    return
+  }
+  for (const layer of layers) {
+    hero.appendChild(layer)
+  }
+}
+
 function mountHeroSnow(reduceMotion: boolean) {
   const mode = heroSnowMode()
   const heroes = document.querySelectorAll(HERO_SELECTOR)
   heroes.forEach((hero) => {
     if (!(hero instanceof HTMLElement)) return
-    const existing = hero.querySelector(SNOW_MOUNT)
-    if (existing?.getAttribute('data-snow-mode') === mode) return
-    existing?.remove()
+    const existing = hero.querySelectorAll(SNOW_MOUNT)
+    const tagged = existing[0]?.getAttribute('data-snow-mode')
+    if (tagged === mode) return
+    existing.forEach((node) => node.remove())
+
+    if (mode === 'mobile') {
+      const left = buildSnowLayer(reduceMotion, mode)
+      left.classList.add('gsol-christmas-lite-hero-snow--gutter-left')
+      const right = buildSnowLayer(reduceMotion, mode)
+      right.classList.add('gsol-christmas-lite-hero-snow--gutter-right')
+      insertSnowBeforeCopy(hero, left, right)
+      return
+    }
 
     const layer = buildSnowLayer(reduceMotion, mode)
-    const golfCopy = hero.querySelector('.premium-golf-hero-copy')
-    if (golfCopy) {
-      hero.insertBefore(layer, golfCopy)
-      return
-    }
-    const posterSpacer = hero.querySelector('.ge-fixed-header-spacer')
-    if (posterSpacer) {
-      hero.insertBefore(layer, posterSpacer)
-      return
-    }
-    hero.appendChild(layer)
+    insertSnowBeforeCopy(hero, layer)
   })
 }
 
