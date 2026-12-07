@@ -1,0 +1,108 @@
+/**
+ * Light Christmas accents — only when <html class="gsol-christmas-lite">.
+ * Does not replace brand colours, fonts, or logos. Turn off via VITE_GSOL_CHRISTMAS_LITE=false.
+ */
+
+html.gsol-christmas-lite {
+  --gsol-xmas-lite-accent: #c1272d;
+}
+
+/* Hero snowfall layer (flakes rendered by ChristmasLiteDecor) */
+html.gsol-christmas-lite .gsol-christmas-lite-hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html.gsol-christmas-lite .gsol-christmas-lite-hero-snow .gsol-christmas-lite-flake {
+  position: absolute;
+  top: 0;
+  color: rgba(255, 255, 255, 0.55);
+  filter: drop-shadow(0 1px 1px rgba(11, 77, 59, 0.2));
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.gsol-christmas-lite .gsol-christmas-lite-hero-snow .gsol-christmas-lite-flake {
+    animation: none !important;
+    opacity: 0.35;
+  }
+}
+
+@keyframes gsol-christmas-lite-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(14px, 105vh, 0) rotate(100deg);
+    opacity: 0;
+  }
+}
+
+/* Slim festive strip (component sets base layout; accent bar here) */
+html.gsol-christmas-lite [data-gsol-christmas-lite-strip] {
+  border-bottom: 1px solid rgba(193, 39, 45, 0.35);
+  box-shadow: inset 3px 0 0 var(--gsol-xmas-lite-accent);
+}
+
+/* Section atmosphere — faint holly-red snowflake watermark */
+html.gsol-christmas-lite [data-section-atmosphere]::after {
+  content: '';
+  position: absolute;
+  right: 8%;
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  opacity: 0.14;
+  transform: translateY(-50%) rotate(18deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c1272d' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 2v20M4.5 6.5l15 11M4.5 17.5l15-11'/%3E%3Cpath d='M12 6l-2-2m2 2 2-2M12 18l-2 2m2-2 2 2'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Primary gold / green CTAs — subtle festive ring (no size change) */
+html.gsol-christmas-lite .premium-golf-hero a.rounded-full,
+html.gsol-christmas-lite .airport-poster-hero a.rounded-full,
+html.gsol-christmas-lite .gsol-cta-primary,
+html.gsol-christmas-lite a.gsol-cta-primary,
+html.gsol-christmas-lite button.gsol-cta-primary {
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.22),
+    inset 0 -2px 0 rgba(193, 39, 45, 0.45);
+}
+
+html.gsol-christmas-lite .lux-card,
+html.gsol-christmas-lite .gs-card {
+  box-shadow:
+    0 1px 0 rgba(193, 39, 45, 0.12),
+    0 12px 28px rgba(4, 21, 16, 0.06);
+}
+
+/* Footer — sparse static snowflakes */
+html.gsol-christmas-lite footer.bg-gs-dark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M12 2v20M4.5 6.5l15 11M4.5 17.5l15-11'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='%23f4dfa6' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M12 2v20M4.5 6.5l15 11M4.5 17.5l15-11'/%3E%3C/svg%3E");
+  background-size:
+    48px 48px,
+    32px 32px;
+  background-position:
+    12% 18%,
+    78% 62%;
+  background-repeat: no-repeat;
+}

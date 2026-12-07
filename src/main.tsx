@@ -30,6 +30,11 @@ import { NotFoundPage } from './pages/not-found-page'
 import './index.css'
 import './theme/ge-page-token-overrides.css'
 import './theme/site-readable-typography.css'
+import './theme/christmas-lite.css'
+import { applyChristmasLiteClass } from './lib/christmas-lite-theme'
+import { ChristmasLiteDecor } from './components/christmas-lite-decor'
+
+applyChristmasLiteClass()
 
 /** Supabase implicit magic links often land on Site URL (/) with tokens in #hash — route to callback so we strip secrets and run one completion flow. */
 if (typeof window !== 'undefined') {
@@ -466,6 +471,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>
     <AuthProviderShell>
       <MotionRoot>
+        <ChristmasLiteDecor />
         {/* Suspense only matters for remaining lazy admin/rare routes; eager public pages resolve immediately. */}
         <Suspense fallback={<div className="min-h-[40vh] w-full bg-offwhite" aria-hidden />}>
           <Page />

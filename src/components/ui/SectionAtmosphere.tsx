@@ -29,6 +29,7 @@ export function SectionAtmosphere({
   return (
     <div
       aria-hidden
+      data-section-atmosphere=""
       className={cx('relative h-14 w-full overflow-hidden sm:h-16 md:h-[4.5rem]', className)}
       style={{
         background: `linear-gradient(180deg, ${fromColor} 0%, ${toColor} 100%)`

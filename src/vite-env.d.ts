@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_SHOW_ADMIN_WORKSPACE?: string
   /** Client-visible build gate for `/packages-admin` only — not a substitute for Supabase admin auth. */
   readonly VITE_PACKAGE_ADMIN_KEY?: string
+  /** Light Christmas overlay on the live site layout (default on preview branch). */
+  readonly VITE_GSOL_CHRISTMAS_LITE?: string
 }
 
 interface ImportMeta {
