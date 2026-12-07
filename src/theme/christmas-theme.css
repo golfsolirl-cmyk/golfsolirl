@@ -306,6 +306,7 @@ html.gsol-christmas .ge-page > footer {
   background: var(--bg-footer) !important;
   background-color: #0b4d3b !important;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   box-shadow: inset 0 6px 0 0 transparent;
   border-top: 6px solid transparent;
   border-image: linear-gradient(
@@ -317,21 +318,171 @@ html.gsol-christmas .ge-page > footer {
     1;
 }
 
+/*
+ * Footer must stay light-on-forest. Beat body / ge-gray500 / brand-green
+ * overrides that painted #1a3d28 and #2e8b67 onto #0b4d3b after the AA pass.
+ */
+html.gsol-christmas footer :is(
+  p,
+  span,
+  a,
+  button,
+  li,
+  ul,
+  ol,
+  address,
+  label,
+  small,
+  strong,
+  em,
+  time,
+  legend,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  dt,
+  dd
+),
+html.gsol-christmas footer .text-ge-gray500,
+html.gsol-christmas footer [class*='text-ge-gray'],
+html.gsol-christmas footer [class*='text-forest'],
+html.gsol-christmas footer [class*='text-brand'],
+html.gsol-christmas footer [class*='text-emerald'],
+html.gsol-christmas footer [class*='text-gs-'],
+html.gsol-christmas footer [class*='text-fairway'],
+html.gsol-christmas footer [class*='text-chrome'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Secondary / muted footer copy — cream that still clears ~4.5:1 on forest */
+html.gsol-christmas footer :is(
+  .text-white\/55,
+  .text-white\/60,
+  .text-white\/70,
+  .text-white\/72,
+  .text-white\/76,
+  .text-white\/80,
+  .text-white\/90,
+  .text-emerald-200,
+  [class*='text-emerald-']
+) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+  opacity: 1 !important;
+}
+
 html.gsol-christmas footer a,
-html.gsol-christmas .ge-footer a {
-  color: #ffffff;
+html.gsol-christmas .ge-footer a,
+html.gsol-christmas footer button {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 
 html.gsol-christmas footer a:hover,
-html.gsol-christmas .ge-footer a:hover {
-  color: #f7f4ec;
+html.gsol-christmas footer a:focus-visible,
+html.gsol-christmas .ge-footer a:hover,
+html.gsol-christmas .ge-footer a:focus-visible,
+html.gsol-christmas footer button:hover,
+html.gsol-christmas footer button:focus-visible {
+  color: #ecb804 !important;
+  -webkit-text-fill-color: #ecb804 !important;
 }
 
-/* Floating “For the Captain” — same rich green, not near-black */
+/* Icons / chevrons / social glyphs — white (lime only on hover) */
+html.gsol-christmas footer svg,
+html.gsol-christmas footer svg:not([fill='none']),
+html.gsol-christmas footer [class*='text-gs-electric'],
+html.gsol-christmas footer [class*='text-brand-'],
+html.gsol-christmas footer [class*='text-silver'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  fill: currentColor !important;
+}
+
+html.gsol-christmas footer svg[fill='none'] {
+  fill: none !important;
+  stroke: currentColor !important;
+  color: #ffffff !important;
+}
+
+html.gsol-christmas footer a:hover svg,
+html.gsol-christmas footer a:focus-visible svg,
+html.gsol-christmas footer button:hover svg {
+  color: #a8cc00 !important;
+  -webkit-text-fill-color: #a8cc00 !important;
+}
+
+/* Outline CTAs in footer stay light-bordered with white labels */
+html.gsol-christmas footer .gsol-cta-secondary,
+html.gsol-christmas footer a.gsol-cta-secondary,
+html.gsol-christmas footer a[class*='outline-white'],
+html.gsol-christmas footer button[class*='outline-white'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  background-color: transparent !important;
+}
+
+html.gsol-christmas footer .gsol-cta-secondary:hover,
+html.gsol-christmas footer a.gsol-cta-secondary:hover,
+html.gsol-christmas footer a[class*='outline-white']:hover {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+  background-color: #ecb804 !important;
+  border-color: #ecb804 !important;
+}
+
+/* Keep gold/cream accent highlights readable (tagline, payments note) */
+html.gsol-christmas footer [class*='text-[#f4dfa6]'],
+html.gsol-christmas footer [class*='text-[#fbe8b5]'] {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+/* Bottom copyright strip */
+html.gsol-christmas footer [class*='bg-black'],
+html.gsol-christmas footer .bg-black\/30 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Floating “For the Captain” — opaque forest + cream/white type (never dark) */
 html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta],
 html.gsol-christmas [data-gsol-captain-cta] {
+  background-color: #0b4d3b !important;
   background-image: linear-gradient(145deg, #0b4d3b 0%, #0a4535 50%, #003814 100%) !important;
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
 }
+
+html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta] :is(p, span, strong),
+html.gsol-christmas [data-gsol-captain-cta] :is(p, span, strong) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+html.gsol-christmas [data-gsol-captain-cta] .text-white {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Flag chip: cream icon on translucent gold, not cream-on-yellow */
+html.gsol-christmas [data-gsol-captain-cta] > span:first-child {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+  background-color: rgba(247, 244, 236, 0.18) !important;
+}
+
+html.gsol-christmas [data-gsol-captain-cta] > span:first-child svg {
+  color: #f7f4ec !important;
+  stroke: #f7f4ec !important;
+}
+
+/* Dismiss chip stays light surface with dark icon (AA on cream) — leave alone */
 
 html.gsol-christmas .gsol-xmas-gold-text {
   color: #8a6a00;
