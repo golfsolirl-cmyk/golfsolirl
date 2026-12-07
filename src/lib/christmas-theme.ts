@@ -64,9 +64,8 @@ export const CHRISTMAS_WORDMARK = {
   compactFestive: '/images/golfsolirl-wordmark-festive-compact.png',
   compactFestiveWebp: '/images/golfsolirl-wordmark-festive-compact.webp',
   /**
-   * Footer-only on dark green: white letters + swoosh + Santa hat,
-   * with the original full-colour shaded golf ball from the header festive PNG.
-   * Padded so the hat isn’t clipped.
+   * Footer-only on dark green: same poster-extracted mark as the header,
+   * recoloured white/cream (Santa hat kept). Padded so the hat isn’t clipped.
    */
   footerOnDark: '/images/golfsolirl-wordmark-festive-footer-on-dark.png',
   footerOnDarkWebp: '/images/golfsolirl-wordmark-festive-footer-on-dark.webp',

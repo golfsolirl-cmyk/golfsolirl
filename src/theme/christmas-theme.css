@@ -1,89 +1,78 @@
 /**
  * Seasonal Christmas overrides — only apply when <html class="gsol-christmas">.
- * Palette from Thomas’s Christmas poster + van livery neutrals.
+ * Palette sampled from Thomas’s van livery (white body + forest / lime / golden yellow stripes).
  * Turn off with VITE_GSOL_CHRISTMAS_THEME=false (see src/lib/christmas-theme.ts).
  */
 
 html.gsol-christmas {
-  /* —— Poster palette (measured) —— */
-  --xmas-sky: #42aef7;
-  --xmas-ocean: #246da1;
-  --xmas-navy: #193f6b;
-  --xmas-snow: #ffffff;
-  --xmas-ice: #e2f4fe;
-  --xmas-red: #dc1613;
-  --xmas-red-deep: #a10c05;
-  --xmas-gold: #f0b652;
-  --xmas-sunshine: #e9d423;
-  --xmas-lime-poster: #bcd11b;
-  --xmas-leaf: #6ea013;
-  --xmas-bright-green: #089014;
-  --xmas-pine: #0b6c12;
-  --xmas-forest-poster: #013419;
-  --xmas-wood: #a37327;
-
-  /* —— Van / neutrals (kept) —— */
+  /*
+   * Van livery + Thomas neutrals:
+   * WHITE + off-white CREAM bases, GolfSol forest #003814, irl lime #70A000,
+   * stripe lime #A8CC00, golden yellow #ECB804, mid green #3D7A12.
+   */
   --xmas-white: #ffffff;
-  --xmas-cream: #f7f4ec;
+  --xmas-cream: #f7f4ec; /* off-white cream (brand header cream) */
   --xmas-cream-soft: #faf8f3;
   --xmas-cream-deep: #efe8da;
-  --xmas-white-soft: #f7f4ec;
-  --xmas-forest-deep: #003814;
-  --xmas-forest: #0b4d3b;
-  --xmas-forest-mid: #3d7a12;
-  --xmas-lime: #70a000;
-  --xmas-lime-bright: #a8cc00;
+  --xmas-white-soft: #f7f4ec; /* alias → cream for legacy soft-white refs */
+  --xmas-forest-deep: #003814; /* GolfSol letters / lower stripe */
+  --xmas-forest: #0b4d3b; /* primary UI forest */
+  --xmas-forest-mid: #3d7a12; /* mid green */
+  --xmas-lime: #70a000; /* irl lettering */
+  --xmas-lime-bright: #a8cc00; /* middle stripe / swoosh highlight */
   --xmas-lime-deep: #5c8c04;
-  --xmas-yellow: #ecb804;
+  --xmas-yellow: #ecb804; /* top stripe golden yellow */
   --xmas-yellow-soft: #f0d48a;
   --xmas-yellow-deep: #c08d00;
+  /* Christmas-only accents (ribbon + Santa hat) — not page chrome */
+  --xmas-red: #c1272d;
   --xmas-red-soft: #e85a5f;
 
-  --brand-950: #013419;
+  --brand-950: #02150c;
   --brand-900: #003814;
   --brand-800: #0b4d3b;
-  --brand-700: #0b6c12;
-  --brand-600: #089014;
-  --brand-500: #6ea013;
+  --brand-700: #136047;
+  --brand-600: #1e7558;
+  --brand-500: #2e8b67;
 
+  /* Neutrals: white ↔ cream (not chrome-green) */
   --chrome-50: #ffffff;
   --chrome-100: #f7f4ec;
   --chrome-200: #efe8da;
   --chrome-300: #e2d8c6;
 
-  --flag-spanish-red: #dc1613;
-  --flag-spanish-yellow: #e9d423;
+  --flag-spanish-red: #c1272d;
+  --flag-spanish-yellow: #ecb804;
 
   --bg-main: #f7f4ec;
   --bg-section: #ffffff;
-  --bg-section-alt: #e2f4fe;
+  --bg-section-alt: #f7f4ec;
   --bg-card: #ffffff;
   --header-bg: #ffffff;
   --card-bg: #ffffff;
 
-  --heading-accent: #193f6b;
-  --link: #0b6c12;
-  --link-hover: #013419;
+  --heading-accent: #003814;
+  --link: #0b4d3b;
+  --link-hover: #003814;
 
-  /* Poster phone-bar green + yellow edge */
-  --btn-primary-bg: linear-gradient(135deg, #089014, #6ea013);
-  --btn-primary-hover: linear-gradient(135deg, #0b6c12, #089014);
-  --btn-primary-text: #ffffff;
-  --btn-gold-bg: linear-gradient(135deg, #f0b652, #e9d423);
-  --btn-gold-text: #013419;
-  --btn-secondary-hover: #e2f4fe;
+  --btn-primary-bg: linear-gradient(135deg, #003814, #0b4d3b);
+  --btn-primary-hover: linear-gradient(135deg, #0b4d3b, #136047);
+  --btn-gold-bg: linear-gradient(135deg, #ecb804, #c08d00);
+  --btn-gold-text: #003814;
+  --btn-secondary-hover: #f7f4ec;
 
-  --success: #089014;
-  --danger: #dc1613;
+  --success: #3d7a12;
+  --danger: #c1272d;
 
+  /* Rich van forest — not near-black behind the white footer logo */
   --footer-bg: #0b4d3b;
   --bg-footer: linear-gradient(180deg, #0b4d3b 0%, #0a4535 55%, #003814 100%);
-  --gsol-mustard: #f0b652;
-  --gsol-leaf: #6ea013;
+  --gsol-mustard: #ecb804;
+  --gsol-leaf: #70a000;
   --gsol-cream: #f7f4ec;
 
-  --text-primary: #013419;
-  --text-secondary: #193f6b;
+  --text-primary: #003814;
+  --text-secondary: #1a3d28;
 
   color-scheme: light;
 }
@@ -93,15 +82,10 @@ html.gsol-christmas body {
   color: var(--text-primary);
 }
 
-/* Sunny ice → cream wash across public pages */
-html.gsol-christmas .ge-page > main {
-  background-image: linear-gradient(
-    180deg,
-    #e2f4fe 0%,
-    #ffffff 12rem,
-    #f7f4ec 28rem,
-    #ffffff 42rem
-  );
+/* White ↔ cream wash — no sky blue */
+html.gsol-christmas .ge-page > main,
+html.gsol-christmas [data-dashboard-variant] {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f7f4ec 10rem, #ffffff 22rem);
   background-repeat: no-repeat;
 }
 
@@ -122,12 +106,13 @@ html.gsol-christmas img[src*='christmas-van'] {
   transform: translateZ(0);
 }
 
-/* Pure white header — van body; three-stripe bottom */
+/* Pure white header — van body; three-stripe bottom like the van livery */
 html.gsol-christmas .ge-navbar {
   background: #ffffff !important;
-  box-shadow: 0 8px 24px rgba(25, 63, 107, 0.08);
+  box-shadow: 0 8px 24px rgba(2, 56, 22, 0.06);
 }
 
+/* Prefer the real stripe node; keep ::after as fallback */
 html.gsol-christmas .ge-navbar:not(:has([data-gsol-van-stripe]))::after {
   content: '';
   position: absolute;
@@ -138,17 +123,18 @@ html.gsol-christmas .ge-navbar:not(:has([data-gsol-van-stripe]))::after {
   height: 9px;
   background: linear-gradient(
     180deg,
-    var(--xmas-sunshine) 0 33.33%,
-    var(--xmas-lime-poster) 33.33% 66.66%,
-    var(--xmas-forest) 66.66% 100%
+    var(--xmas-yellow) 0 33.33%,
+    var(--xmas-lime-bright) 33.33% 66.66%,
+    var(--xmas-forest-deep) 66.66% 100%
   );
   pointer-events: none;
 }
 
 html.gsol-christmas [data-gsol-van-stripe] {
-  box-shadow: 0 1px 0 rgba(1, 52, 25, 0.08);
+  box-shadow: 0 1px 0 rgba(0, 56, 20, 0.08);
 }
 
+/* No gold/cream plate behind the Christmas wordmark */
 html.gsol-christmas .ge-navbar [data-gsol-logo='christmas-wordmark'],
 html.gsol-christmas .ge-navbar [data-gsol-logo='christmas-wordmark'] img,
 html.gsol-christmas .client-portal-app-header [data-gsol-logo='christmas-wordmark'],
@@ -167,130 +153,70 @@ html.gsol-christmas .client-portal-app-header {
   position: relative;
   background: #ffffff !important;
   border-bottom: none !important;
-  box-shadow: 0 8px 24px rgba(25, 63, 107, 0.06);
+  box-shadow: 0 8px 24px rgba(2, 56, 22, 0.05);
 }
 
 html.gsol-christmas .portal-bottom-nav {
-  border-top-color: rgba(188, 209, 27, 0.45);
+  border-top-color: rgba(164, 204, 27, 0.45);
   background: #ffffff;
 }
 
-/* Soft sky / ice section rhythm on public marketing pages */
-html.gsol-christmas .ge-page > main > section:nth-of-type(3n + 2):not([data-gsol-xmas-hero]):not(.ge-on-dark) {
-  background-color: rgba(226, 244, 254, 0.55);
-}
-
-html.gsol-christmas .ge-page > main > section:nth-of-type(3n):not([data-gsol-xmas-hero]):not(.ge-on-dark) {
-  background-color: var(--xmas-cream);
-}
-
+/* Section dividers — lime/yellow/forest thin chrome */
 html.gsol-christmas .ge-page section + section {
-  box-shadow: inset 0 1px 0 rgba(36, 109, 161, 0.12);
+  box-shadow: inset 0 1px 0 rgba(228, 180, 0, 0.22);
 }
 
 html.gsol-christmas .ge-page [class*='rounded-2xl'],
-html.gsol-christmas .ge-page [class*='rounded-3xl'] {
-  border-color: rgba(36, 109, 161, 0.14);
+html.gsol-christmas .ge-page [class*='rounded-3xl'],
+html.gsol-christmas [data-dashboard-variant] [class*='rounded-2xl'] {
+  border-color: rgba(11, 77, 59, 0.14);
 }
 
 html.gsol-christmas .ge-page .bg-white {
   background-color: #ffffff !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 28px rgba(25, 63, 107, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px rgba(2, 56, 22, 0.06);
 }
 
-/* Primary CTAs — poster bright green with sunshine yellow border */
-html.gsol-christmas .gsol-cta-primary,
-html.gsol-christmas .btn-primary,
-html.gsol-christmas a.btn-primary,
-html.gsol-christmas a.gsol-cta-primary,
-html.gsol-christmas button.gsol-cta-primary {
-  background: linear-gradient(180deg, #0fb31c 0%, #089014 45%, #6ea013 100%) !important;
-  color: #ffffff !important;
-  border: 2px solid #e9d423 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 10px 22px rgba(8, 144, 20, 0.28) !important;
-}
-
-html.gsol-christmas .gsol-cta-primary:hover,
-html.gsol-christmas .btn-primary:hover,
-html.gsol-christmas a.gsol-cta-primary:hover {
-  background: linear-gradient(180deg, #089014 0%, #0b6c12 100%) !important;
-  border-color: #f0b652 !important;
-}
-
-/* Header quote — gold chip with forest text (readable) */
+/* Primary CTAs: forest; accent quote: van yellow — remap legacy mustard #d4a843 */
 html.gsol-christmas .header-quote-btn,
 html.gsol-christmas a.header-quote-btn {
-  background: linear-gradient(180deg, #f6d078 0%, #f0b652 55%, #e9d423 100%) !important;
-  color: #013419 !important;
-  border: 2px solid #e9d423 !important;
+  background: linear-gradient(180deg, #f0d020 0%, #ecb804 55%, #c08d00 100%) !important;
+  color: #003814 !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 8px 18px rgba(163, 115, 39, 0.22) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 8px 18px rgba(0, 56, 20, 0.16) !important;
 }
 
-/* Legacy mustard solid CTAs (links/buttons only) → poster bright green + yellow border */
-html.gsol-christmas :is(a, button)[class*='bg-[#d4a843]'],
-html.gsol-christmas :is(a, button)[class*='bg-[#ecb804]'],
-html.gsol-christmas :is(a, button)[class*='bg-[#e4b400]'],
-html.gsol-christmas :is(a, button).airport-poster-on-gold {
-  background: linear-gradient(180deg, #0fb31c 0%, #089014 45%, #6ea013 100%) !important;
-  background-color: #089014 !important;
-  color: #ffffff !important;
-  border: 2px solid #e9d423 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 10px 22px rgba(8, 144, 20, 0.25) !important;
-}
-
-/* Gold/wood chips & badges stay warm (non-CTA) */
-html.gsol-christmas span[class*='bg-[#d4a843]'],
-html.gsol-christmas [class*='from-[#d4a843]']:not(a):not(button) {
-  --tw-gradient-from: #f0b652 var(--tw-gradient-from-position);
-  --tw-gradient-to: #e9d423 var(--tw-gradient-to-position);
+html.gsol-christmas [class*='bg-[#d4a843]'],
+html.gsol-christmas [class*='from-[#d4a843]'],
+html.gsol-christmas [class*='via-[#d4a843]'],
+html.gsol-christmas [class*='to-[#d4a843]'] {
+  --tw-gradient-from: #ecb804 var(--tw-gradient-from-position);
+  --tw-gradient-to: #c08d00 var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-  background-color: #f0b652 !important;
-  color: #013419 !important;
+  background-color: #ecb804 !important;
+  color: #003814 !important;
 }
 
-/* Soft sky utilities land on ice (not cream) */
-html.gsol-christmas [class*='bg-sky-100'],
-html.gsol-christmas [class*='bg-sky-50'] {
-  background-color: var(--xmas-ice) !important;
+/* Drop sky blues on Christmas pages — land on cream */
+html.gsol-christmas [class*='bg-sky-'],
+html.gsol-christmas [class*='text-sky-'],
+html.gsol-christmas [class*='#eaf6fb'],
+html.gsol-christmas [class*='#7dd3fc'],
+html.gsol-christmas [class*='#bae6fd'] {
+  background-color: var(--xmas-cream) !important;
+  color: #003814 !important;
 }
 
-html.gsol-christmas [class*='text-sky-'] {
-  color: var(--xmas-navy) !important;
-}
-
-/* Merry ribbon — poster Christmas red */
 html.gsol-christmas .gsol-xmas-merry {
-  position: relative;
-  z-index: 0;
-  max-width: 100%;
-  background: linear-gradient(135deg, #e81f1c 0%, #dc1613 42%, #a10c05 100%) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 14px 30px rgba(161, 12, 5, 0.35);
+    0 14px 30px rgba(154, 28, 33, 0.35);
 }
 
-html.gsol-christmas .gsol-xmas-merry,
-html.gsol-christmas .gsol-xmas-merry p,
-html.gsol-christmas .gsol-xmas-merry span {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff;
-}
-
-html.gsol-christmas .gsol-xmas-merry span.font-ge,
-html.gsol-christmas .gsol-xmas-merry .font-ge {
-  color: #f0b652 !important;
-  -webkit-text-fill-color: #f0b652;
-}
-
-/* Footer stays van forest green */
+/* Footer: van forest green (#0B4D3B → #003814), not near-black */
 html.gsol-christmas footer,
 html.gsol-christmas .ge-footer,
 html.gsol-christmas footer.bg-gs-dark,
@@ -303,8 +229,8 @@ html.gsol-christmas .ge-page > footer {
   border-top: 6px solid transparent;
   border-image: linear-gradient(
       180deg,
-      var(--xmas-sunshine) 0 33%,
-      var(--xmas-lime-poster) 33% 66%,
+      var(--xmas-yellow) 0 33%,
+      var(--xmas-lime-bright) 33% 66%,
       var(--xmas-forest) 66% 100%
     )
     1;
@@ -317,43 +243,29 @@ html.gsol-christmas .ge-footer a {
 
 html.gsol-christmas footer a:hover,
 html.gsol-christmas .ge-footer a:hover {
-  color: #e2f4fe;
+  color: #f7f4ec;
 }
 
+/* Floating “For the Captain” — same rich green, not near-black */
 html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta],
 html.gsol-christmas [data-gsol-captain-cta] {
   background-image: linear-gradient(145deg, #0b4d3b 0%, #0a4535 50%, #003814 100%) !important;
 }
 
-/* Accents — lime/yellow as fills only; readable text uses navy/forest */
+/* Lime/yellow are accents — never body text on white */
 html.gsol-christmas .text-xmas-lime,
 html.gsol-christmas .gsol-xmas-lime {
-  color: #0b6c12;
+  color: #5f8200;
 }
 
 html.gsol-christmas .gsol-xmas-gold-text {
-  color: #a37327;
-}
-
-/* Gold / wood highlight chips & check badges */
-html.gsol-christmas .ge-page [class*='rounded-full'][class*='bg-'][class*='forest'],
-html.gsol-christmas .ge-page .bg-brand-50,
-html.gsol-christmas .ge-page .bg-fairway-50 {
-  background-color: rgba(240, 182, 82, 0.18) !important;
-  color: #013419 !important;
-  border-color: rgba(240, 182, 82, 0.45);
-}
-
-html.gsol-christmas .ge-page svg.text-fairway-600,
-html.gsol-christmas .ge-page .text-fairway-700,
-html.gsol-christmas .ge-page .text-emerald-600 {
-  color: #089014 !important;
+  color: #8a6a00;
 }
 
 html.gsol-christmas .gsol-xmas-card {
   position: relative;
-  border-color: rgba(36, 109, 161, 0.16);
-  box-shadow: 0 10px 28px rgba(25, 63, 107, 0.07);
+  border-color: rgba(11, 77, 59, 0.14);
+  box-shadow: 0 10px 28px rgba(2, 56, 22, 0.07);
 }
 
 html.gsol-christmas .gsol-xmas-card::before {
@@ -364,15 +276,15 @@ html.gsol-christmas .gsol-xmas-card::before {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 999px;
-  background: var(--xmas-sunshine);
+  background: var(--xmas-yellow);
   box-shadow:
-    -0.55rem 0.15rem 0 var(--xmas-lime-poster),
-    -0.28rem -0.4rem 0 var(--xmas-red);
+    -0.55rem 0.15rem 0 var(--xmas-lime),
+    -0.28rem -0.4rem 0 var(--xmas-forest);
   opacity: 0.9;
   pointer-events: none;
 }
 
-/* Hero copy — navy/forest for AA contrast on ice/cream */
+/* Christmas hero: dark readable type on white / soft green-white */
 html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
   .premium-golf-hero-title,
   .premium-golf-hero-lead,
@@ -380,26 +292,40 @@ html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
   h1,
   p
 ):not(.gsol-xmas-merry *):not(.gsol-xmas-merry) {
-  color: #013419 !important;
-  -webkit-text-fill-color: #013419;
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814;
 }
 
 html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-kicker {
-  color: #193f6b !important;
-  -webkit-text-fill-color: #193f6b;
+  color: #0b4d3b !important;
+  -webkit-text-fill-color: #0b4d3b;
 }
 
 html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-lead {
-  color: #246da1 !important;
-  -webkit-text-fill-color: #246da1;
+  color: #1a3d28 !important;
+  -webkit-text-fill-color: #1a3d28;
 }
 
-/* Occasional ocean/navy band for dark marketing sections */
-html.gsol-christmas .ge-page .ge-on-dark:not(footer):not([data-gsol-captain-cta]) {
-  background-image: linear-gradient(160deg, #193f6b 0%, #246da1 55%, #0b4d3b 100%);
+html.gsol-christmas .gsol-xmas-merry {
+  position: relative;
+  z-index: 0;
+  max-width: 100%;
 }
 
-/* Dashboard / admin stay cream (not payment flows) */
+html.gsol-christmas .gsol-xmas-merry,
+html.gsol-christmas .gsol-xmas-merry p,
+html.gsol-christmas .gsol-xmas-merry span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
+html.gsol-christmas .gsol-xmas-merry span.font-ge,
+html.gsol-christmas .gsol-xmas-merry .font-ge {
+  color: #f0d48a !important;
+  -webkit-text-fill-color: #f0d48a;
+}
+
+/* Dashboard / admin: cream desk with white cards */
 html.gsol-christmas [data-dashboard-variant],
 html.gsol-christmas [data-dashboard-variant] .bg-offwhite {
   background-color: var(--xmas-cream);

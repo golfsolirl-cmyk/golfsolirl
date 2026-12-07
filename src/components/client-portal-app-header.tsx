@@ -97,9 +97,9 @@ export function ClientPortalAppHeader({
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] grid h-[9px] grid-rows-3"
           data-gsol-van-stripe=""
         >
-          <span className="bg-[#e9d423]" />
-          <span className="bg-[#bcd11b]" />
-          <span className="bg-[#0b4d3b]" />
+          <span className="bg-[#ecb804]" />
+          <span className="bg-[#a8cc00]" />
+          <span className="bg-[#003814]" />
         </div>
       ) : null}
     </header>

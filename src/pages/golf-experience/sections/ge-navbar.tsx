@@ -147,7 +147,7 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
                   <PreferredFirstNameControl layout="desktop" />
                   <a
                     href="/quote"
-                    className="header-quote-btn inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-[#e9d423] bg-[#f0b652] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#013419] shadow-[0_6px_16px_rgba(163,115,39,0.22)]"
+                    className="header-quote-btn inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#ecb804] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#003814] shadow-[0_6px_16px_rgba(0,56,20,0.16)]"
                   >
                     Get a quote
                   </a>
@@ -283,9 +283,9 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] grid h-[9px] grid-rows-3"
           data-gsol-van-stripe=""
         >
-          <span className="bg-[#e9d423]" />
-          <span className="bg-[#bcd11b]" />
-          <span className="bg-[#0b4d3b]" />
+          <span className="bg-[#ecb804]" />
+          <span className="bg-[#a8cc00]" />
+          <span className="bg-[#003814]" />
         </div>
       ) : null}
     </header>
