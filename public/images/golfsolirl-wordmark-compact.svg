@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" fill="none" role="img" aria-labelledby="gsol-c2-title">
+  <title id="gsol-c2-title">GolfSolirl</title>
+  <defs>
+    <linearGradient id="swooshFillC" x1="40" y1="50" x2="470" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A3F2F"/>
+      <stop offset="100%" stop-color="#A4CC1B"/>
+    </linearGradient>
+    <radialGradient id="ballFillC" cx="42%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C9D2CD"/>
+    </radialGradient>
+  </defs>
+  <path d="M36 60 C140 16, 280 8, 430 36 C438 38, 444 44, 440 52 C436 60, 428 62, 420 60 C280 34, 150 40, 52 78 C44 82, 34 72, 36 60 Z" fill="url(#swooshFillC)"/>
+  <path d="M48 52 C155 16, 290 10, 428 36 C434 38, 436 44, 432 48 C290 24, 160 28, 58 62 C52 66, 46 58, 48 52 Z" fill="#A4CC1B"/>
+  <g transform="translate(438 12)">
+    <circle cx="28" cy="28" r="28" fill="url(#ballFillC)" stroke="#B8C3BD" stroke-width="1.5"/>
+    <path d="M12 18 C22 24, 34 24, 44 16 M10 30 C22 36, 36 36, 48 28 M14 42 C24 48, 36 46, 46 38" fill="none" stroke="#A8B4AE" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text x="28" y="120" font-family="Manrope, Arial Black, Impact, Helvetica, sans-serif" font-size="72" font-style="italic" font-weight="900" letter-spacing="-2.2">
+    <tspan fill="#0A3F2F" stroke="#0A3F2F" stroke-width="1.2" paint-order="stroke fill">GolfSol</tspan><tspan fill="#A4CC1B">irl</tspan>
+  </text>
+</svg>

@@ -65,7 +65,10 @@ function GalleryTile({
         {photo.caption}
       </span>
       {featured ? (
-        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#d4a843] px-3 py-1 font-ge text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-[#062016]">
+        <span
+          data-keep-color
+          className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#d4a843] px-3 py-1 font-ge text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-[#062016]"
+        >
           Past customers
         </span>
       ) : null}

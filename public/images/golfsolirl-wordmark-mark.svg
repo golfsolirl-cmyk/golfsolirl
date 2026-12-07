@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="GolfSolirl">
+  <defs>
+    <radialGradient id="ball" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D9E0DC"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0B4D3B"/>
+  <path d="M18 58 C48 28, 78 24, 108 42" fill="none" stroke="#A8D208" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="96" cy="40" r="18" fill="url(#ball)" stroke="#C5CEC8" stroke-width="1"/>
+  <text x="16" y="96" font-family="Manrope, Arial Black, sans-serif" font-size="28" font-style="italic" font-weight="800">
+    <tspan fill="#FFFFFF">GS</tspan><tspan fill="#A8D208">irl</tspan>
+  </text>
+</svg>

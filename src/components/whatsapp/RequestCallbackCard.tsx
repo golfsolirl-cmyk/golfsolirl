@@ -121,7 +121,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
   return (
     <div className="flex h-full flex-col rounded-[1.75rem] border border-white/15 bg-[#0a2f24]/85 p-5 text-white shadow-lg sm:p-6">
       <div className="mb-4 flex items-center gap-3">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-[#d4a843] text-[#062016]">
+        <span data-keep-color className="grid h-12 w-12 place-items-center rounded-full bg-[#d4a843] text-[#062016]">
           <Phone className="h-6 w-6" aria-hidden />
         </span>
         <div>
@@ -176,6 +176,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
                   key={t.id}
                   type="button"
                   onClick={() => setBestTime(t.id)}
+                  data-keep-color={bestTime === t.id ? true : undefined}
                   className={
                     bestTime === t.id
                       ? 'min-h-[44px] rounded-full bg-[#d4a843] px-4 py-2 font-ge text-sm font-extrabold text-[#062016]'
@@ -223,6 +224,7 @@ export function RequestCallbackCard({ sourcePage }: RequestCallbackCardProps) {
           <button
             type="submit"
             disabled={status === 'submitting'}
+            data-keep-color
             className="mt-auto inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#d4a843] px-5 font-ge text-base font-extrabold text-[#062016] transition hover:bg-[#e0b84f] disabled:opacity-60"
           >
             {status === 'submitting' ? 'Sending…' : 'Request a callback'}

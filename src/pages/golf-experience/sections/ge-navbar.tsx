@@ -10,6 +10,7 @@ import { GeDualPhoneNavMobileButtons } from '../components/ge-dual-phone-contact
 import { GeMobileGlintIconButton, GeMobileMenuToggleIcon } from '../components/ge-mobile-glint-icon'
 import { HeaderSignInButtons } from '../../../components/header-sign-in-buttons'
 import { PreferredFirstNameControl } from '../../../components/preferred-first-name-control'
+import { isChristmasThemeEnabled } from '../../../lib/christmas-theme'
 
 /** Logged-in client/admin area: extra nav actions alongside primary marketing links. */
 export interface GeNavbarPortalSlot {
@@ -83,22 +84,27 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
   }, [isMenuOpen])
 
   const linkColor = 'text-gs-dark hover:text-gs-primary'
+  const xmas = isChristmasThemeEnabled()
 
   return (
     <header
       ref={headerRef}
       data-site-header
-      className="ge-navbar fixed inset-x-0 top-0 z-50 overflow-visible bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)] transition-all duration-300"
+      className={cx(
+        'ge-navbar fixed inset-x-0 top-0 z-50 overflow-visible transition-all duration-300',
+        xmas ? 'bg-white shadow-[0_2px_12px_rgba(2,56,22,0.06)]' : 'bg-cream shadow-[0_2px_12px_rgba(8,46,35,0.08)]'
+      )}
     >
       <div ref={chromeRef}>
         <div
           className={cx(
-            'relative mx-auto w-full max-w-[1340px] overflow-visible px-3 py-1.5 transition-all duration-300 sm:px-5 max-lg:py-2 lg:py-1',
-            'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0',
+            'relative mx-auto w-full max-w-[1340px] overflow-visible px-3 transition-all duration-300 sm:px-5',
+            xmas ? 'max-lg:py-2.5 lg:py-2' : 'py-1.5 max-lg:py-2 lg:py-1',
+            'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-0',
             'lg:flex lg:items-center lg:justify-between lg:gap-4'
           )}
         >
-          <div className="flex shrink-0 items-center justify-self-start lg:hidden">
+          <div className="relative z-20 flex shrink-0 items-center justify-self-start lg:hidden">
             <GeDualPhoneNavMobileButtons
               glint
               lines="irish"
@@ -110,30 +116,42 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           <a
             href="/#top"
             aria-label="GolfSol Ireland home"
-            className="mx-auto flex min-w-0 max-w-full shrink-0 justify-self-center overflow-visible transition-transform duration-300 max-lg:px-1 lg:mx-0 lg:justify-self-auto lg:self-end"
+            className={cx(
+              'mx-auto flex min-w-0 justify-self-center transition-transform duration-300 lg:mx-0 lg:justify-self-auto lg:self-end',
+              /* Christmas mobile: keep wordmark fully between phone + menu, never under either. */
+              xmas
+                ? 'relative z-10 max-lg:max-w-[calc(100vw-10rem)] max-lg:justify-center max-lg:overflow-hidden max-lg:px-1.5 lg:shrink-0 lg:overflow-visible'
+                : 'max-w-full shrink-0 overflow-visible max-lg:px-1'
+            )}
           >
             <GeBrandLockup tone="on-light" mode="sticky" />
           </a>
 
-          <div className="flex shrink-0 items-center justify-self-end gap-2 lg:flex lg:flex-1 lg:items-center lg:justify-end lg:gap-4">
-            <nav aria-label="Primary navigation" className="hidden items-center gap-x-4 xl:gap-x-5 lg:flex">
-              {/* Client desk: logo + account actions only — marketing links clutter the signed-in trip desk. */}
+          <div className="relative z-20 flex shrink-0 items-center justify-self-end gap-2 lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:justify-end lg:gap-3 xl:gap-4">
+            <nav
+              aria-label="Primary navigation"
+              className="hidden min-w-0 flex-nowrap items-center gap-x-3 lg:flex xl:gap-x-5"
+            >
+              {/* Client desk: logo + account actions only — marketing links clutter the signed-in trip desk.
+                  Christmas: defer marketing links to xl so the whopper wordmark keeps room at 1024/1280. */}
               {portalSlot?.variant === 'client' ? null : (
                 primaryNav.map((link) => (
-                  <DesktopNavItem key={link.label} link={link} colorClass={linkColor} />
+                  <div className={xmas ? 'hidden xl:block' : undefined} key={link.label}>
+                    <DesktopNavItem link={link} colorClass={linkColor} />
+                  </div>
                 ))
               )}
               {portalSlot ? <PortalNavActions portalSlot={portalSlot} layout="desktop" /> : null}
               {!portalSlot ? (
-                <>
+                <div className="flex shrink-0 flex-nowrap items-center gap-2.5 xl:gap-4">
                   <PreferredFirstNameControl layout="desktop" />
                   <a
                     href="/quote"
-                    className="header-quote-btn inline-flex min-h-9 items-center justify-center rounded-full bg-[#d4a843] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#062016] shadow-[0_6px_16px_rgba(8,46,35,0.16)]"
+                    className="header-quote-btn inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#ecb804] px-4 py-2 font-ge text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-[#003814] shadow-[0_6px_16px_rgba(0,56,20,0.16)]"
                   >
                     Get a quote
                   </a>
-                </>
+                </div>
               ) : null}
             </nav>
 
@@ -141,7 +159,7 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
               aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isMenuOpen}
               aria-controls="ge-mobile-menu"
-              className="shrink-0 lg:hidden"
+              className={cx('shrink-0', xmas ? 'xl:hidden' : 'lg:hidden')}
               onClick={() => setIsMenuOpen((value) => !value)}
             >
               <GeMobileMenuToggleIcon open={isMenuOpen} />
@@ -159,7 +177,10 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             style={menuMaxPx ? { maxHeight: menuMaxPx } : undefined}
-            className="overflow-y-auto overscroll-contain border-t border-ge-gray100 bg-white lg:hidden"
+            className={cx(
+              'overflow-y-auto overscroll-contain border-t border-ge-gray100 bg-white',
+              xmas ? 'xl:hidden' : 'lg:hidden'
+            )}
           >
             <nav aria-label="Mobile navigation" className="mx-auto max-w-[1280px] px-5 py-4">
               {portalSlot?.variant === 'client' ? null : (
@@ -256,6 +277,17 @@ export function GeNavbar({ mode: _mode = 'auto', portalSlot }: GeNavbarProps = {
           </m.div>
         ) : null}
       </AnimatePresence>
+      {xmas ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] grid h-[9px] grid-rows-3"
+          data-gsol-van-stripe=""
+        >
+          <span className="bg-[#ecb804]" />
+          <span className="bg-[#a8cc00]" />
+          <span className="bg-[#003814]" />
+        </div>
+      ) : null}
     </header>
   )
 }

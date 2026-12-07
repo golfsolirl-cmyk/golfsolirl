@@ -72,7 +72,7 @@ export function TripadvisorFindUsBadge({ className = '', tone = 'dark' }: Tripad
         <span
           className={[
             'gsol-tripadvisor-badge-label font-ge text-[0.92rem] font-extrabold tracking-tight',
-            isDark ? 'text-[#34E0A1]' : 'text-[#000a12]'
+            isDark ? 'text-white' : 'text-[#000a12]'
           ].join(' ')}
         >
           Tripadvisor

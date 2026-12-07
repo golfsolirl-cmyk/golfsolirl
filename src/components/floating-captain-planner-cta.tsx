@@ -165,11 +165,12 @@ export function FloatingCaptainPlannerCta() {
         <button
           type="button"
           onClick={goToPlanner}
+          data-gsol-captain-cta=""
           className={cx(
             'group flex w-full items-start gap-2.5 rounded-2xl border border-[#d4a843]/60',
-            'bg-gradient-to-br from-[#0b4d3b] via-[#062016] to-[#04140c]',
-            'px-3.5 py-3 text-left shadow-[0_14px_36px_rgba(6,32,22,0.35)]',
-            'transition hover:border-[#f4dfa6]/80 hover:shadow-[0_18px_40px_rgba(6,32,22,0.42)]',
+            'bg-gradient-to-br from-[#0b4d3b] via-[#0a4535] to-[#003814]',
+            'px-3.5 py-3 text-left shadow-[0_14px_36px_rgba(11,77,59,0.35)]',
+            'transition hover:border-[#f4dfa6]/80 hover:shadow-[0_18px_40px_rgba(11,77,59,0.42)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
           )}
         >

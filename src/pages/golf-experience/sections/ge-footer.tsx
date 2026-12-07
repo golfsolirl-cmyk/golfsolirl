@@ -2,7 +2,8 @@ import type { SVGProps } from 'react'
 import { ChevronRight, Mail, MapPin } from 'lucide-react'
 import { FooterBrandLogoPicture } from '../../../components/brand-logo-picture'
 import { BrandPlaneToFairwayTagline } from '../../../components/brand-plane-to-fairway-tagline'
-import { GOLFSOL_BRAND_LOGO_FOOTER_SIZES, GOLFSOL_BRAND_LOGO_INTRINSIC } from '../../../lib/brand-logo-assets'
+import { GOLFSOL_BRAND_LOGO_FOOTER_SIZES } from '../../../lib/brand-logo-assets'
+import { CHRISTMAS_WORDMARK } from '../../../lib/christmas-theme'
 import { GeButton } from '../components/ge-button'
 import { GeDualPhoneFooterLines } from '../components/ge-dual-phone-contact'
 import { aboutFooterCopy, contactInfo } from '../data/copy'
@@ -57,7 +58,7 @@ const socials = [
 export function GeFooter() {
   return (
     <>
-    <footer className="relative overflow-hidden bg-gs-dark text-white">
+    <footer className="ge-footer ge-on-dark relative overflow-x-hidden bg-[#0b4d3b] text-white">
       <GsolGoldCornerAccents preset="footer" />
       <div className="relative z-[1] mx-auto max-w-[1180px] px-5 py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
@@ -149,12 +150,12 @@ export function GeFooter() {
           <div>
             <FooterBrandLogoPicture
               alt="GolfSol Ireland"
-              width={GOLFSOL_BRAND_LOGO_INTRINSIC.width}
-              height={GOLFSOL_BRAND_LOGO_INTRINSIC.height}
+              width={CHRISTMAS_WORDMARK.intrinsicFooterOnDark.width}
+              height={CHRISTMAS_WORDMARK.intrinsicFooterOnDark.height}
               sizes={GOLFSOL_BRAND_LOGO_FOOTER_SIZES}
-              loading="lazy"
+              loading="eager"
               decoding="async"
-              className="h-auto w-full max-w-[min(100%,20rem)] select-none object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:max-w-[21rem] md:max-w-[22.5rem]"
+              className="h-auto w-full max-w-[min(100%,22rem)] select-none object-contain object-left sm:max-w-[24rem] md:max-w-[26rem]"
             />
             <BrandPlaneToFairwayTagline tone="dark" layout="footer" className="mt-4 sm:mt-5" />
             <p className="mt-5 font-ge text-[1.05rem] leading-8 text-white sm:mt-6 sm:text-[0.98rem]">{aboutFooterCopy}</p>

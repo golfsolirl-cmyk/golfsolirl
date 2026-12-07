@@ -4,6 +4,7 @@ import { AppErrorBoundary } from './components/app-error-boundary'
 import { pathnameNeedsImmediateSupabaseHydration } from './lib/auth-bootstrap-path'
 import { maybeHardReloadForNewDeploy } from './lib/spa-deploy-reload'
 import { CookieConsent } from './components/cookie-consent'
+import { ChristmasSnowfall } from './components/christmas-snowfall'
 import { FloatingCaptainPlannerCta } from './components/floating-captain-planner-cta'
 import { PreferredFirstNamePrompt } from './components/preferred-first-name-prompt'
 import { MotionRoot } from './providers/motion-root'
@@ -30,6 +31,10 @@ import { NotFoundPage } from './pages/not-found-page'
 import './index.css'
 import './theme/ge-page-token-overrides.css'
 import './theme/site-readable-typography.css'
+import './theme/christmas-theme.css'
+import { applyChristmasThemeClass } from './lib/christmas-theme'
+
+applyChristmasThemeClass()
 
 /** Supabase implicit magic links often land on Site URL (/) with tokens in #hash — route to callback so we strip secrets and run one completion flow. */
 if (typeof window !== 'undefined') {
@@ -470,6 +475,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Suspense fallback={<div className="min-h-[40vh] w-full bg-offwhite" aria-hidden />}>
           <Page />
         </Suspense>
+        <ChristmasSnowfall />
         <CookieConsent />
         <PreferredFirstNamePrompt />
         <FloatingCaptainPlannerCta />

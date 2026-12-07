@@ -21,10 +21,10 @@ export function PreferredFirstNameControl({
 
   const base =
     layout === 'desktop'
-      ? 'hidden font-ge text-[0.68rem] font-semibold text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline lg:inline'
+      ? 'hidden max-w-none shrink-0 whitespace-nowrap font-ge text-[0.68rem] font-semibold leading-none text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline lg:inline-flex lg:items-center lg:self-center'
       : layout === 'mobile'
-        ? 'block w-full py-2 text-left font-ge text-sm font-semibold text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline'
-        : 'inline font-ge text-sm font-semibold text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline'
+        ? 'inline-flex max-w-full whitespace-nowrap py-2 text-left font-ge text-sm font-semibold text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline'
+        : 'inline-flex shrink-0 items-center whitespace-nowrap font-ge text-sm font-semibold text-ge-gray500 underline-offset-2 hover:text-gs-green hover:underline'
 
   return (
     <button

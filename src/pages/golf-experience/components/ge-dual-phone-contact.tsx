@@ -133,7 +133,7 @@ export function GeDualPhoneFooterLines() {
           </span>
           <a
             href={`tel:${contactInfo.phoneTel}`}
-            className="whitespace-nowrap tabular-nums hover:text-gs-green-light"
+            className="whitespace-nowrap tabular-nums text-white hover:text-[#ecb804]"
           >
             {contactInfo.phoneDisplay}
           </a>
@@ -147,7 +147,7 @@ export function GeDualPhoneFooterLines() {
           </span>
           <a
             href={`tel:${contactInfo.spanishPhoneTel}`}
-            className="whitespace-nowrap tabular-nums hover:text-gs-green-light"
+            className="whitespace-nowrap tabular-nums text-white hover:text-[#ecb804]"
           >
             {contactInfo.spanishPhoneDisplay}
           </a>

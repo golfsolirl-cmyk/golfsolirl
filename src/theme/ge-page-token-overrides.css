@@ -663,55 +663,102 @@
   color: #ffffff !important;
 }
 
-/* —— Footer — make every line readable on the deep forest base —— */
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950),
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) :is(p, li, a, span, button, h1, h2, h3, h4, strong, small) {
+/*
+ * Footer — every line readable on forest.
+ * GeFooter/SiteFooter use bg-[#0b4d3b] + ge-on-dark (not only bg-gs-dark /
+ * bg-forest-950). Without these selectors, `.ge-page p` wins over Tailwind
+ * `text-white` and paints --text-secondary (#425047 / Christmas #1a3d28)
+ * onto the dark footer.
+ */
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]),
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  :is(p, li, a, span, button, h1, h2, h3, h4, strong, small, address, label) {
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) :is(.text-emerald-200, .text-emerald-100, [class*='text-emerald'], .text-silver-200, .text-gs-electric) {
-  color: #fbe8b5 !important;
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  :is(.text-emerald-200, .text-emerald-100, [class*='text-emerald'], .text-silver-200, .text-gs-electric) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
 }
 
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) a:hover {
-  color: #fbe8b5 !important;
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) a:hover,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) a:focus-visible,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) button:hover,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) button:focus-visible {
+  color: #ecb804 !important;
+  -webkit-text-fill-color: #ecb804 !important;
 }
 
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) p[class*='text-white\\/'],
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) p[class*='text-white/'] {
-  color: rgba(255, 255, 255, 0.94) !important;
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  :is(p, span, li, small)[class*='text-white/'],
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  :is(p, span, li, small)[class*='text-white\\/'] {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
 }
 
-/* Footer column titles + small kickers in bright gold-cream */
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-brand-700,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) [class*='text-brand-700'],
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-brand-400,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-silver-200 {
-  color: #fbe8b5 !important;
+/* Footer column titles + small kickers in cream */
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-brand-700,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) [class*='text-brand-700'],
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-brand-400,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-silver-200 {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
 }
 
-/* Bottom legal strip — push washed /60–/80 to readable white */
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/60,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/70,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/72,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/76,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/78,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/80,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/90,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) .text-white\/95 {
-  color: rgba(255, 255, 255, 0.94) !important;
+/* Bottom legal strip — cream, not washed opacity-on-forest */
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/55,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/60,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/70,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/72,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/76,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/78,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/80,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/90,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) .text-white\/95 {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
 }
 
-/* Tripadvisor footer badge — beat nested `[class*='bg-white']` dark-type rule (WCAG AA). */
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) a.gsol-tripadvisor-badge,
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) a.gsol-tripadvisor-badge .gsol-tripadvisor-badge-kicker {
-  color: #f7f3ea !important;
-}
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) a.gsol-tripadvisor-badge .gsol-tripadvisor-badge-label {
-  color: #34e0a1 !important;
-}
-.ge-page footer:is(.bg-gs-dark, .bg-forest-950) a.gsol-tripadvisor-badge:hover .gsol-tripadvisor-badge-kicker {
+/* Icons on footer — white (hover yellow via parent a:hover color / currentColor) */
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) svg {
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) svg[fill='none'] {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) a:hover svg,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) a:focus-visible svg {
+  color: #ecb804 !important;
+  -webkit-text-fill-color: #ecb804 !important;
+}
+
+/* Tripadvisor footer badge — cream/white on forest (WCAG AA). */
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\]) a.gsol-tripadvisor-badge,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  a.gsol-tripadvisor-badge
+  .gsol-tripadvisor-badge-kicker {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  a.gsol-tripadvisor-badge
+  .gsol-tripadvisor-badge-label {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  a.gsol-tripadvisor-badge:hover
+  .gsol-tripadvisor-badge-kicker,
+.ge-page footer:is(.bg-gs-dark, .bg-forest-950, .ge-on-dark, .ge-footer, .bg-\[\#0b4d3b\])
+  a.gsol-tripadvisor-badge:hover
+  .gsol-tripadvisor-badge-label {
+  color: #ecb804 !important;
+  -webkit-text-fill-color: #ecb804 !important;
 }
 
 /* —— Business cards (`/business-cards`) — beat `.ge-page h*` / `p` dark defaults on forest shell —— */

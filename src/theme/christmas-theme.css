@@ -1,0 +1,583 @@
+/**
+ * Seasonal Christmas overrides — only apply when <html class="gsol-christmas">.
+ * Palette sampled from Thomas’s van livery (white body + forest / lime / golden yellow stripes).
+ * Turn off with VITE_GSOL_CHRISTMAS_THEME=false (see src/lib/christmas-theme.ts).
+ */
+
+html.gsol-christmas {
+  /*
+   * Van livery + Thomas neutrals:
+   * WHITE + off-white CREAM bases, GolfSol forest #003814, irl lime #70A000,
+   * stripe lime #A8CC00, golden yellow #ECB804, mid green #3D7A12.
+   */
+  --xmas-white: #ffffff;
+  --xmas-cream: #f7f4ec; /* off-white cream (brand header cream) */
+  --xmas-cream-soft: #faf8f3;
+  --xmas-cream-deep: #efe8da;
+  --xmas-white-soft: #f7f4ec; /* alias → cream for legacy soft-white refs */
+  --xmas-forest-deep: #003814; /* GolfSol letters / lower stripe */
+  --xmas-forest: #0b4d3b; /* primary UI forest */
+  --xmas-forest-mid: #3d7a12; /* mid green */
+  --xmas-lime: #70a000; /* irl lettering */
+  --xmas-lime-bright: #a8cc00; /* middle stripe / swoosh highlight */
+  --xmas-lime-deep: #5c8c04;
+  --xmas-yellow: #ecb804; /* top stripe golden yellow */
+  --xmas-yellow-soft: #f0d48a;
+  --xmas-yellow-deep: #c08d00;
+  /* Christmas-only accents (ribbon + Santa hat) — not page chrome */
+  --xmas-red: #c1272d;
+  --xmas-red-soft: #e85a5f;
+
+  --brand-950: #02150c;
+  --brand-900: #003814;
+  --brand-800: #0b4d3b;
+  --brand-700: #136047;
+  --brand-600: #1e7558;
+  --brand-500: #2e8b67;
+
+  /* Neutrals: white ↔ cream (not chrome-green) */
+  --chrome-50: #ffffff;
+  --chrome-100: #f7f4ec;
+  --chrome-200: #efe8da;
+  --chrome-300: #e2d8c6;
+
+  --flag-spanish-red: #c1272d;
+  --flag-spanish-yellow: #ecb804;
+
+  --bg-main: #f7f4ec;
+  --bg-section: #ffffff;
+  --bg-section-alt: #f7f4ec;
+  --bg-card: #ffffff;
+  --header-bg: #ffffff;
+  --card-bg: #ffffff;
+
+  --heading-accent: #003814;
+  --link: #0b4d3b;
+  --link-hover: #003814;
+
+  --btn-primary-bg: linear-gradient(135deg, #003814, #0b4d3b);
+  --btn-primary-hover: linear-gradient(135deg, #0b4d3b, #136047);
+  --btn-gold-bg: linear-gradient(135deg, #ecb804, #c08d00);
+  --btn-gold-text: #003814;
+  --btn-secondary-hover: #f7f4ec;
+
+  --success: #3d7a12;
+  --danger: #c1272d;
+
+  /* Rich van forest — not near-black behind the white footer logo */
+  --footer-bg: #0b4d3b;
+  --bg-footer: linear-gradient(180deg, #0b4d3b 0%, #0a4535 55%, #003814 100%);
+  --gsol-mustard: #ecb804;
+  --gsol-leaf: #70a000;
+  --gsol-cream: #f7f4ec;
+
+  --text-primary: #003814;
+  --text-secondary: #1a3d28;
+
+  color-scheme: light;
+}
+
+html.gsol-christmas body {
+  background-color: var(--xmas-cream);
+  color: var(--text-primary);
+}
+
+/* White ↔ cream wash — no sky blue */
+html.gsol-christmas .ge-page > main,
+html.gsol-christmas [data-dashboard-variant] {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f7f4ec 10rem, #ffffff 22rem);
+  background-repeat: no-repeat;
+}
+
+html.gsol-christmas .ge-page {
+  background-color: var(--xmas-cream);
+}
+
+html.gsol-christmas .bg-offwhite,
+html.gsol-christmas .bg-cream {
+  background-color: var(--xmas-cream) !important;
+}
+
+html.gsol-christmas img[src*='golfsolirl-wordmark'],
+html.gsol-christmas img[src*='christmas-poster'],
+html.gsol-christmas img[src*='christmas-van'] {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Pure white header — van body; three-stripe bottom like the van livery */
+html.gsol-christmas .ge-navbar {
+  background: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(2, 56, 22, 0.06);
+}
+
+/* Prefer the real stripe node; keep ::after as fallback */
+html.gsol-christmas .ge-navbar:not(:has([data-gsol-van-stripe]))::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  height: 9px;
+  background: linear-gradient(
+    180deg,
+    var(--xmas-yellow) 0 33.33%,
+    var(--xmas-lime-bright) 33.33% 66.66%,
+    var(--xmas-forest-deep) 66.66% 100%
+  );
+  pointer-events: none;
+}
+
+html.gsol-christmas [data-gsol-van-stripe] {
+  box-shadow: 0 1px 0 rgba(0, 56, 20, 0.08);
+}
+
+/* No gold/cream plate behind the Christmas wordmark */
+html.gsol-christmas .ge-navbar [data-gsol-logo='christmas-wordmark'],
+html.gsol-christmas .ge-navbar [data-gsol-logo='christmas-wordmark'] img,
+html.gsol-christmas .client-portal-app-header [data-gsol-logo='christmas-wordmark'],
+html.gsol-christmas .client-portal-app-header [data-gsol-logo='christmas-wordmark'] img {
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none;
+}
+
+html.gsol-christmas .ge-navbar a[aria-label='GolfSol Ireland home'] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html.gsol-christmas .client-portal-app-header {
+  position: relative;
+  background: #ffffff !important;
+  border-bottom: none !important;
+  box-shadow: 0 8px 24px rgba(2, 56, 22, 0.05);
+}
+
+html.gsol-christmas .portal-bottom-nav {
+  border-top-color: rgba(164, 204, 27, 0.45);
+  background: #ffffff;
+}
+
+/* Section dividers — lime/yellow/forest thin chrome */
+html.gsol-christmas .ge-page section + section {
+  box-shadow: inset 0 1px 0 rgba(228, 180, 0, 0.22);
+}
+
+html.gsol-christmas .ge-page [class*='rounded-2xl'],
+html.gsol-christmas .ge-page [class*='rounded-3xl'],
+html.gsol-christmas [data-dashboard-variant] [class*='rounded-2xl'] {
+  border-color: rgba(11, 77, 59, 0.14);
+}
+
+html.gsol-christmas .ge-page .bg-white {
+  background-color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px rgba(2, 56, 22, 0.06);
+}
+
+/* Primary CTAs: forest; accent quote: van yellow — remap legacy mustard #d4a843 */
+html.gsol-christmas .header-quote-btn,
+html.gsol-christmas a.header-quote-btn {
+  background: linear-gradient(180deg, #f0d020 0%, #ecb804 55%, #c08d00 100%) !important;
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 8px 18px rgba(0, 56, 20, 0.16) !important;
+}
+
+/*
+ * Mustard / yellow chips & buttons need forest text for WCAG AA.
+ * Beat `.ge-page .ge-on-dark … button/span { color: #fff !important }` which
+ * otherwise paints white on #ecb804 (~1.8:1).
+ */
+html.gsol-christmas [class*='bg-[#d4a843]'],
+html.gsol-christmas [class*='from-[#d4a843]'],
+html.gsol-christmas [class*='via-[#d4a843]'],
+html.gsol-christmas [class*='to-[#d4a843]'],
+html.gsol-christmas [class*='bg-[#ecb804]'],
+html.gsol-christmas .ge-page .ge-on-dark [class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .ge-on-dark [class*='bg-[#ecb804]'],
+html.gsol-christmas .ge-page .ge-on-dark button[class*='bg-[#d4a843]']:not(.gsol-cta-secondary):not(.gsol-cta-outline-on-light),
+html.gsol-christmas .ge-page .ge-on-dark span[class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .gsol-wa-panel [class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .gsol-wa-panel button[class*='bg-[#d4a843]'] {
+  --tw-gradient-from: #ecb804 var(--tw-gradient-from-position);
+  --tw-gradient-to: #c08d00 var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+  background-color: #ecb804 !important;
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+}
+
+/* WhatsApp green CTAs: forest text on brand green (white fails AA on #25D366) */
+html.gsol-christmas a[class*='bg-[#25D366]'],
+html.gsol-christmas a[class*='bg-[#25d366]'],
+html.gsol-christmas button[class*='bg-[#25D366]'],
+html.gsol-christmas button[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .ge-on-dark a[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .ge-on-dark a[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel :is(.gsol-wa-cta)[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel :is(.gsol-wa-cta)[class*='bg-[#25d366]'] {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+}
+
+html.gsol-christmas a[class*='bg-[#25D366]'] svg,
+html.gsol-christmas a[class*='bg-[#25d366]'] svg,
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25D366]'] svg,
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25d366]'] svg {
+  color: #003814 !important;
+  fill: currentColor;
+}
+
+/* Muted body/helper text: darken ge-gray500 so mint/cream cards clear 4.5:1 */
+html.gsol-christmas .text-ge-gray500,
+html.gsol-christmas .ge-page .text-ge-gray500 {
+  color: #1a3d28 !important;
+  -webkit-text-fill-color: #1a3d28 !important;
+}
+
+html.gsol-christmas .ge-page .ge-on-dark .text-ge-gray500 {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+/* Placeholders on light fields */
+html.gsol-christmas .ge-page input::placeholder,
+html.gsol-christmas .ge-page textarea::placeholder {
+  color: #3d5248 !important;
+  opacity: 1;
+}
+
+/*
+ * Marketing `.ge-page input` forces a solid light --input-bg even inside
+ * `.ge-on-dark` cards, so placeholders must stay dark forest/grey (not cream).
+ */
+html.gsol-christmas .ge-page .ge-on-dark input::placeholder,
+html.gsol-christmas .ge-page .ge-on-dark textarea::placeholder {
+  color: #3d5248 !important;
+  opacity: 1;
+}
+
+html.gsol-christmas .ge-page .ge-on-dark input,
+html.gsol-christmas .ge-page .ge-on-dark textarea,
+html.gsol-christmas .ge-page .ge-on-dark select {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+  background-color: #ffffff !important;
+  border-color: rgba(247, 244, 236, 0.35) !important;
+}
+
+/* Lime accent text on white/cream must stay AA */
+html.gsol-christmas .text-xmas-lime,
+html.gsol-christmas .gsol-xmas-lime {
+  color: #3d7a12 !important;
+}
+
+/* Drop sky blues on Christmas pages — land on cream */
+html.gsol-christmas [class*='bg-sky-'],
+html.gsol-christmas [class*='text-sky-'],
+html.gsol-christmas [class*='#eaf6fb'],
+html.gsol-christmas [class*='#7dd3fc'],
+html.gsol-christmas [class*='#bae6fd'] {
+  background-color: var(--xmas-cream) !important;
+  color: #003814 !important;
+}
+
+html.gsol-christmas .gsol-xmas-merry {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 14px 30px rgba(154, 28, 33, 0.35);
+}
+
+/* Footer: van forest green (#0B4D3B → #003814), not near-black */
+html.gsol-christmas footer,
+html.gsol-christmas .ge-footer,
+html.gsol-christmas footer.bg-gs-dark,
+html.gsol-christmas footer.bg-forest-950,
+html.gsol-christmas .ge-page > footer {
+  background: var(--bg-footer) !important;
+  background-color: #0b4d3b !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: inset 0 6px 0 0 transparent;
+  border-top: 6px solid transparent;
+  border-image: linear-gradient(
+      180deg,
+      var(--xmas-yellow) 0 33%,
+      var(--xmas-lime-bright) 33% 66%,
+      var(--xmas-forest) 66% 100%
+    )
+    1;
+}
+
+/*
+ * Footer must stay light-on-forest. Beat body / ge-gray500 / brand-green
+ * overrides that painted #1a3d28 and #2e8b67 onto #0b4d3b after the AA pass.
+ */
+html.gsol-christmas footer :is(
+  p,
+  span,
+  a,
+  button,
+  li,
+  ul,
+  ol,
+  address,
+  label,
+  small,
+  strong,
+  em,
+  time,
+  legend,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  dt,
+  dd
+),
+html.gsol-christmas footer .text-ge-gray500,
+html.gsol-christmas footer [class*='text-ge-gray'],
+html.gsol-christmas footer [class*='text-forest'],
+html.gsol-christmas footer [class*='text-brand'],
+html.gsol-christmas footer [class*='text-emerald'],
+html.gsol-christmas footer [class*='text-gs-'],
+html.gsol-christmas footer [class*='text-fairway'],
+html.gsol-christmas footer [class*='text-chrome'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Secondary / muted footer copy — cream that still clears ~4.5:1 on forest */
+html.gsol-christmas footer :is(
+  .text-white\/55,
+  .text-white\/60,
+  .text-white\/70,
+  .text-white\/72,
+  .text-white\/76,
+  .text-white\/80,
+  .text-white\/90,
+  .text-emerald-200,
+  [class*='text-emerald-']
+) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+  opacity: 1 !important;
+}
+
+html.gsol-christmas footer a,
+html.gsol-christmas .ge-footer a,
+html.gsol-christmas footer button {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+html.gsol-christmas footer a:hover,
+html.gsol-christmas footer a:focus-visible,
+html.gsol-christmas .ge-footer a:hover,
+html.gsol-christmas .ge-footer a:focus-visible,
+html.gsol-christmas footer button:hover,
+html.gsol-christmas footer button:focus-visible {
+  color: #ecb804 !important;
+  -webkit-text-fill-color: #ecb804 !important;
+}
+
+/* Icons / chevrons / social glyphs — white (lime only on hover) */
+html.gsol-christmas footer svg,
+html.gsol-christmas footer svg:not([fill='none']),
+html.gsol-christmas footer [class*='text-gs-electric'],
+html.gsol-christmas footer [class*='text-brand-'],
+html.gsol-christmas footer [class*='text-silver'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  fill: currentColor !important;
+}
+
+html.gsol-christmas footer svg[fill='none'] {
+  fill: none !important;
+  stroke: currentColor !important;
+  color: #ffffff !important;
+}
+
+html.gsol-christmas footer a:hover svg,
+html.gsol-christmas footer a:focus-visible svg,
+html.gsol-christmas footer button:hover svg {
+  color: #a8cc00 !important;
+  -webkit-text-fill-color: #a8cc00 !important;
+}
+
+/* Outline CTAs in footer stay light-bordered with white labels */
+html.gsol-christmas footer .gsol-cta-secondary,
+html.gsol-christmas footer a.gsol-cta-secondary,
+html.gsol-christmas footer a[class*='outline-white'],
+html.gsol-christmas footer button[class*='outline-white'] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  background-color: transparent !important;
+}
+
+html.gsol-christmas footer .gsol-cta-secondary:hover,
+html.gsol-christmas footer a.gsol-cta-secondary:hover,
+html.gsol-christmas footer a[class*='outline-white']:hover {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+  background-color: #ecb804 !important;
+  border-color: #ecb804 !important;
+}
+
+/*
+ * Gold/cream accent highlights (tagline, payments note).
+ * Do NOT match hover:text-[#fbe8b5] utility class names — those are hover-only.
+ */
+html.gsol-christmas footer :is(
+  .text-\[\#f4dfa6\],
+  .text-\[\#fbe8b5\],
+  [class^='text-[#f4dfa6]'],
+  [class^='text-[#fbe8b5]'],
+  [class*=' text-[#f4dfa6]'],
+  [class*=' text-[#fbe8b5]']
+) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+/* Bottom copyright strip */
+html.gsol-christmas footer [class*='bg-black'],
+html.gsol-christmas footer .bg-black\/30 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Floating “For the Captain” — opaque forest + cream/white type (never dark) */
+html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta],
+html.gsol-christmas [data-gsol-captain-cta] {
+  background-color: #0b4d3b !important;
+  background-image: linear-gradient(145deg, #0b4d3b 0%, #0a4535 50%, #003814 100%) !important;
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta] :is(p, span, strong),
+html.gsol-christmas [data-gsol-captain-cta] :is(p, span, strong) {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+html.gsol-christmas [data-gsol-captain-cta] .text-white {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Flag chip: cream icon on translucent gold, not cream-on-yellow */
+html.gsol-christmas [data-gsol-captain-cta] > span:first-child {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+  background-color: rgba(247, 244, 236, 0.18) !important;
+}
+
+html.gsol-christmas [data-gsol-captain-cta] > span:first-child svg {
+  color: #f7f4ec !important;
+  stroke: #f7f4ec !important;
+}
+
+/* Dismiss chip stays light surface with dark icon (AA on cream) — leave alone */
+
+html.gsol-christmas .gsol-xmas-gold-text {
+  color: #8a6a00;
+}
+
+html.gsol-christmas .gsol-xmas-card {
+  position: relative;
+  border-color: rgba(11, 77, 59, 0.14);
+  box-shadow: 0 10px 28px rgba(2, 56, 22, 0.07);
+}
+
+html.gsol-christmas .gsol-xmas-card::before {
+  content: '';
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--xmas-yellow);
+  box-shadow:
+    -0.55rem 0.15rem 0 var(--xmas-lime),
+    -0.28rem -0.4rem 0 var(--xmas-forest);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Christmas hero: dark readable type on white / soft green-white */
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero :is(
+  .premium-golf-hero-title,
+  .premium-golf-hero-lead,
+  .premium-golf-hero-kicker,
+  h1,
+  p
+):not(.gsol-xmas-merry *):not(.gsol-xmas-merry) {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814;
+}
+
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-kicker {
+  color: #0b4d3b !important;
+  -webkit-text-fill-color: #0b4d3b;
+}
+
+html.gsol-christmas .gsol-xmas-hero.premium-golf-hero .premium-golf-hero-lead {
+  color: #1a3d28 !important;
+  -webkit-text-fill-color: #1a3d28;
+}
+
+html.gsol-christmas .gsol-xmas-merry {
+  position: relative;
+  z-index: 0;
+  max-width: 100%;
+}
+
+html.gsol-christmas .gsol-xmas-merry,
+html.gsol-christmas .gsol-xmas-merry p,
+html.gsol-christmas .gsol-xmas-merry span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
+html.gsol-christmas .gsol-xmas-merry span.font-ge,
+html.gsol-christmas .gsol-xmas-merry .font-ge {
+  color: #f0d48a !important;
+  -webkit-text-fill-color: #f0d48a;
+}
+
+/* Dashboard / admin: cream desk with white cards */
+html.gsol-christmas [data-dashboard-variant],
+html.gsol-christmas [data-dashboard-variant] .bg-offwhite {
+  background-color: var(--xmas-cream);
+}
+
+html.gsol-christmas [data-dashboard-variant] .bg-white,
+html.gsol-christmas .admin-operations-hub .bg-white {
+  background-color: #ffffff !important;
+}
+
+html.gsol-christmas .admin-operations-hub,
+html.gsol-christmas [data-admin-shell] {
+  background-color: var(--xmas-cream);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.gsol-christmas .gsol-xmas-snowflake {
+    animation: none !important;
+  }
+}
