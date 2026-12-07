@@ -1,10 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { DismissCloseButton } from './ui/dismiss-close-button'
-import { usePersistedDismiss } from '../hooks/use-persisted-dismiss'
-import { useEscapeDismiss } from '../hooks/use-escape-dismiss'
-import { DISMISS_STORAGE_KEYS } from '../lib/persisted-dismiss'
-import { isChristmasLiteEnabled, publishChristmasLiteStripHeight } from '../lib/christmas-lite-theme'
+import { isChristmasLiteEnabled } from '../lib/christmas-lite-theme'
 
 const HERO_SELECTOR = '.premium-golf-hero, .airport-poster-hero'
 const SNOW_MOUNT = '[data-gsol-christmas-lite-snow]'
@@ -116,56 +112,8 @@ function mountFooterDeco() {
   })
 }
 
-function ChristmasLiteFestiveStrip() {
-  const stripRef = useRef<HTMLDivElement>(null)
-  const { dismissed, dismiss, ready } = usePersistedDismiss(DISMISS_STORAGE_KEYS.christmasLiteStrip, 'local')
-  useEscapeDismiss(dismiss, ready && !dismissed)
-
-  useLayoutEffect(() => {
-    if (!isChristmasLiteEnabled() || !ready) return
-    if (dismissed) {
-      publishChristmasLiteStripHeight(null)
-      return
-    }
-    const el = stripRef.current
-    if (!el) return
-    const publish = () => publishChristmasLiteStripHeight(el)
-    publish()
-    const ro = new ResizeObserver(publish)
-    ro.observe(el)
-    window.addEventListener('resize', publish, { passive: true })
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', publish)
-      publishChristmasLiteStripHeight(null)
-    }
-  }, [dismissed, ready])
-
-  if (!ready || dismissed) return null
-
-  return (
-    <div
-      ref={stripRef}
-      className="text-white"
-      data-gsol-christmas-lite-strip=""
-      role="region"
-      aria-label="Seasonal greeting"
-    >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-        <p className="min-w-0 flex-1 font-ge text-[0.8rem] font-bold leading-snug sm:text-sm">
-          <span aria-hidden className="mr-1.5">
-            🎄
-          </span>
-          Merry Christmas from the GolfSol Ireland team
-        </p>
-        <DismissCloseButton onClick={dismiss} tone="dark" aria-label="Dismiss Christmas greeting" />
-      </div>
-    </div>
-  )
-}
-
 /**
- * Light seasonal overlay: strip, hero-only snow, footer corner flakes; accents in christmas-lite.css.
+ * Light seasonal overlay: hero-only snow, footer corner flakes; accents in christmas-lite.css.
  */
 export function ChristmasLiteDecor() {
   const reduceMotion = Boolean(useReducedMotion())
@@ -203,12 +151,5 @@ export function ChristmasLiteDecor() {
     }
   }, [reduceMotion])
 
-  useEffect(() => {
-    if (!isChristmasLiteEnabled()) return
-    return () => publishChristmasLiteStripHeight(null)
-  }, [])
-
-  if (!isChristmasLiteEnabled()) return null
-
-  return <ChristmasLiteFestiveStrip />
+  return null
 }

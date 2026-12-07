@@ -6,50 +6,30 @@
 html.gsol-christmas-lite {
   --gsol-xmas-lite-accent: #c1272d;
   --gsol-xmas-lite-gold: #ecb804;
-  --gsol-christmas-lite-strip-h: 0px;
 }
 
-/* Festive strip + fixed header stack (strip fixed top; navbar sits below it) */
-html.gsol-christmas-lite [data-gsol-christmas-lite-strip] {
-  position: fixed;
-  top: 0;
+/* Subtle festive ribbon along bottom inside header — no height change */
+html.gsol-christmas-lite .ge-navbar::after {
+  content: '';
+  position: absolute;
   left: 0;
   right: 0;
-  z-index: 60;
-  background-image: linear-gradient(
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+  z-index: 0;
+  background: repeating-linear-gradient(
     90deg,
     var(--gsol-xmas-lite-accent) 0,
-    var(--gsol-xmas-lite-accent) 4px,
-    #0b3123 4px,
-    #0f3d2c 50%,
-    #0b3123 100%
+    var(--gsol-xmas-lite-accent) 8px,
+    #0f3d2c 8px,
+    #0f3d2c 16px,
+    var(--gsol-xmas-lite-gold) 16px,
+    var(--gsol-xmas-lite-gold) 24px,
+    #0f3d2c 24px,
+    #0f3d2c 32px
   );
-  box-shadow: 0 4px 16px rgba(6, 32, 22, 0.18);
-}
-
-html.gsol-christmas-lite.gsol-christmas-lite-strip-visible .ge-navbar {
-  top: var(--gsol-christmas-lite-strip-h, 0px);
-  transition: top 0.18s ease;
-}
-
-html.gsol-christmas-lite .premium-golf-hero {
-  padding-top: calc(var(--ge-fixed-header-h) + var(--gsol-christmas-lite-strip-h, 0px) + 0.65rem) !important;
-}
-
-html.gsol-christmas-lite .ge-fixed-header-spacer {
-  height: calc(var(--ge-fixed-header-h) + var(--gsol-christmas-lite-strip-h, 0px)) !important;
-}
-
-html.gsol-christmas-lite .pt-\[var\(--ge-fixed-header-h\)\] {
-  padding-top: calc(var(--ge-fixed-header-h) + var(--gsol-christmas-lite-strip-h, 0px)) !important;
-}
-
-html.gsol-christmas-lite [class*='pt-[calc(var(--ge-fixed-header-h)'] {
-  padding-top: calc(var(--ge-fixed-header-h) + var(--gsol-christmas-lite-strip-h, 0px) + 0.35rem) !important;
-}
-
-html.gsol-christmas-lite .ge-sticky-below-header {
-  top: calc(var(--ge-fixed-header-h) + var(--gsol-christmas-lite-strip-h, 0px) + env(safe-area-inset-top, 0px)) !important;
+  opacity: 0.72;
 }
 
 /* Never paint over logos — keep crest / wordmark above ambient flakes */
@@ -67,7 +47,7 @@ html.gsol-christmas-lite .gsol-christmas-lite-hero-snow {
   left: 0;
   right: 0;
   bottom: 0;
-  top: calc(var(--ge-fixed-header-h, 4.5rem) + var(--gsol-christmas-lite-strip-h, 0px));
+  top: var(--ge-fixed-header-h, 4.5rem);
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
@@ -134,17 +114,26 @@ html.gsol-christmas-lite .gsol-christmas-lite-hero-snow .gsol-christmas-lite-fla
   }
 }
 
-html.gsol-christmas-lite [data-gsol-christmas-lite-strip] p {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-/* Hero eyebrow — greeting accent (no extra DOM / layout shift) */
+/* Hero eyebrow — greeting + tiny holly (inline, no layout shift beyond greeting copy) */
 html.gsol-christmas-lite .premium-golf-hero-kicker::before,
 html.gsol-christmas-lite .airport-poster-kicker::before {
   content: "Season's greetings · ";
   color: #f4dfa6;
   font-weight: 800;
+}
+
+html.gsol-christmas-lite .premium-golf-hero-kicker::after,
+html.gsol-christmas-lite .airport-poster-kicker::after {
+  content: '';
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-left: 0.35rem;
+  vertical-align: -0.1em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath fill='%230f3d2c' d='M12 14c-4-3-6-6-5-9 2 1 4 3 5 5 1-2 3-4 5-5 1 3-1 6-5 9z'/%3E%3Ccircle fill='%23c1272d' cx='12' cy='7' r='2.8'/%3E%3Ccircle fill='%23c1272d' cx='8' cy='9' r='2'/%3E%3Ccircle fill='%23c1272d' cx='16' cy='9' r='2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 4px rgba(193, 39, 45, 0.35));
 }
 
 html.gsol-christmas-lite .premium-golf-hero-kicker,
