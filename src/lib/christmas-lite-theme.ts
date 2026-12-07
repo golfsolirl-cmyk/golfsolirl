@@ -45,6 +45,20 @@ export function applyChristmasLiteClass(enabled = isChristmasLiteEnabled()): voi
   if (typeof document === 'undefined') return
   document.documentElement.classList.toggle(HTML_CLASS, enabled)
   document.documentElement.dataset.gsolTheme = enabled ? 'christmas-lite' : 'default'
+  if (enabled) {
+    document.documentElement.style.setProperty('--gsol-christmas-lite-strip-h', '0px')
+  } else {
+    document.documentElement.style.removeProperty('--gsol-christmas-lite-strip-h')
+    document.documentElement.classList.remove('gsol-christmas-lite-strip-visible')
+  }
+}
+
+/** Keep fixed GeNavbar below the festive strip (strip is fixed at top: 0). */
+export function publishChristmasLiteStripHeight(stripEl: HTMLElement | null): void {
+  if (typeof document === 'undefined' || !isChristmasLiteEnabled()) return
+  const h = stripEl ? Math.ceil(stripEl.getBoundingClientRect().height) : 0
+  document.documentElement.style.setProperty('--gsol-christmas-lite-strip-h', `${h}px`)
+  document.documentElement.classList.toggle('gsol-christmas-lite-strip-visible', h > 0)
 }
 
 export const CHRISTMAS_LITE_ACCENT = '#c1272d'

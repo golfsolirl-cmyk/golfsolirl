@@ -1,18 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { DismissCloseButton } from './ui/dismiss-close-button'
 import { usePersistedDismiss } from '../hooks/use-persisted-dismiss'
 import { useEscapeDismiss } from '../hooks/use-escape-dismiss'
 import { DISMISS_STORAGE_KEYS } from '../lib/persisted-dismiss'
-import { isChristmasLiteEnabled } from '../lib/christmas-lite-theme'
+import { isChristmasLiteEnabled, publishChristmasLiteStripHeight } from '../lib/christmas-lite-theme'
 
 const HERO_SELECTOR = '.premium-golf-hero, .airport-poster-hero'
 const SNOW_MOUNT = '[data-gsol-christmas-lite-snow]'
 const FOOTER_DECO = '[data-gsol-christmas-lite-footer-deco]'
 
-/** Sparse in the header overlap zone; denser across the hero photo */
-/** Keep flakes in the sky/photo margins — away from headline copy (centre column). */
-const HERO_FLAKES = [
+const HERO_FLAKES_DESKTOP = [
   { left: '4%', delay: '0s', dur: '12s', size: 28, opacity: 0.95 },
   { left: '11%', delay: '1.8s', dur: '14s', size: 22, opacity: 0.88 },
   { left: '18%', delay: '3.1s', dur: '13s', size: 18, opacity: 0.8 },
@@ -25,18 +23,33 @@ const HERO_FLAKES = [
   { left: '91%', delay: '4.4s', dur: '11s', size: 25, opacity: 0.88 }
 ] as const
 
-function buildSnowLayer(reduceMotion: boolean) {
+/** Mobile: outer ~14% gutters only — never over the centre text column */
+const HERO_FLAKES_MOBILE = [
+  { left: '2%', delay: '0s', dur: '13s', size: 11, opacity: 0.28 },
+  { left: '6%', delay: '2.4s', dur: '15s', size: 10, opacity: 0.24 },
+  { left: '94%', delay: '0.9s', dur: '12s', size: 11, opacity: 0.3 },
+  { left: '98%', delay: '3.5s', dur: '14s', size: 10, opacity: 0.26 }
+] as const
+
+function heroSnowMode(): 'mobile' | 'desktop' {
+  if (typeof window === 'undefined') return 'desktop'
+  return window.matchMedia('(max-width: 640px)').matches ? 'mobile' : 'desktop'
+}
+
+function buildSnowLayer(reduceMotion: boolean, mode: 'mobile' | 'desktop') {
+  const flakes = mode === 'mobile' ? HERO_FLAKES_MOBILE : HERO_FLAKES_DESKTOP
   const layer = document.createElement('div')
   layer.className = 'gsol-christmas-lite-hero-snow'
   layer.setAttribute('data-gsol-christmas-lite-snow', '')
+  layer.setAttribute('data-snow-mode', mode)
 
-  HERO_FLAKES.forEach((f, i) => {
+  flakes.forEach((f, i) => {
     const flake = document.createElement('span')
     flake.className = 'gsol-christmas-lite-flake'
     flake.style.left = f.left
     flake.style.opacity = String(f.opacity)
-      if (reduceMotion) {
-        flake.style.top = `${38 + (i % 4) * 11}%`
+    if (reduceMotion) {
+      flake.style.top = `${38 + (i % 4) * 11}%`
     } else {
       flake.style.animation = `gsol-christmas-lite-fall ${f.dur} linear ${f.delay} infinite`
     }
@@ -54,12 +67,15 @@ function buildSnowLayer(reduceMotion: boolean) {
 }
 
 function mountHeroSnow(reduceMotion: boolean) {
+  const mode = heroSnowMode()
   const heroes = document.querySelectorAll(HERO_SELECTOR)
   heroes.forEach((hero) => {
     if (!(hero instanceof HTMLElement)) return
-    if (hero.querySelector(SNOW_MOUNT)) return
+    const existing = hero.querySelector(SNOW_MOUNT)
+    if (existing?.getAttribute('data-snow-mode') === mode) return
+    existing?.remove()
 
-    const layer = buildSnowLayer(reduceMotion)
+    const layer = buildSnowLayer(reduceMotion, mode)
     const golfCopy = hero.querySelector('.premium-golf-hero-copy')
     if (golfCopy) {
       hero.insertBefore(layer, golfCopy)
@@ -87,14 +103,36 @@ function mountFooterDeco() {
 }
 
 function ChristmasLiteFestiveStrip() {
+  const stripRef = useRef<HTMLDivElement>(null)
   const { dismissed, dismiss, ready } = usePersistedDismiss(DISMISS_STORAGE_KEYS.christmasLiteStrip, 'local')
   useEscapeDismiss(dismiss, ready && !dismissed)
+
+  useLayoutEffect(() => {
+    if (!isChristmasLiteEnabled() || !ready) return
+    if (dismissed) {
+      publishChristmasLiteStripHeight(null)
+      return
+    }
+    const el = stripRef.current
+    if (!el) return
+    const publish = () => publishChristmasLiteStripHeight(el)
+    publish()
+    const ro = new ResizeObserver(publish)
+    ro.observe(el)
+    window.addEventListener('resize', publish, { passive: true })
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', publish)
+      publishChristmasLiteStripHeight(null)
+    }
+  }, [dismissed, ready])
 
   if (!ready || dismissed) return null
 
   return (
     <div
-      className="relative z-[70] text-white"
+      ref={stripRef}
+      className="text-white"
       data-gsol-christmas-lite-strip=""
       role="region"
       aria-label="Seasonal greeting"
@@ -128,8 +166,16 @@ export function ChristmasLiteDecor() {
     }
     sync()
 
+    const onResize = () => {
+      document.querySelectorAll(SNOW_MOUNT).forEach((node) => node.remove())
+      sync()
+    }
+    window.addEventListener('resize', onResize, { passive: true })
+
     const root = document.getElementById('root')
-    if (!root) return
+    if (!root) {
+      return () => window.removeEventListener('resize', onResize)
+    }
 
     const observer = new MutationObserver(() => {
       if (debounce) clearTimeout(debounce)
@@ -139,8 +185,14 @@ export function ChristmasLiteDecor() {
     return () => {
       if (debounce) clearTimeout(debounce)
       observer.disconnect()
+      window.removeEventListener('resize', onResize)
     }
   }, [reduceMotion])
+
+  useEffect(() => {
+    if (!isChristmasLiteEnabled()) return
+    return () => publishChristmasLiteStripHeight(null)
+  }, [])
 
   if (!isChristmasLiteEnabled()) return null
 
