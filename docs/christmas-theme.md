@@ -19,12 +19,15 @@ white + off-white cream neutrals, deep forest / mid / lime greens, golden yellow
 | Yellow deep | `#C08D00` | Yellow button shade |
 | Red (accent only) | `#C1272D` | Merry ribbon / Santa hat |
 
-### Footer logo (dark green only)
+### Footer logo + background
 
 Header keeps the colour festive wordmark. Footer uses the **same poster-extracted**
 PNG, recoloured for dark green (`golfsolirl-wordmark-festive-footer-on-dark.{webp,png}`):
 white letters + tagline, cream swoosh `#F7F4EC`, white ball with soft dimples,
-Santa hat kept red/white, with top padding so the hat isn’t clipped. Not the SVG.
+Santa hat kept red/white, with top padding so the hat isn’t clipped.
+
+Footer chrome background is van forest green `#0B4D3B` → `#003814` (not near-black),
+so the white logo reads on rich green.
 
 ## Turn off after Christmas
 

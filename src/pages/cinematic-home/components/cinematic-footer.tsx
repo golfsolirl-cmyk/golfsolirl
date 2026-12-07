@@ -3,7 +3,7 @@ import { GsolGoldCornerAccents } from '../../../components/gsol-gold-corner-acce
 
 export function CinematicFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/[0.07] bg-forest-950 px-4 py-14 sm:px-8">
+    <footer className="relative overflow-hidden border-t border-white/[0.07] bg-[#0b4d3b] px-4 py-14 sm:px-8">
       <GsolGoldCornerAccents preset="footer" />
       <div className="relative z-[1] mx-auto flex max-w-[1400px] flex-col gap-10 md:flex-row md:items-end md:justify-between">
         <div>

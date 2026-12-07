@@ -58,7 +58,7 @@ const socials = [
 export function GeFooter() {
   return (
     <>
-    <footer className="relative overflow-x-hidden bg-gs-dark text-white">
+    <footer className="relative overflow-x-hidden bg-[#0b4d3b] text-white">
       <GsolGoldCornerAccents preset="footer" />
       <div className="relative z-[1] mx-auto max-w-[1180px] px-5 py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">

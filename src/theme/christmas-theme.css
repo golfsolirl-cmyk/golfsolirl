@@ -64,7 +64,9 @@ html.gsol-christmas {
   --success: #3d7a12;
   --danger: #c1272d;
 
-  --footer-bg: #003814;
+  /* Rich van forest — not near-black behind the white footer logo */
+  --footer-bg: #0b4d3b;
+  --bg-footer: linear-gradient(180deg, #0b4d3b 0%, #0a4535 55%, #003814 100%);
   --gsol-mustard: #ecb804;
   --gsol-leaf: #70a000;
   --gsol-cream: #f7f4ec;
@@ -214,19 +216,40 @@ html.gsol-christmas .gsol-xmas-merry {
     0 14px 30px rgba(154, 28, 33, 0.35);
 }
 
-/* Footer: deep forest with yellow→lime→forest top stripe */
+/* Footer: van forest green (#0B4D3B → #003814), not near-black */
 html.gsol-christmas footer,
-html.gsol-christmas .ge-footer {
-  background-color: var(--xmas-forest-deep) !important;
+html.gsol-christmas .ge-footer,
+html.gsol-christmas footer.bg-gs-dark,
+html.gsol-christmas footer.bg-forest-950,
+html.gsol-christmas .ge-page > footer {
+  background: var(--bg-footer) !important;
+  background-color: #0b4d3b !important;
+  color: #ffffff !important;
   box-shadow: inset 0 6px 0 0 transparent;
   border-top: 6px solid transparent;
   border-image: linear-gradient(
       180deg,
       var(--xmas-yellow) 0 33%,
       var(--xmas-lime-bright) 33% 66%,
-      var(--xmas-forest-deep) 66% 100%
+      var(--xmas-forest) 66% 100%
     )
     1;
+}
+
+html.gsol-christmas footer a,
+html.gsol-christmas .ge-footer a {
+  color: #ffffff;
+}
+
+html.gsol-christmas footer a:hover,
+html.gsol-christmas .ge-footer a:hover {
+  color: #f7f4ec;
+}
+
+/* Floating “For the Captain” — same rich green, not near-black */
+html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta],
+html.gsol-christmas [data-gsol-captain-cta] {
+  background-image: linear-gradient(145deg, #0b4d3b 0%, #0a4535 50%, #003814 100%) !important;
 }
 
 /* Lime/yellow are accents — never body text on white */
