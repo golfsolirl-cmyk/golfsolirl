@@ -232,10 +232,23 @@ html.gsol-christmas a.header-quote-btn {
     0 8px 18px rgba(163, 115, 39, 0.22) !important;
 }
 
-html.gsol-christmas [class*='bg-[#d4a843]'],
-html.gsol-christmas [class*='from-[#d4a843]'],
-html.gsol-christmas [class*='via-[#d4a843]'],
-html.gsol-christmas [class*='to-[#d4a843]'] {
+/* Legacy mustard solid CTAs (links/buttons only) → poster bright green + yellow border */
+html.gsol-christmas :is(a, button)[class*='bg-[#d4a843]'],
+html.gsol-christmas :is(a, button)[class*='bg-[#ecb804]'],
+html.gsol-christmas :is(a, button)[class*='bg-[#e4b400]'],
+html.gsol-christmas :is(a, button).airport-poster-on-gold {
+  background: linear-gradient(180deg, #0fb31c 0%, #089014 45%, #6ea013 100%) !important;
+  background-color: #089014 !important;
+  color: #ffffff !important;
+  border: 2px solid #e9d423 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 10px 22px rgba(8, 144, 20, 0.25) !important;
+}
+
+/* Gold/wood chips & badges stay warm (non-CTA) */
+html.gsol-christmas span[class*='bg-[#d4a843]'],
+html.gsol-christmas [class*='from-[#d4a843]']:not(a):not(button) {
   --tw-gradient-from: #f0b652 var(--tw-gradient-from-position);
   --tw-gradient-to: #e9d423 var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);

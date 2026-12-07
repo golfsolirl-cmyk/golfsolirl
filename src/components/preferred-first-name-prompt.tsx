@@ -203,7 +203,7 @@ export function PreferredFirstNamePrompt() {
           ) : null}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <button
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[#0b3123] px-4 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.1em] text-[#f4e4bc] transition-colors hover:bg-[#0f3d2c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a843] focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border-2 border-[#e9d423] bg-[linear-gradient(180deg,#0fb31c_0%,#089014_45%,#6ea013_100%)] px-4 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.1em] text-white transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e9d423] focus-visible:ring-offset-2"
               type="submit"
             >
               Let&apos;s tee off

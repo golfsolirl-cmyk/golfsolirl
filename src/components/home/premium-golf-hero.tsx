@@ -142,7 +142,7 @@ export function LeanPublicHero({
               <a
                 href={primaryCta.href}
                 {...(primaryCta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#e4b400] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-[#023816] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_rgba(2,56,22,0.18)]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#e9d423] bg-[linear-gradient(180deg,#0fb31c_0%,#089014_45%,#6ea013_100%)] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_24px_rgba(8,144,20,0.28)]"
               >
                 {primaryCta.label}
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -261,7 +261,7 @@ export function LeanPublicHero({
           <a
             href={primaryCta.href}
             {...(primaryCta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#ecb804] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-[#003814] shadow-[0_10px_24px_rgba(0,56,20,0.18)]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#e9d423] bg-[linear-gradient(180deg,#0fb31c_0%,#089014_45%,#6ea013_100%)] px-6 font-ge text-[0.78rem] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_10px_24px_rgba(8,144,20,0.28)]"
           >
             {primaryCta.label}
             <ArrowRight className="h-4 w-4" aria-hidden />
