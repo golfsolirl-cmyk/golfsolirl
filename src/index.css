@@ -503,15 +503,21 @@ html.gsol-map-fullscreen .gsol-preferred-name-prompt {
   }
 
   footer.bg-gs-dark,
+  footer.ge-footer,
+  footer.ge-on-dark,
+  footer.bg-\[\#0b4d3b\],
   .ge-page > footer,
   footer.border-t.bg-forest-950 {
     background: var(--bg-footer) !important;
-    color: var(--footer-text);
+    color: #ffffff;
   }
 
   footer.bg-gs-dark a:hover,
+  footer.ge-footer a:hover,
+  footer.ge-on-dark a:hover,
+  footer.bg-\[\#0b4d3b\] a:hover,
   .ge-page > footer a:hover {
-    color: var(--footer-link-hover);
+    color: #ecb804;
   }
 
   .app-surface {

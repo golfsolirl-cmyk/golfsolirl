@@ -436,9 +436,18 @@ html.gsol-christmas footer a[class*='outline-white']:hover {
   border-color: #ecb804 !important;
 }
 
-/* Keep gold/cream accent highlights readable (tagline, payments note) */
-html.gsol-christmas footer [class*='text-[#f4dfa6]'],
-html.gsol-christmas footer [class*='text-[#fbe8b5]'] {
+/*
+ * Gold/cream accent highlights (tagline, payments note).
+ * Do NOT match hover:text-[#fbe8b5] utility class names — those are hover-only.
+ */
+html.gsol-christmas footer :is(
+  .text-\[\#f4dfa6\],
+  .text-\[\#fbe8b5\],
+  [class^='text-[#f4dfa6]'],
+  [class^='text-[#fbe8b5]'],
+  [class*=' text-[#f4dfa6]'],
+  [class*=' text-[#fbe8b5]']
+) {
   color: #f7f4ec !important;
   -webkit-text-fill-color: #f7f4ec !important;
 }

@@ -28,7 +28,7 @@ export function SiteFooter({ footerRef, intro, copyrightNote }: SiteFooterProps)
   return (
     <footer
       ref={footerRef}
-      className="relative overflow-x-hidden border-t border-white/10 bg-[#0b4d3b] px-6 py-12 text-white"
+      className="ge-footer ge-on-dark relative overflow-x-hidden border-t border-white/10 bg-[#0b4d3b] px-6 py-12 text-white"
     >
       <GsolGoldCornerAccents preset="footer" />
       <AmbientGolfBall className="right-[3%] top-2 z-[2] opacity-75 xl:right-[6%]" size="sm" tone="footer" />
