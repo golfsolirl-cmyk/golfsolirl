@@ -184,20 +184,101 @@ html.gsol-christmas .header-quote-btn,
 html.gsol-christmas a.header-quote-btn {
   background: linear-gradient(180deg, #f0d020 0%, #ecb804 55%, #c08d00 100%) !important;
   color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 8px 18px rgba(0, 56, 20, 0.16) !important;
 }
 
+/*
+ * Mustard / yellow chips & buttons need forest text for WCAG AA.
+ * Beat `.ge-page .ge-on-dark … button/span { color: #fff !important }` which
+ * otherwise paints white on #ecb804 (~1.8:1).
+ */
 html.gsol-christmas [class*='bg-[#d4a843]'],
 html.gsol-christmas [class*='from-[#d4a843]'],
 html.gsol-christmas [class*='via-[#d4a843]'],
-html.gsol-christmas [class*='to-[#d4a843]'] {
+html.gsol-christmas [class*='to-[#d4a843]'],
+html.gsol-christmas [class*='bg-[#ecb804]'],
+html.gsol-christmas .ge-page .ge-on-dark [class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .ge-on-dark [class*='bg-[#ecb804]'],
+html.gsol-christmas .ge-page .ge-on-dark button[class*='bg-[#d4a843]']:not(.gsol-cta-secondary):not(.gsol-cta-outline-on-light),
+html.gsol-christmas .ge-page .ge-on-dark span[class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .gsol-wa-panel [class*='bg-[#d4a843]'],
+html.gsol-christmas .ge-page .gsol-wa-panel button[class*='bg-[#d4a843]'] {
   --tw-gradient-from: #ecb804 var(--tw-gradient-from-position);
   --tw-gradient-to: #c08d00 var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
   background-color: #ecb804 !important;
   color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+}
+
+/* WhatsApp green CTAs: forest text on brand green (white fails AA on #25D366) */
+html.gsol-christmas a[class*='bg-[#25D366]'],
+html.gsol-christmas a[class*='bg-[#25d366]'],
+html.gsol-christmas button[class*='bg-[#25D366]'],
+html.gsol-christmas button[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .ge-on-dark a[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .ge-on-dark a[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25d366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel :is(.gsol-wa-cta)[class*='bg-[#25D366]'],
+html.gsol-christmas .ge-page .gsol-wa-panel :is(.gsol-wa-cta)[class*='bg-[#25d366]'] {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+}
+
+html.gsol-christmas a[class*='bg-[#25D366]'] svg,
+html.gsol-christmas a[class*='bg-[#25d366]'] svg,
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25D366]'] svg,
+html.gsol-christmas .ge-page .gsol-wa-panel a[class*='bg-[#25d366]'] svg {
+  color: #003814 !important;
+  fill: currentColor;
+}
+
+/* Muted body/helper text: darken ge-gray500 so mint/cream cards clear 4.5:1 */
+html.gsol-christmas .text-ge-gray500,
+html.gsol-christmas .ge-page .text-ge-gray500 {
+  color: #1a3d28 !important;
+  -webkit-text-fill-color: #1a3d28 !important;
+}
+
+html.gsol-christmas .ge-page .ge-on-dark .text-ge-gray500 {
+  color: #f7f4ec !important;
+  -webkit-text-fill-color: #f7f4ec !important;
+}
+
+/* Placeholders on light fields */
+html.gsol-christmas .ge-page input::placeholder,
+html.gsol-christmas .ge-page textarea::placeholder {
+  color: #3d5248 !important;
+  opacity: 1;
+}
+
+/*
+ * Marketing `.ge-page input` forces a solid light --input-bg even inside
+ * `.ge-on-dark` cards, so placeholders must stay dark forest/grey (not cream).
+ */
+html.gsol-christmas .ge-page .ge-on-dark input::placeholder,
+html.gsol-christmas .ge-page .ge-on-dark textarea::placeholder {
+  color: #3d5248 !important;
+  opacity: 1;
+}
+
+html.gsol-christmas .ge-page .ge-on-dark input,
+html.gsol-christmas .ge-page .ge-on-dark textarea,
+html.gsol-christmas .ge-page .ge-on-dark select {
+  color: #003814 !important;
+  -webkit-text-fill-color: #003814 !important;
+  background-color: #ffffff !important;
+  border-color: rgba(247, 244, 236, 0.35) !important;
+}
+
+/* Lime accent text on white/cream must stay AA */
+html.gsol-christmas .text-xmas-lime,
+html.gsol-christmas .gsol-xmas-lime {
+  color: #3d7a12 !important;
 }
 
 /* Drop sky blues on Christmas pages — land on cream */
@@ -250,12 +331,6 @@ html.gsol-christmas .ge-footer a:hover {
 html.gsol-christmas [data-captain-planner-cta] [data-gsol-captain-cta],
 html.gsol-christmas [data-gsol-captain-cta] {
   background-image: linear-gradient(145deg, #0b4d3b 0%, #0a4535 50%, #003814 100%) !important;
-}
-
-/* Lime/yellow are accents — never body text on white */
-html.gsol-christmas .text-xmas-lime,
-html.gsol-christmas .gsol-xmas-lime {
-  color: #5f8200;
 }
 
 html.gsol-christmas .gsol-xmas-gold-text {

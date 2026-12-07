@@ -122,7 +122,8 @@ export function WhatsAppBanner({
                     enquiryType: 'contact'
                   })
                 }
-                className="mt-auto inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-6 font-ge text-base font-extrabold text-[#06280f] shadow-[0_12px_28px_rgba(37,211,102,0.35)] transition hover:bg-[#1ebe5d]"
+                data-keep-color
+                className="mt-auto inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-6 font-ge text-base font-extrabold text-[#003814] shadow-[0_12px_28px_rgba(37,211,102,0.35)] transition hover:bg-[#1ebe5d]"
               >
                 <WhatsAppIcon className="h-5 w-5" />
                 Chat on WhatsApp
