@@ -1,33 +1,37 @@
 # Christmas theme
 
-Seasonal GolfSolirl wordmark (poster-extracted) + **van livery palette**:
-white + off-white cream neutrals, deep forest / mid / lime greens, golden yellow
-(Christmas red only on Merry ribbon + Santa hat).
+Seasonal GolfSolirl wordmark (poster-extracted) + **poster palette** (sunny sky,
+ice, Christmas red accents, bright green CTAs) with van cream/forest neutrals
+kept for breathing room and the footer.
 
-| Token | Hex | Source |
+| Token | Hex | Use |
 | --- | --- | --- |
-| White | `#FFFFFF` | Van body / primary sections / header |
-| Cream (off-white) | `#F7F4EC` | Alt sections, desk background, soft cards |
-| Cream soft | `#FAF8F3` | Hero wash |
-| Cream deep | `#EFE8DA` | Borders / chrome-200 |
-| Forest deep | `#003814` | GolfSol letters (wordmark sample) |
-| Forest | `#0B4D3B` | Primary UI green |
-| Mid green | `#3D7A12` | Between forest & lime |
-| Lime | `#70A000` | irl lettering (wordmark sample) |
-| Lime bright | `#A8CC00` | Middle stripe / swoosh highlight |
-| Golden yellow | `#ECB804` | Top stripe (van photo sample) |
-| Yellow deep | `#C08D00` | Yellow button shade |
-| Red (accent only) | `#C1272D` | Merry ribbon / Santa hat |
+| Sky blue | `#42AEF7` | Hero top wash |
+| Ocean blue | `#246DA1` | Lead text / soft accents |
+| Navy | `#193F6B` | Kickers / headings |
+| Snow white | `#FFFFFF` | Cards / header |
+| Ice | `#E2F4FE` | Hero mid / alt sections |
+| Christmas red | `#DC1613` | Merry ribbon / Santa hat |
+| Deep red | `#A10C05` | Ribbon shade |
+| Gold | `#F0B652` | Highlight chips / quote CTA |
+| Sunshine yellow | `#E9D423` | Stripe / CTA border |
+| Lime | `#BCD11B` | Mid stripe / accents |
+| Leaf green | `#6EA013` | CTA gradient end |
+| Bright green | `#089014` | Primary CTA (poster phone bar) |
+| Pine green | `#0B6C12` | Links / hover |
+| Forest (poster) | `#013419` | Body text |
+| Wood brown | `#A37327` | Gold text / chip border feel |
+| Cream | `#F7F4EC` | Breathing sections |
+| Footer forest | `#0B4D3B` → `#003814` | Footer chrome |
 
 ### Footer logo + background
 
-Header keeps the colour festive wordmark. Footer uses the **same poster-extracted**
-PNG, recoloured for dark green (`golfsolirl-wordmark-festive-footer-on-dark.{webp,png}`):
-white letters + tagline, cream swoosh `#F7F4EC`, white ball with soft dimples,
-Santa hat kept red/white, with top padding so the hat isn’t clipped.
+Header keeps the full-colour festive wordmark. Footer uses the same mark with
+**white letters + swoosh + Santa hat**, and the **original full-colour shaded
+golf ball** composited from the header festive PNG
+(`golfsolirl-wordmark-festive-footer-on-dark.{webp,png}` + compact).
 
-Footer chrome background is van forest green `#0B4D3B` → `#003814` (not near-black),
-so the white logo reads on rich green.
+Footer chrome stays van forest green `#0B4D3B` → `#003814`.
 
 ## Turn off after Christmas
 
@@ -45,6 +49,10 @@ Plain (non-Santa) SVG fallbacks:
 Festive (poster-extracted, with Santa hat):
 - `/images/golfsolirl-wordmark-festive.webp` (+ `.png`)
 - `/images/golfsolirl-wordmark-festive-compact.webp` (+ `.png`)
+
+Footer on dark (white text + original ball):
+- `/images/golfsolirl-wordmark-festive-footer-on-dark.webp` (+ `.png`)
+- `/images/golfsolirl-wordmark-festive-footer-on-dark-compact.webp` (+ `.png`)
 
 Hero visual hook (van only — never full poster behind text):
 - `/images/golfsolirl-christmas-van.webp`

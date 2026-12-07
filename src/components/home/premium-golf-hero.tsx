@@ -48,14 +48,13 @@ export type LeanPublicHeroProps = {
 function ChristmasSkyBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* Van neutrals: white → off-white cream (no sky blue) */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#ffffff_0%,#faf8f3_50%,#f7f4ec_100%)]" />
-      {/* Subtle sparkles — soft forest/lime/yellow so they read on white/cream */}
+      {/* Poster sunny sky → ice → soft cream */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,#42aef7_0%,#7fc8f9_18%,#e2f4fe_48%,#ffffff_78%,#f7f4ec_100%)]" />
       <div
-        className="absolute inset-0 opacity-55"
+        className="absolute inset-0 opacity-50"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 12% 14%, rgba(11,77,59,0.12) 0 2px, transparent 3px), radial-gradient(circle at 28% 8%, rgba(112,160,0,0.18) 0 1.5px, transparent 3px), radial-gradient(circle at 48% 18%, rgba(11,77,59,0.1) 0 2px, transparent 3px), radial-gradient(circle at 68% 10%, rgba(236,184,4,0.16) 0 1.5px, transparent 3px), radial-gradient(circle at 84% 16%, rgba(11,77,59,0.1) 0 2px, transparent 3px), radial-gradient(circle at 92% 28%, rgba(168,204,0,0.14) 0 1.5px, transparent 3px)'
+            'radial-gradient(circle at 12% 14%, rgba(255,255,255,0.85) 0 2px, transparent 3px), radial-gradient(circle at 28% 8%, rgba(233,212,35,0.35) 0 1.5px, transparent 3px), radial-gradient(circle at 48% 18%, rgba(255,255,255,0.7) 0 2px, transparent 3px), radial-gradient(circle at 68% 10%, rgba(188,209,27,0.28) 0 1.5px, transparent 3px), radial-gradient(circle at 84% 16%, rgba(255,255,255,0.65) 0 2px, transparent 3px), radial-gradient(circle at 92% 28%, rgba(240,182,82,0.22) 0 1.5px, transparent 3px)'
         }}
       />
     </div>
