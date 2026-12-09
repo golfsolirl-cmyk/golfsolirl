@@ -9,6 +9,7 @@ import { buildGsolMasterDocumentPdf } from './gsol-master-document-pdf.mjs'
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml } from './email-layout.mjs'
 import { emailFonts, escapeHtml, gs } from './branded-email-shell.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
+import { transferRebookSettlementBlock } from '../shared/transfer-rebook-guard.mjs'
 
 export const UNPAID_HOLD_DAYS = 3
 const HOLD_MS = UNPAID_HOLD_DAYS * 24 * 60 * 60 * 1000
@@ -256,13 +257,16 @@ export const handleTransferRebook = async (body, env = process.env, meta = {}) =
   if ((Number(row.payment_attempt) || 1) >= 2) {
     throwStatus('This booking was already reopened once. It cannot be started again.', 409)
   }
+  const settlementBlock = transferRebookSettlementBlock(row)
+  if (settlementBlock) {
+    throwStatus(settlementBlock, 409)
+  }
 
   const now = new Date().toISOString()
   const { data: updated, error: upErr } = await admin
     .from('transfer_bookings')
     .update({
       status: 'pending',
-      payment_status: 'unpaid',
       payment_attempt: 2,
       cancel_reason: null,
       unpaid_deadline_at: unpaidDeadlineFrom(),
@@ -270,6 +274,8 @@ export const handleTransferRebook = async (body, env = process.env, meta = {}) =
     })
     .eq('id', bookingId)
     .eq('status', 'cancelled')
+    .eq('cancel_reason', 'unpaid_timeout')
+    .eq('payment_status', 'unpaid')
     .select('id, client_email, client_display_name, pickup_label, dropoff_label, enquiry_reference_id, admin_price_eur')
     .maybeSingle()
   if (upErr) throwStatus(upErr.message, 500)
