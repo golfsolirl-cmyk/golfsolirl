@@ -9,6 +9,7 @@ import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-p
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 import { buildWebsiteQuotePdfBytes } from './website-quote-pdf.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
+import { expectedGrossMatchesQuote } from '../shared/commercial-field-lock.mjs'
 
 const fmtEur = (n) =>
   new Intl.NumberFormat('en-IE', {
@@ -100,6 +101,11 @@ export const handleSendWebsiteQuoteEmail = async (body, env = process.env, meta 
       : build.id.slice(0, 12)
 
   const gross = Number(cfg.adminQuote.grossTotalEur)
+  if (!expectedGrossMatchesQuote(body?.expectedGrossEur, gross)) {
+    const err = new Error('The saved quote changed before the email was sent. Save the price again.')
+    err.statusCode = 409
+    throw err
+  }
   const dep = Number(cfg.adminQuote.deposit20Eur)
   const bal = Number(cfg.adminQuote.balance80Eur)
 

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { profileOwnsEnquiryReference } from '../shared/commercial-field-lock.mjs'
 import { pastDatetimeLocalErrorMessage } from '../shared/travel-date-bounds.mjs'
 
 const isLikelyEnquiryReferenceId = (value) => /^GSI-[A-Z0-9-]+$/i.test(String(value ?? '').trim())
@@ -156,6 +157,26 @@ export const handlePortalTripWorkspaceSave = async (payload, env = process.env, 
 
   const userId = userData.user.id
   const ref = draft.referenceId
+  const loginEmail = typeof userData.user.email === 'string' ? userData.user.email.trim() : ''
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('email, account_reference_id')
+    .eq('id', userId)
+    .maybeSingle()
+  const profileEmail = (typeof profile?.email === 'string' && profile.email.trim()) || loginEmail
+  let enquiryEmail = ''
+  if (isLikelyEnquiryReferenceId(ref) && !/^GSI-PENDING$/i.test(ref)) {
+    const { data: enquiry } = await admin.from('enquiries').select('email').eq('reference_id', ref).maybeSingle()
+    enquiryEmail = typeof enquiry?.email === 'string' ? enquiry.email : ''
+  }
+  const refOwned = profileOwnsEnquiryReference({
+    referenceId: ref,
+    profileEmail,
+    accountReferenceId: profile?.account_reference_id,
+    enquiryEmail
+  })
+  const referenceToStamp = refOwned ? ref : ''
 
   const { data: rows, error: listErr } = await admin
     .from('package_builds')
@@ -186,7 +207,7 @@ export const handlePortalTripWorkspaceSave = async (payload, env = process.env, 
   const now = new Date().toISOString()
 
   if (target) {
-    const merged = mergePortalTripWorkspaceIntoConfig(target.config, draft, ref, notifyAdmin)
+    const merged = mergePortalTripWorkspaceIntoConfig(target.config, draft, referenceToStamp, notifyAdmin)
     const { error: updErr } = await admin
       .from('package_builds')
       .update({ config: merged, updated_at: now })
@@ -206,16 +227,16 @@ export const handlePortalTripWorkspaceSave = async (payload, env = process.env, 
     {
       version: 3,
       formKey: 'trip_service_cta',
-      enquiryReferenceId: isLikelyEnquiryReferenceId(ref) ? ref : '',
+      enquiryReferenceId: referenceToStamp,
       submittedAt: now,
       fields: {}
     },
     draft,
-    ref,
+    referenceToStamp,
     notifyAdmin
   )
 
-  const label = isLikelyEnquiryReferenceId(ref) ? `trip service cta · ${ref}` : 'trip service cta · saved preferences'
+  const label = referenceToStamp ? `trip service cta · ${referenceToStamp}` : 'trip service cta · saved preferences'
 
   const { data: inserted, error: insErr } = await admin
     .from('package_builds')
