@@ -1964,7 +1964,7 @@ export function AdminDashboardPage() {
     setPackageBuilds((prev) => prev.map((b) => (b.id === detailRow.id ? { ...b, config: nextConfig } : b)))
 
     const token = session.access_token
-    const payNote = await syncWebsiteQuotePaymentNote(detailRow.id, token)
+    const payNote = await syncWebsiteQuotePaymentNote(detailRow.id, token, gross)
 
     let emailNote = ''
     if (token) {
@@ -1975,7 +1975,7 @@ export function AdminDashboardPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ packageBuildId: detailRow.id })
+          body: JSON.stringify({ packageBuildId: detailRow.id, expectedGrossEur: gross })
         })
         const data = (await res.json().catch(() => ({}))) as { message?: string }
         if (!res.ok) {
@@ -2037,7 +2037,7 @@ export function AdminDashboardPage() {
     setPackageBuilds((prev) => prev.map((b) => (b.id === row.id ? { ...b, config: nextConfig } : b)))
 
     const token = session.access_token
-    const payNote = await syncWebsiteQuotePaymentNote(row.id, token)
+    const payNote = await syncWebsiteQuotePaymentNote(row.id, token, gross)
 
     let emailNote = ''
     if (token) {
@@ -2048,7 +2048,7 @@ export function AdminDashboardPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ packageBuildId: row.id })
+          body: JSON.stringify({ packageBuildId: row.id, expectedGrossEur: gross })
         })
         const data = (await res.json().catch(() => ({}))) as { message?: string }
         if (!res.ok) {

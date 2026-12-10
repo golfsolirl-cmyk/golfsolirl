@@ -7,6 +7,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
 import { publishTransferAdminPricePortalPdfs } from './transfer-portal-publish-admin-price-pdfs.mjs'
+import {
+  expectedGrossMatchesQuote,
+  profileOwnsEnquiryReference,
+  transferBelongsToPackageOwner
+} from '../shared/commercial-field-lock.mjs'
 
 const TOURISM_VAT_RATE = 0.135
 
@@ -182,29 +187,55 @@ export const handleSyncWebsiteQuotePortalPayment = async (body, env = process.en
     throwStatus('Package has no client owner — link a portal profile first.', 400)
   }
 
+  const { data: ownerProfile } = await admin
+    .from('profiles')
+    .select('id, email, account_reference_id')
+    .eq('id', ownerId)
+    .maybeSingle()
+
   const gross = quote.grossTotalEur
+  if (!expectedGrossMatchesQuote(body?.expectedGrossEur, gross)) {
+    throwStatus('The saved quote changed before it could be published. Save the price again.', 409)
+  }
   const vatTreatment = vatTreatmentFromRate(quote.vatRate)
   const now = new Date().toISOString()
 
-  /** @type {{ id: string, payment_status: string | null } | null} */
+  let enquiryOwned = false
+  if (enquiryRef) {
+    const { data: enquiryOwnerRow } = await admin
+      .from('enquiries')
+      .select('id, email, reference_id')
+      .eq('reference_id', enquiryRef)
+      .maybeSingle()
+    enquiryOwned = profileOwnsEnquiryReference({
+      referenceId: enquiryRef,
+      profileEmail: ownerProfile?.email,
+      accountReferenceId: ownerProfile?.account_reference_id,
+      enquiryEmail: enquiryOwnerRow?.email
+    })
+  }
+
+  const acceptTransfer = (row) => (transferBelongsToPackageOwner(row, ownerId, ownerProfile) ? row : null)
+
+  /** @type {{ id: string, payment_status: string | null, client_user_id?: string | null } | null} */
   let transferRow = null
 
-  if (enquiryRef) {
+  if (enquiryRef && enquiryOwned) {
     const { data: byRef } = await admin
       .from('transfer_bookings')
-      .select('id, payment_status, package_build_id')
+      .select('id, payment_status, package_build_id, client_user_id, client_email')
       .eq('enquiry_reference_id', enquiryRef)
       .maybeSingle()
-    transferRow = byRef ?? null
+    transferRow = acceptTransfer(byRef)
   }
 
   if (!transferRow) {
     const { data: byPkg } = await admin
       .from('transfer_bookings')
-      .select('id, payment_status, package_build_id')
+      .select('id, payment_status, package_build_id, client_user_id, client_email')
       .eq('package_build_id', packageBuildId)
       .maybeSingle()
-    transferRow = byPkg ?? null
+    transferRow = acceptTransfer(byPkg)
   }
 
   const payStatus = String(transferRow?.payment_status ?? 'unpaid').toLowerCase()
@@ -246,12 +277,14 @@ export const handleSyncWebsiteQuotePortalPayment = async (body, env = process.en
     return { ok: true, mode: 'skipped', reason: 'already_paid', bookingId: transferRow.id }
   }
 
-  if (!enquiryRef) {
+  if (!enquiryRef || !enquiryOwned) {
     return {
       ok: true,
       mode: 'quote_only',
-      reason: 'no_enquiry_ref',
-      message: 'Quote saved on package; no enquiry reference to attach a payment row.'
+      reason: enquiryRef ? 'enquiry_not_owned' : 'no_enquiry_ref',
+      message: enquiryRef
+        ? 'Quote saved on package; that enquiry reference belongs to a different guest, so no payment row was updated.'
+        : 'Quote saved on package; no enquiry reference to attach a payment row.'
     }
   }
 

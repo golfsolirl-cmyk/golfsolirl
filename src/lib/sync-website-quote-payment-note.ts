@@ -1,7 +1,8 @@
 /** Human-readable admin feedback after POST /api/sync-website-quote-payment */
 export const syncWebsiteQuotePaymentNote = async (
   packageBuildId: string,
-  token: string | undefined
+  token: string | undefined,
+  expectedGrossEur?: number
 ): Promise<string> => {
   if (!token) {
     return ' Sign in again to publish Pay buttons on the client dashboard.'
@@ -13,7 +14,10 @@ export const syncWebsiteQuotePaymentNote = async (
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`
       },
-      body: JSON.stringify({ packageBuildId })
+      body: JSON.stringify({
+        packageBuildId,
+        ...(typeof expectedGrossEur === 'number' ? { expectedGrossEur } : {})
+      })
     })
     const data = (await res.json().catch(() => ({}))) as {
       message?: string
