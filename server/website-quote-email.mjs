@@ -9,6 +9,7 @@ import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-p
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
 import { buildWebsiteQuotePdfBytes } from './website-quote-pdf.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
+import { quoteFollowUpAmountDueEur } from './transfer-payment-amounts.mjs'
 
 const fmtEur = (n) =>
   new Intl.NumberFormat('en-IE', {
@@ -103,6 +104,26 @@ export const handleSendWebsiteQuoteEmail = async (body, env = process.env, meta 
   const dep = Number(cfg.adminQuote.deposit20Eur)
   const bal = Number(cfg.adminQuote.balance80Eur)
 
+  let paymentStatus = ''
+  let amountReceived = null
+  if (ref && ref !== build.id.slice(0, 12)) {
+    const { data: booking } = await supabase
+      .from('transfer_bookings')
+      .select('payment_status, amount_received_eur')
+      .eq('enquiry_reference_id', ref)
+      .maybeSingle()
+    paymentStatus = String(booking?.payment_status ?? '')
+    amountReceived = booking?.amount_received_eur ?? null
+  }
+  const amountDue = quoteFollowUpAmountDueEur({
+    paymentStatus,
+    grossEur: gross,
+    amountReceivedEur: amountReceived,
+    depositEur: dep
+  })
+  const settled = String(paymentStatus).toLowerCase()
+  const balanceFollowUp = settled === 'deposit' || settled === 'paid'
+
   const pdfBytes = await buildWebsiteQuotePdfBytes({
     label: typeof build.label === 'string' ? build.label : null,
     config: /** @type {Record<string, unknown>} */ (cfg)
@@ -110,27 +131,43 @@ export const handleSendWebsiteQuoteEmail = async (body, env = process.env, meta 
 
   const filename = `golf-sol-quote-${ref.replace(/[^\w.-]+/g, '-')}.pdf`
   const bank = await loadSitePaymentForEmail(env)
-  const payment = paymentBlockFromSettings(bank, {
-    paymentReference: ref,
-    amountDueEur: Number.isFinite(dep) && dep > 0 ? dep : Number.isFinite(gross) ? gross : null
-  })
+  const payment =
+    amountDue >= 0.5
+      ? paymentBlockFromSettings(bank, {
+          paymentReference: ref,
+          amountDueEur: amountDue
+        })
+      : null
   const site = getGsolSiteUrl().replace(/\/+$/, '')
 
   const subject = `Your Golf Sol Ireland quote — ${ref}`
+  const lead = balanceFollowUp
+    ? amountDue >= 0.5
+      ? 'A PDF is attached. Your deposit is already on file. Pay only the remaining balance by bank transfer, or open your trip desk.'
+      : 'A PDF is attached. The amount already received covers this quote. Nothing further is due.'
+    : 'A PDF is attached. Pay the deposit by bank transfer using the reference below, or open your trip desk.'
+  const rows = balanceFollowUp
+    ? [
+        ['Total (incl. Irish VAT)', fmtEur(gross)],
+        ['Already received', fmtEur(Number(amountReceived) || 0)],
+        ['Balance due', fmtEur(amountDue)],
+        ['Reference', ref]
+      ]
+    : [
+        ['Total (incl. Irish VAT)', fmtEur(gross)],
+        ['Deposit due', fmtEur(dep)],
+        ['Balance', fmtEur(bal)],
+        ['Reference', ref]
+      ]
   const html = finalizeGsolEmailHtml(
     buildLeanTransactionalEmailHtml({
       documentTitle: subject,
       preheader: `Your quote ${ref} · ${fmtEur(gross)} total.`,
       kicker: `Quote · ${ref}`,
       title: `Your quote is ready, ${first}.`,
-      lead: 'A PDF is attached. Pay the deposit by bank transfer using the reference below, or open your trip desk.',
-      rows: [
-        ['Total (incl. Irish VAT)', fmtEur(gross)],
-        ['Deposit due', fmtEur(dep)],
-        ['Balance', fmtEur(bal)],
-        ['Reference', ref]
-      ],
-      payment,
+      lead,
+      rows,
+      ...(payment ? { payment } : {}),
       cta: { href: `${site}/dashboard`, label: 'Open your trip desk' }
     })
   )

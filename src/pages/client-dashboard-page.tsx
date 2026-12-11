@@ -1896,6 +1896,7 @@ export function ClientDashboardPage() {
       paymentStatus: r.payment_status ?? null,
       depositPercent: r.deposit_percent ?? null,
       adminPriceEur: r.admin_price_eur ?? null,
+      amountReceivedEur: r.amount_received_eur ?? null,
       nextAvailableDriver: r.next_available_driver === true
     }
   }, [transferServiceCardBookingId, transferBookingsPortal])
@@ -1909,6 +1910,7 @@ export function ClientDashboardPage() {
         admin_price_eur: t.admin_price_eur ?? null,
         deposit_percent: t.deposit_percent ?? null,
         payment_status: t.payment_status ?? null,
+        amount_received_eur: t.amount_received_eur ?? null,
         next_available_driver: t.next_available_driver ?? null,
         scheduled_at: t.scheduled_at
       })),

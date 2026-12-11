@@ -62,3 +62,42 @@ export const depositAmountEur = (gross, pct) => round2((gross * pct) / 100)
 
 /** Remainder of gross after deposit pct. */
 export const balanceAmountEur = (gross, pct) => round2((gross * (100 - pct)) / 100)
+
+/**
+ * Balance still due after a deposit is on file.
+ * Uses the euros actually received when that figure is stored, so a later
+ * quote revision does not charge another full (100 − pct)% of the new total.
+ * Falls back to the percent split when nothing has been recorded yet.
+ *
+ * @param {number} gross
+ * @param {number} pct
+ * @param {unknown} amountReceived
+ */
+export const balanceDueAfterDepositEur = (gross, pct, amountReceived) => {
+  const g = Number(gross)
+  if (!Number.isFinite(g) || g <= 0) return 0
+  const received = Number(amountReceived)
+  if (Number.isFinite(received) && received > 0) {
+    return round2(Math.max(0, g - received))
+  }
+  return balanceAmountEur(g, pct)
+}
+
+/**
+ * Amount a website-quote email should ask for right now.
+ * Paid trips are not asked for a fresh deposit. A deposit already on file
+ * is subtracted from the new total. First quotes still ask for the deposit.
+ *
+ * @param {{ paymentStatus?: unknown, grossEur?: unknown, amountReceivedEur?: unknown, depositEur?: unknown }} input
+ */
+export const quoteFollowUpAmountDueEur = ({ paymentStatus, grossEur, amountReceivedEur, depositEur }) => {
+  const pay = String(paymentStatus ?? '').toLowerCase()
+  const gross = Number(grossEur)
+  if (pay === 'paid') return 0
+  if (pay === 'deposit') {
+    return balanceDueAfterDepositEur(gross, 20, amountReceivedEur)
+  }
+  const dep = Number(depositEur)
+  if (Number.isFinite(dep) && dep > 0) return round2(dep)
+  return Number.isFinite(gross) && gross > 0 ? round2(gross) : 0
+}
