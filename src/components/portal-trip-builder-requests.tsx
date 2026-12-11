@@ -8,10 +8,8 @@ import {
   type PortalInterestTicketRow
 } from '../lib/portal-interest-tickets'
 import {
-  balanceAmountEur,
-  depositAmountEur,
-  normalizedDepositPercent,
   resolveTransferPaymentBadgeStatus,
+  transferAmountReceivedEur,
   transferPaymentBadgeLabel,
   transferPaymentFullUpfront,
   type TransferPaymentBreakdownInput
@@ -26,6 +24,7 @@ export type TripBuilderTransferLine = TransferPaymentBreakdownInput & {
   readonly id: string
   readonly pickup_label: string
   readonly dropoff_label: string
+  readonly amount_received_eur?: number | null
 }
 
 const paidAndAwaitingForTransfer = (t: TripBuilderTransferLine): { paid: number; awaiting: number; gross: number } => {
@@ -41,10 +40,9 @@ const paidAndAwaitingForTransfer = (t: TripBuilderTransferLine): { paid: number;
     return { paid: gross, awaiting: 0, gross }
   }
   if (badge === 'deposit_paid') {
-    const pct = normalizedDepositPercent(t.deposit_percent)
-    const dep = depositAmountEur(gross, pct)
-    const bal = balanceAmountEur(gross, pct)
-    return { paid: dep, awaiting: bal, gross }
+    const paid = transferAmountReceivedEur(t)
+    const awaiting = Math.max(0, Math.round((gross - paid) * 100) / 100)
+    return { paid, awaiting, gross }
   }
   // unpaid — full amount awaiting (even if ASAP full-upfront)
   void transferPaymentFullUpfront(t)

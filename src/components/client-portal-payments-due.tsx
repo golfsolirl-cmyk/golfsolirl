@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { HowToPayTarget } from './how-to-pay-modal'
 import {
   balanceAmountEur,
+  balanceDueAfterDepositEur,
   clientTransferOperationalStatusLabel,
   depositAmountEur,
   formatBalanceDueLine,
@@ -205,7 +206,10 @@ export function ClientPortalPaymentsDue(props: {
       typeof t.admin_price_eur === 'number' && Number.isFinite(t.admin_price_eur) ? t.admin_price_eur : 0
     const pct = normalizedDepositPercent(t.deposit_percent)
     const dep = depositAmountEur(gross, pct)
-    const bal = balanceAmountEur(gross, pct)
+    const bal =
+      phase === 'balance'
+        ? balanceDueAfterDepositEur(gross, pct, t.amount_received_eur)
+        : balanceAmountEur(gross, pct)
     const amount = phase === 'full' ? gross : phase === 'deposit' ? dep : bal
     const amountLabel =
       phase === 'full' ? 'Pay in full' : phase === 'deposit' ? 'Deposit due now' : 'Balance due now'
@@ -347,7 +351,10 @@ export function ClientPortalPaymentsDue(props: {
             const fullUpfront = transferPaymentFullUpfront(t)
             const pct = normalizedDepositPercent(t.deposit_percent)
             const depEur = depositAmountEur(gross, pct)
-            const balEur = balanceAmountEur(gross, pct)
+            const balEur =
+              pay === 'deposit'
+                ? balanceDueAfterDepositEur(gross, pct, t.amount_received_eur)
+                : balanceAmountEur(gross, pct)
             const dueLine = !fullUpfront ? formatBalanceDueLine(t.scheduled_at) : null
 
             return (
@@ -408,7 +415,7 @@ export function ClientPortalPaymentsDue(props: {
                         <Building2 className="mr-2 h-4 w-4" aria-hidden />
                         How to pay deposit {formatEurInline(depEur)}
                       </LuxuryButton>
-                    ) : (
+                    ) : balEur >= 0.5 ? (
                       <LuxuryButton
                         className="!px-5 !py-2.5"
                         disabled={!props.onHowToPay}
@@ -419,6 +426,8 @@ export function ClientPortalPaymentsDue(props: {
                         <Building2 className="mr-2 h-4 w-4" aria-hidden />
                         How to pay balance {formatEurInline(balEur)}
                       </LuxuryButton>
+                    ) : (
+                      <p className="self-center text-sm font-semibold text-forest-800">Deposit covers this quote.</p>
                     )}
                   </div>
                 </div>

@@ -28,6 +28,23 @@ export const depositAmountEur = (gross: number, pct: number): number => round2((
 /** Remainder of gross after deposit pct (e.g. 80% when pct is 20). */
 export const balanceAmountEur = (gross: number, pct: number): number => round2((gross * (100 - pct)) / 100)
 
+/**
+ * Balance still due once a deposit is recorded.
+ * Subtracts euros already received so a revised total is not charged as a fresh percent split.
+ */
+export const balanceDueAfterDepositEur = (
+  gross: number,
+  pct: number,
+  amountReceived: number | null | undefined
+): number => {
+  if (!Number.isFinite(gross) || gross <= 0) return 0
+  const received = Number(amountReceived)
+  if (Number.isFinite(received) && received > 0) {
+    return round2(Math.max(0, gross - received))
+  }
+  return balanceAmountEur(gross, pct)
+}
+
 /** Human-readable instant: 48 hours before scheduled pickup (Europe/Málaga display via local browser). */
 export const balanceDueInstant = (scheduledAtIso: string | null | undefined): Date | null => {
   const s = scheduledAtIso == null ? '' : String(scheduledAtIso).trim()

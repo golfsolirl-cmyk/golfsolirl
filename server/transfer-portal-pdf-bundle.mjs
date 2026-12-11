@@ -6,7 +6,7 @@ import { pdfEmailTheme } from './pdf-email-brand.mjs'
 import { sanitizeStandardFontText } from '../shared/pdf-winansi-sanitize.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
 import {
-  balanceAmountEur,
+  balanceDueAfterDepositEur,
   depositAmountEur,
   isTransferFullUpfront,
   normalizedDepositPercent
@@ -267,7 +267,7 @@ export const createTransferPaymentReceiptPdf = async (ctx) => {
     notes.push(`Trip total: ${formatEur(gross)}.`)
   }
   if (ctx.receiptType === 'deposit' && Number.isFinite(gross) && gross > 0) {
-    const rem = balanceAmountEur(gross, pct)
+    const rem = balanceDueAfterDepositEur(gross, pct, ctx.booking?.amount_received_eur)
     notes.push(`Balance still due: ${formatEur(rem)}.`)
   } else if (ctx.receiptType === 'paid_in_full') {
     notes.push('Nothing further is due on this trip total.')

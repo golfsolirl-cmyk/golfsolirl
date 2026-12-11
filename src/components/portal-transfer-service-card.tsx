@@ -4,6 +4,7 @@
 
 import {
   balanceAmountEur,
+  balanceDueAfterDepositEur,
   depositAmountEur,
   formatBalanceDueLine,
   normalizedDepositPercent,
@@ -26,6 +27,7 @@ export type PortalTransferServiceCardModel = {
   paymentStatus: string | null
   depositPercent: number | null
   adminPriceEur: number | null
+  amountReceivedEur?: number | null
   nextAvailableDriver?: boolean
 }
 
@@ -54,8 +56,19 @@ export function PortalTransferServiceCard(props: { readonly transfer: PortalTran
     scheduled_at: t.scheduledAt,
     admin_price_eur: gross
   })
-  const depEur = gross !== null ? depositAmountEur(gross, pct) : null
-  const balEur = gross !== null ? balanceAmountEur(gross, pct) : null
+  const recorded = Number(t.amountReceivedEur)
+  const depEur =
+    gross !== null
+      ? pay === 'deposit' && Number.isFinite(recorded) && recorded > 0
+        ? recorded
+        : depositAmountEur(gross, pct)
+      : null
+  const balEur =
+    gross !== null
+      ? pay === 'deposit'
+        ? balanceDueAfterDepositEur(gross, pct, t.amountReceivedEur)
+        : balanceAmountEur(gross, pct)
+      : null
   const dueLine = !fullUp ? formatBalanceDueLine(t.scheduledAt) : null
 
   return (
@@ -93,8 +106,7 @@ export function PortalTransferServiceCard(props: { readonly transfer: PortalTran
               <p className="font-display text-2xl font-bold tracking-tight text-white md:text-3xl">{formatEur(gross)}</p>
               {!fullUp && pay === 'deposit' && depEur !== null ? (
                 <p className="mt-1 font-ge text-[0.7rem] text-emerald-100/90">
-                  Your card deposit recorded: <span className="font-semibold text-white">{formatEur(depEur)}</span> ({pct}% of
-                  this quote).
+                  Deposit recorded: <span className="font-semibold text-white">{formatEur(depEur)}</span>.
                 </p>
               ) : null}
             </div>

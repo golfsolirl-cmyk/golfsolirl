@@ -11,7 +11,7 @@ import {
 import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
 import { loadPaymentTripRows, publishTransferPortalPaymentReceipt } from './transfer-portal-publish-payment-pdf.mjs'
 import {
-  balanceAmountEur,
+  balanceDueAfterDepositEur,
   depositAmountEur,
   normalizedDepositPercent
 } from './transfer-payment-amounts.mjs'
@@ -144,7 +144,8 @@ export const computeTransferPaymentAmounts = (booking, paymentKind, stripeAmount
   const gross = Number(booking.admin_price_eur)
   const pct = normalizedDepositPercent(booking.deposit_percent)
   const grossEur = Number.isFinite(gross) && gross > 0 ? gross : undefined
-  const balanceEur = grossEur != null ? balanceAmountEur(grossEur, pct) : undefined
+  const balanceEur =
+    grossEur != null ? balanceDueAfterDepositEur(grossEur, pct, booking.amount_received_eur) : undefined
   const depositEur = grossEur != null ? depositAmountEur(grossEur, pct) : undefined
 
   const fromStripe =

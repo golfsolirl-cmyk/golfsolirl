@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 
 import { createClient } from '@supabase/supabase-js'
 import {
-  balanceAmountEur,
+  balanceDueAfterDepositEur,
   balanceDueReminderIso,
   depositAmountEur,
   isTransferFullUpfront,
@@ -118,7 +118,7 @@ export const markTransferBookingPaid = async (supabase, bookingId, session, paym
   const { data: row, error: loadErr } = await supabase
     .from('transfer_bookings')
     .select(
-      'id, payment_status, admin_price_eur, deposit_percent, scheduled_at, next_available_driver, stripe_payment_intent_id, stripe_checkout_session_id'
+      'id, payment_status, admin_price_eur, deposit_percent, amount_received_eur, scheduled_at, next_available_driver, stripe_payment_intent_id, stripe_checkout_session_id'
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -292,7 +292,7 @@ export const markTransferBookingPaid = async (supabase, bookingId, session, paym
     const pct = normalizedDepositPercent(row.deposit_percent)
     let fallback = Number.isFinite(gross) && gross > 0 ? gross : 0
     if (kind === 'balance' && Number.isFinite(gross) && gross > 0) {
-      fallback = balanceAmountEur(gross, pct)
+      fallback = balanceDueAfterDepositEur(gross, pct, row.amount_received_eur)
     }
     const cents = /** @type {unknown} */ (session.amount_total)
     const fromStripe = typeof cents === 'number' && Number.isFinite(cents) ? cents / 100 : null

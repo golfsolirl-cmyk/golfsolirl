@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, Check, FileText, CreditCard, BadgeCheck, Mail, Hash, Phone } from 'lucide-react'
 import {
   balanceAmountEur,
+  balanceDueAfterDepositEur,
   clientTransferOperationalStatusLabel,
   depositAmountEur,
   formatBalanceDueLine,
@@ -248,7 +249,12 @@ export function ClientPortalIdentityHero(props: {
                 const fullUpfront = transferPaymentFullUpfront(t)
                 const pct = normalizedDepositPercent(t.deposit_percent)
                 const depEur = gross !== null ? depositAmountEur(gross, pct) : null
-                const balEur = gross !== null ? balanceAmountEur(gross, pct) : null
+                const balEur =
+                  gross !== null
+                    ? pay === 'deposit'
+                      ? balanceDueAfterDepositEur(gross, pct, t.amount_received_eur)
+                      : balanceAmountEur(gross, pct)
+                    : null
                 const dueLine = !fullUpfront ? formatBalanceDueLine(t.scheduled_at) : null
                 const showPay =
                   t.status !== 'cancelled' &&
@@ -350,7 +356,7 @@ export function ClientPortalIdentityHero(props: {
                           </button>
                         </>
                       ) : null}
-                      {showPay && !fullUpfront && pay === 'deposit' ? (
+                      {showPay && !fullUpfront && pay === 'deposit' && (balEur ?? 0) >= 0.5 ? (
                         <button
                           className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/50 bg-fairway-500/25 px-2 py-1 font-ge text-xs font-bold uppercase tracking-[0.1em] text-fairway-50 transition hover:bg-fairway-500/40 disabled:opacity-50"
                           disabled={payBusy}
@@ -367,6 +373,9 @@ export function ClientPortalIdentityHero(props: {
                           <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden />
                           {payBusy && payBusyPhase === 'balance' ? 'Redirecting…' : `Pay balance ${formatEurInline(balEur!)}`}
                         </button>
+                      ) : null}
+                      {showPay && !fullUpfront && pay === 'deposit' && (balEur ?? 0) < 0.5 ? (
+                        <span className="font-ge text-xs font-semibold text-fairway-50">Deposit covers this quote.</span>
                       ) : null}
                       {typeof t.admin_price_eur === 'number' &&
                       Number.isFinite(t.admin_price_eur) &&

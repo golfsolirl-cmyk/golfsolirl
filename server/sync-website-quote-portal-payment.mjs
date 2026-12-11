@@ -213,8 +213,12 @@ export const handleSyncWebsiteQuotePortalPayment = async (body, env = process.en
     const patch = {
       admin_price_eur: gross,
       admin_price_vat_treatment: vatTreatment,
-      deposit_percent: 20,
       updated_at: now
+    }
+    // A deposit already collected must keep its recorded percent. Resetting it
+    // to 20% would recompute the balance as if that deposit never happened.
+    if (payStatus !== 'deposit') {
+      patch.deposit_percent = 20
     }
     if (!transferRow.package_build_id) {
       patch.package_build_id = packageBuildId

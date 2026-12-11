@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import {
-  balanceAmountEur,
+  balanceDueAfterDepositEur,
   depositAmountEur,
   isTransferFullUpfront,
   normalizedDepositPercent
@@ -141,7 +141,7 @@ export const handleTransferStripeCheckout = async (body, env = process.env, meta
   const { data: booking, error: bErr } = await admin
     .from('transfer_bookings')
     .select(
-      'id, client_user_id, client_email, enquiry_reference_id, pickup_label, dropoff_label, admin_price_eur, payment_status, deposit_percent, scheduled_at, next_available_driver'
+      'id, client_user_id, client_email, enquiry_reference_id, pickup_label, dropoff_label, admin_price_eur, payment_status, deposit_percent, amount_received_eur, scheduled_at, next_available_driver'
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -209,9 +209,17 @@ export const handleTransferStripeCheckout = async (body, env = process.env, meta
       throwStatus('Your deposit is already on file. Use Pay balance for the remainder.', 400)
     }
     paymentKind = 'balance'
-    amountEur = balanceAmountEur(gross, pct)
-    productTitle = `Costa transfer — balance (${100 - pct}% after deposit)`
-    productDetail = `Remaining balance after ${pct}% deposit on quoted €${gross.toFixed(2)}.`
+    amountEur = balanceDueAfterDepositEur(gross, pct, booking.amount_received_eur)
+    if (amountEur < 0.5) {
+      throwStatus('The amount already received covers this quote. Nothing further is due.', 400)
+    }
+    const receivedOnFile = Number(booking.amount_received_eur)
+    const receivedNote =
+      Number.isFinite(receivedOnFile) && receivedOnFile > 0
+        ? ` after €${receivedOnFile.toFixed(2)} already received`
+        : ` after the ${pct}% deposit`
+    productTitle = 'Costa transfer — balance'
+    productDetail = `Remaining balance on quoted €${gross.toFixed(2)}${receivedNote}.`
   } else {
     throwStatus('This transfer is not awaiting payment.', 400)
   }

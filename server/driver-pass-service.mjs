@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { readEnquiryFormFields } from '../shared/client-enquiry-document.mjs'
-import { balanceAmountEur, normalizedDepositPercent } from './transfer-payment-amounts.mjs'
+import { balanceDueAfterDepositEur, normalizedDepositPercent } from './transfer-payment-amounts.mjs'
 import { getGsolSiteUrl } from './site-url.mjs'
 
 const TOKEN_RE = /^[a-f0-9]{48}$/i
@@ -112,8 +112,6 @@ const statusBannerFor = (booking) => {
   }
   return 'not_paid'
 }
-
-const round2 = (n) => Math.round(n * 100) / 100
 
 /**
  * Ensure a booking has a driver_pass_token (idempotent).
@@ -285,7 +283,7 @@ export const handleDriverPassLookup = async (env = process.env, input = {}) => {
   const pct = normalizedDepositPercent(booking.deposit_percent)
   let balanceDueEur = null
   if (pay === 'deposit' && Number.isFinite(gross) && gross > 0) {
-    balanceDueEur = round2(balanceAmountEur(gross, pct))
+    balanceDueEur = balanceDueAfterDepositEur(gross, pct, booking.amount_received_eur)
   }
 
   const passengers = await passengersForBooking(db, booking)

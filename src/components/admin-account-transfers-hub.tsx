@@ -2,6 +2,7 @@ import { Car, Mail, MessageSquareText, Package } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   balanceAmountEur,
+  balanceDueAfterDepositEur,
   depositAmountEur,
   formatBalanceDueLine,
   normalizedDepositPercent,
@@ -32,6 +33,7 @@ type HubBookingRow = {
   balance_remind_at: string | null
   balance_remind_sent_at: string | null
   admin_price_eur: number | null
+  amount_received_eur?: number | null
   admin_price_vat_treatment: string | null
   assigned_driver_id: string | null
   stripe_payment_intent_id: string | null
@@ -353,7 +355,7 @@ export function AdminAccountTransfersHub(props: {
         supabase
           .from('transfer_bookings')
           .select(
-            'id, pickup_label, dropoff_label, status, scheduled_at, client_email, booking_source, enquiry_reference_id, package_build_id, payment_status, deposit_percent, balance_remind_at, balance_remind_sent_at, admin_price_eur, admin_price_vat_treatment, assigned_driver_id, stripe_payment_intent_id, stripe_checkout_session_id, transfer_refund_total_eur, transfer_refund_status, next_available_driver, created_at'
+            'id, pickup_label, dropoff_label, status, scheduled_at, client_email, booking_source, enquiry_reference_id, package_build_id, payment_status, deposit_percent, balance_remind_at, balance_remind_sent_at, admin_price_eur, amount_received_eur, admin_price_vat_treatment, assigned_driver_id, stripe_payment_intent_id, stripe_checkout_session_id, transfer_refund_total_eur, transfer_refund_status, next_available_driver, created_at'
           )
           .or(orParts.join(','))
           .order('created_at', { ascending: false })
@@ -801,7 +803,10 @@ export function AdminAccountTransfersHub(props: {
                 )
               }
               const dep = depositAmountEur(gross, pct)
-              const bal = balanceAmountEur(gross, pct)
+              const bal =
+                String(b.payment_status ?? '').toLowerCase() === 'deposit'
+                  ? balanceDueAfterDepositEur(gross, pct, b.amount_received_eur)
+                  : balanceAmountEur(gross, pct)
               const due = formatBalanceDueLine(b.scheduled_at)
               return (
                 <div className="space-y-1">
