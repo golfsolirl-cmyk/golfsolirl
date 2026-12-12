@@ -12,6 +12,8 @@ import {
   isPriceOfferReminderDue,
   parseEurAmount,
   isPriceOfferKind,
+  PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE,
+  priceOfferHasRecordedSettlement,
   priceOfferStatusLabel
 } from '../shared/price-offer.mjs'
 import { finalizeGsolEmailHtml } from './email-layout.mjs'
@@ -29,6 +31,28 @@ import { issuePriceOfferReceipt, issuePriceOfferRefundReceipt } from './price-of
 import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const TABLE = 'portal_price_offers'
+
+const SOURCE_TABLE_BY_KIND = {
+  extra_transfer: 'portal_extra_transfer_requests',
+  transfer_booking: 'transfer_bookings',
+  portal_invoice: 'portal_invoices',
+  interest_ticket: 'portal_interest_tickets',
+  desk_quote: 'desk_quotes',
+  package_build: 'package_builds'
+}
+
+const sourcePaymentOnFile = (row) => {
+  const pay = String(row?.payment_status || '').trim().toLowerCase()
+  return pay === 'paid' || pay === 'deposit' || pay === 'paid_in_full'
+}
+
+const sourceRowHasSettlement = async (admin, kind, sourceId) => {
+  const table = SOURCE_TABLE_BY_KIND[kind]
+  if (!table) return false
+  const { data, error } = await admin.from(table).select('*').eq('id', sourceId).maybeSingle()
+  if (error || !data) return false
+  return priceOfferHasRecordedSettlement(data) || sourcePaymentOnFile(data)
+}
 
 const throwStatus = (message, code = 400, extra = {}) => {
   const e = new Error(message)
@@ -253,6 +277,39 @@ export const syncSourceAfterOfferChange = async (admin, offer) => {
 }
 
 /**
+ * Refuse a resend when this source already has a paid or refunded offer.
+ * Re-applies the settled offer onto the source row so an earlier wipe is restored.
+ * Missing table is not an error — callers keep the pre-offer behaviour.
+ * @param {import('@supabase/supabase-js').SupabaseClient} admin
+ * @param {string} kind
+ * @param {string} sourceId
+ * @returns {Promise<{ missing?: boolean, offer: Record<string, unknown> | null }>}
+ */
+export const assertPriceOfferResendAllowed = async (admin, kind, sourceId) => {
+  const kindClean = String(kind || '').trim()
+  const sourceClean = String(sourceId || '').trim()
+  if (!isPriceOfferKind(kindClean) || !sourceClean) return { offer: null }
+  const { data: existing, error: findErr } = await admin
+    .from(TABLE)
+    .select('*')
+    .eq('kind', kindClean)
+    .eq('source_id', sourceClean)
+    .maybeSingle()
+  if (findErr) {
+    if (isMissingPriceOffersError(findErr)) return { missing: true, offer: null }
+    throwStatus(findErr.message, 500)
+  }
+  if (existing && priceOfferHasRecordedSettlement(existing)) {
+    await syncSourceAfterOfferChange(admin, existing)
+    throwStatus(PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE, 409, { code: 'SETTLED' })
+  }
+  if (await sourceRowHasSettlement(admin, kindClean, sourceClean)) {
+    throwStatus(PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE, 409, { code: 'SETTLED' })
+  }
+  return { offer: existing || null }
+}
+
+/**
  * Upsert a price offer when admin sends / re-sends a price (exported for other services).
  * @param {import('@supabase/supabase-js').SupabaseClient} admin
  * @param {{
@@ -297,17 +354,9 @@ export const upsertPriceOfferFromSend = async (admin, input) => {
     ...repriceResetPatch()
   }
 
-  const { data: existing, error: findErr } = await admin
-    .from(TABLE)
-    .select('id')
-    .eq('kind', kind)
-    .eq('source_id', sourceId)
-    .maybeSingle()
-
-  if (findErr) {
-    if (isMissingPriceOffersError(findErr)) return missingTableResult()
-    throwStatus(findErr.message, 500)
-  }
+  const loaded = await assertPriceOfferResendAllowed(admin, kind, sourceId)
+  if (loaded.missing) return missingTableResult()
+  const existing = loaded.offer
 
   let offer
   if (existing?.id) {

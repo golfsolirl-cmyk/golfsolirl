@@ -2811,13 +2811,6 @@ export function AdminDashboardPage() {
       if (parsed != null && parsed >= 0.5) {
         patch.client_quote_eur = parsed
         patch.price_sent_at = nowIso
-        patch.price_offer_status = 'priced'
-        patch.customer_accepted_at = null
-        patch.accepted_amount_eur = null
-        patch.payment_reminder_sent_at = null
-        patch.price_paid_at = null
-        patch.price_paid_by = null
-        patch.price_cancelled_at = null
       } else if (parsed == null) {
         patch.client_quote_eur = null
         patch.price_offer_status = null
@@ -2842,7 +2835,7 @@ export function AdminDashboardPage() {
       )
       if (parsed != null && parsed >= 0.5 && ticket?.owner_id && session?.access_token) {
         try {
-          await fetch('/api/price-offer', {
+          const offerRes = await fetch('/api/price-offer', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -2858,6 +2851,13 @@ export function AdminDashboardPage() {
               amountEur: parsed
             })
           })
+          if (!offerRes.ok) {
+            const offerBody = (await offerRes.json().catch(() => ({}))) as { message?: string }
+            setAdminTicketReplyMessage(
+              offerBody.message || 'This price already has a payment on file. The receipt was left in place.'
+            )
+            return
+          }
         } catch {
           /* degrade */
         }

@@ -29,5 +29,8 @@ export const priceOfferCancelledDetail: string
 export function priceOfferAdminStatusLabel(status: unknown): string
 export const priceOfferAdminUnpaidLabel: string
 export const PRICE_OFFER_ADMIN_FILTERS: readonly { readonly value: string; readonly label: string }[]
+export const PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE: string
+export function priceOfferHasRecordedSettlement(row: Record<string, unknown> | null | undefined): boolean
+export function transferPaymentAlreadyCollected(row: Record<string, unknown> | null | undefined): boolean
 export function isPriceOfferFrozen(status: unknown): boolean
 export function isPriceOfferExcludedFromPayTimers(row: Record<string, unknown>): boolean

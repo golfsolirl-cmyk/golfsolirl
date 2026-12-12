@@ -18,8 +18,13 @@ import {
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml, getGsolSiteUrl } from './email-layout.mjs'
 import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-payment-for-email.mjs'
 import { buildGsolCatalogEmail } from './gsol-transactional-catalog.mjs'
-import { amountsMatchEur, parseEurAmount } from '../shared/price-offer.mjs'
-import { upsertPriceOfferFromSend } from './price-offer-service.mjs'
+import {
+  amountsMatchEur,
+  parseEurAmount,
+  PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE,
+  priceOfferHasRecordedSettlement
+} from '../shared/price-offer.mjs'
+import { assertPriceOfferResendAllowed, upsertPriceOfferFromSend } from './price-offer-service.mjs'
 import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const TABLE = 'portal_extra_transfer_requests'
@@ -351,9 +356,17 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
       })
       .eq('id', id)
       .eq('owner_id', user.id)
+      .eq('status', 'priced')
       .select('*')
       .single()
-    if (upErr) throwStatus(upErr.message, 500)
+    if (upErr) {
+      if (upErr.code === 'PGRST116') {
+        throwStatus('This price is no longer available to accept. Refresh and try again.', 409, {
+          code: 'SETTLED'
+        })
+      }
+      throwStatus(upErr.message, 500)
+    }
 
     try {
       await admin
@@ -466,6 +479,20 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
       patch.status = st
     }
 
+    const { data: existingRow, error: existingErr } = await admin.from(TABLE).select('*').eq('id', id).maybeSingle()
+    if (existingErr) {
+      if (isMissingExtraTransferRequestsError(existingErr)) return missingTableResult()
+      throwStatus(existingErr.message, 500)
+    }
+    if (!existingRow) throwStatus('Request not found.', 404)
+    if (
+      patch.status &&
+      patch.status !== existingRow.status &&
+      priceOfferHasRecordedSettlement(existingRow)
+    ) {
+      throwStatus(PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE, 409, { code: 'SETTLED' })
+    }
+
     const { data, error } = await admin.from(TABLE).update(patch).eq('id', id).select('*').single()
     if (error) {
       if (isMissingExtraTransferRequestsError(error)) return missingTableResult()
@@ -485,6 +512,10 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
       throwStatus(loadErr.message, 500)
     }
     if (!row) throwStatus('Request not found.', 404)
+    if (priceOfferHasRecordedSettlement(row)) {
+      throwStatus(PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE, 409, { code: 'SETTLED' })
+    }
+    await assertPriceOfferResendAllowed(admin, 'extra_transfer', id)
 
     let price = Number(row.admin_price_eur)
     if (payload.adminPriceEur != null || payload.admin_price_eur != null) {
@@ -549,6 +580,7 @@ export const handleExtraTransferRequest = async (payload = {}, env = process.env
         paymentReference: payRef
       })
     } catch (e) {
+      if (e && typeof e === 'object' && e.code === 'SETTLED') throw e
       console.warn('[extra-transfer-request] price offer upsert', e instanceof Error ? e.message : e)
     }
     const bank = await loadSitePaymentForEmail(env)
