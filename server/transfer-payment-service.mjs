@@ -9,6 +9,11 @@ import { loadSitePaymentForEmail, paymentBlockFromSettings } from './load-site-p
 import { publishTransferAdminPricePortalPdfs } from './transfer-portal-publish-admin-price-pdfs.mjs'
 import { balanceDueReminderIso } from './transfer-payment-amounts.mjs'
 import {
+  PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE,
+  priceOfferHasRecordedSettlement,
+  transferPaymentAlreadyCollected
+} from '../shared/price-offer.mjs'
+import {
   resolveClientEmail,
   sendBookingEmailHtml,
   sendTransferPaymentCustomerEmails
@@ -225,6 +230,11 @@ export const handleTransferPaymentAdmin = async (body, env = process.env, meta =
     if (!row) {
       throwStatus('Booking not found.', 404)
     }
+    if (transferPaymentAlreadyCollected(row) || priceOfferHasRecordedSettlement(row)) {
+      throwStatus(PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE, 409, { code: 'SETTLED' })
+    }
+    const { assertPriceOfferResendAllowed } = await import('./price-offer-service.mjs')
+    await assertPriceOfferResendAllowed(admin, 'transfer_booking', bookingId)
     const bank = await loadSitePaymentForEmail(env)
     const built = buildTransferPaymentRequestEmail(row, null)
     const payment = paymentBlockFromSettings(bank, {

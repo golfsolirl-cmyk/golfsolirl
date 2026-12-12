@@ -925,9 +925,15 @@ export function AdminAccountTransfersHub(props: {
           </LuxuryButton>
           <LuxuryButton
             className="!px-3 !py-2 !text-xs !font-semibold !border-2 !border-chrome-700/35 !bg-chrome-100 !text-brand-950 hover:!bg-chrome-200/90 hover:!border-chrome-800/40"
-            disabled={reqBusy || !clientMail}
+            disabled={reqBusy || !clientMail || paySt === 'paid' || paySt === 'deposit'}
             onClick={() => void sendPaymentRequestEmail(b.id)}
-            title={!clientMail ? 'No client email on this transfer row' : 'Golf Sol email with How to pay (Monzo) on their trip desk'}
+            title={
+              !clientMail
+                ? 'No client email on this transfer row'
+                : paySt === 'paid' || paySt === 'deposit'
+                  ? 'Payment is already on file. This button does not send another charge.'
+                  : 'Golf Sol email with How to pay (Monzo) on their trip desk'
+            }
             type="button"
             variant="white"
           >

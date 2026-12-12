@@ -288,8 +288,14 @@ export function AdminExtraTransferRequestsPanel() {
                     <label className="flex items-center gap-2 font-ge text-sm text-forest-800">
                       Status
                       <select
-                        className="rounded-lg border border-forest-200 bg-white px-2 py-2"
+                        className="rounded-lg border border-forest-200 bg-white px-2 py-2 disabled:opacity-60"
+                        disabled={r.status === 'paid' || r.status === 'refunded'}
                         onChange={(e) => void saveRow(r.id, e.target.value)}
+                        title={
+                          r.status === 'paid' || r.status === 'refunded'
+                            ? 'Paid and refunded requests stay on file. Use the price offer refund tools instead of changing status here.'
+                            : 'Update request status'
+                        }
                         value={r.status}
                       >
                         {STATUS_OPTIONS.map((s) => (
@@ -309,8 +315,13 @@ export function AdminExtraTransferRequestsPanel() {
                     </button>
                     <button
                       className="rounded-xl bg-gs-green px-3 py-2 font-ge text-sm font-bold text-white disabled:opacity-60"
-                      disabled={busyId === r.id}
+                      disabled={busyId === r.id || r.status === 'paid' || r.status === 'refunded'}
                       onClick={() => void sendPrice(r.id)}
+                      title={
+                        r.status === 'paid' || r.status === 'refunded'
+                          ? 'Payment or refund is already on file. Sending again would ask the guest to pay twice.'
+                          : 'Email this price and show it in the guest portal'
+                      }
                       type="button"
                     >
                       {busyId === r.id ? 'Working…' : 'Send price to customer'}

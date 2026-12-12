@@ -206,6 +206,39 @@ export const PRICE_OFFER_ADMIN_FILTERS = Object.freeze([
   { value: 'declined', label: 'Question / decline' }
 ])
 
+/**
+ * Staff-facing refusal when a resend would reopen a price that already has money or a receipt.
+ * Receipts and refund notes stay on the row.
+ */
+export const PRICE_OFFER_SETTLEMENT_LOCK_MESSAGE =
+  'This price already has a payment or refund on file. It was not reopened, and the receipt was left in place.'
+
+/**
+ * True when a portal price offer, or the source row it mirrors, already records money or a receipt.
+ * Transfer workflow statuses (pending, picked_up, …) are not price-offer statuses, so they do not count.
+ * @param {Record<string, unknown> | null | undefined} row
+ */
+export const priceOfferHasRecordedSettlement = (row) => {
+  if (!row || typeof row !== 'object') return false
+  const explicit = String(row.price_offer_status || '').trim().toLowerCase()
+  const rawStatus = String(row.status || '').trim().toLowerCase()
+  const lifecycle = explicit || (PRICE_OFFER_STATUSES.includes(rawStatus) ? rawStatus : '')
+  if (lifecycle === 'paid' || lifecycle === 'refunded') return true
+  if (row.paid_at || row.price_paid_at || row.refunded_at) return true
+  if (String(row.receipt_number || '').trim()) return true
+  if (String(row.refund_receipt_number || '').trim()) return true
+  return false
+}
+
+/**
+ * Transfer booking already has a deposit or full payment recorded on payment_status.
+ * @param {Record<string, unknown> | null | undefined} row
+ */
+export const transferPaymentAlreadyCollected = (row) => {
+  const pay = String(row?.payment_status || '').trim().toLowerCase()
+  return pay === 'deposit' || pay === 'paid'
+}
+
 /** True when timers / accept / pay actions must be frozen. */
 export const isPriceOfferFrozen = (status) => {
   const s = String(status || '')

@@ -12,7 +12,9 @@ import {
   isPriceOfferExcludedFromPayTimers,
   isPriceOfferReminderDue,
   priceOfferAdminStatusLabel,
-  priceOfferStatusLabel
+  priceOfferHasRecordedSettlement,
+  priceOfferStatusLabel,
+  transferPaymentAlreadyCollected
 } from '../shared/price-offer.mjs'
 
 assert.equal(PRICE_OFFER_REMINDER_HOURS, 48)
@@ -60,5 +62,25 @@ assert.equal(isPriceOfferExcludedFromPayTimers({ status: 'refunded' }), true)
 assert.equal(isPriceOfferReminderDue({ ...accepted49h, status: 'refunded' }), false)
 assert.equal(isPriceOfferCancelDue({ ...accepted73h, status: 'refunded' }), false)
 assert.equal(isPriceOfferReminderDue({ ...accepted49h, status: 'paid', paid_at: 'x' }), false)
+
+assert.equal(priceOfferHasRecordedSettlement({ status: 'paid', paid_at: '2026-12-01T00:00:00.000Z' }), true)
+assert.equal(priceOfferHasRecordedSettlement({ status: 'refunded', refunded_at: '2026-12-02T00:00:00.000Z' }), true)
+assert.equal(
+  priceOfferHasRecordedSettlement({ status: 'priced', receipt_number: 'GSOL-RCPT-001001' }),
+  true
+)
+assert.equal(priceOfferHasRecordedSettlement({ status: 'priced', paid_at: null, receipt_number: null }), false)
+assert.equal(priceOfferHasRecordedSettlement({ status: 'accepted', paid_at: null }), false)
+assert.equal(
+  priceOfferHasRecordedSettlement({ status: 'picked_up', price_offer_status: 'paid', price_paid_at: 'x' }),
+  true
+)
+assert.equal(priceOfferHasRecordedSettlement({ status: 'picked_up', payment_status: 'paid' }), false)
+assert.equal(priceOfferHasRecordedSettlement(null), false)
+
+assert.equal(transferPaymentAlreadyCollected({ payment_status: 'paid' }), true)
+assert.equal(transferPaymentAlreadyCollected({ payment_status: 'deposit' }), true)
+assert.equal(transferPaymentAlreadyCollected({ payment_status: 'unpaid' }), false)
+assert.equal(transferPaymentAlreadyCollected({ payment_status: 'PAID' }), true)
 
 console.log('verify-price-offer: ok')
