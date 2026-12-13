@@ -9,6 +9,11 @@ import { buildGsolMasterDocumentPdf } from './gsol-master-document-pdf.mjs'
 import { buildGsolTransactionalEmail, finalizeGsolEmailHtml } from './email-layout.mjs'
 import { emailFonts, escapeHtml, gs } from './branded-email-shell.mjs'
 import { resolveResendToAddress, resendSandboxRecipientHint } from './resend-delivery-email.mjs'
+import {
+  isUnpaidCancelDue,
+  priceOfferRecordedPaid,
+  transferPaymentPatchForPaidOffer
+} from '../shared/transfer-paid-offer-settlement.mjs'
 
 export const UNPAID_HOLD_DAYS = 3
 const HOLD_MS = UNPAID_HOLD_DAYS * 24 * 60 * 60 * 1000
@@ -148,22 +153,35 @@ const emailCancellation = async (env, row) => {
   })
 }
 
+const BOOKING_CANCEL_SELECT =
+  'id, client_user_id, client_email, client_display_name, pickup_label, dropoff_label, enquiry_reference_id, admin_price_eur, payment_status, status, payment_attempt, unpaid_deadline_at, created_at'
+
 /**
  * @param {import('@supabase/supabase-js').SupabaseClient} admin
  * @param {NodeJS.ProcessEnv} env
  */
 export const processUnpaidBookingCancellations = async (admin, env = process.env) => {
-  const nowIso = new Date().toISOString()
-  const agedIso = new Date(Date.now() - HOLD_MS).toISOString()
-  const { data, error } = await admin
+  const now = new Date()
+  const nowIso = now.toISOString()
+  let supportsPriceOfferCols = true
+  let { data, error } = await admin
     .from('transfer_bookings')
-    .select(
-      'id, client_user_id, client_email, client_display_name, pickup_label, dropoff_label, enquiry_reference_id, admin_price_eur, payment_status, status, payment_attempt, unpaid_deadline_at, created_at'
-    )
+    .select(`${BOOKING_CANCEL_SELECT}, price_paid_at, price_offer_status, accepted_amount_eur`)
     .eq('payment_status', 'unpaid')
     .eq('status', 'pending')
     .gte('admin_price_eur', 0.5)
     .limit(80)
+
+  if (error && /price_paid_at|price_offer_status|accepted_amount_eur/i.test(error.message || '')) {
+    supportsPriceOfferCols = false
+    ;({ data, error } = await admin
+      .from('transfer_bookings')
+      .select(BOOKING_CANCEL_SELECT)
+      .eq('payment_status', 'unpaid')
+      .eq('status', 'pending')
+      .gte('admin_price_eur', 0.5)
+      .limit(80))
+  }
 
   if (error) {
     if (missingColumn(error)) {
@@ -172,15 +190,30 @@ export const processUnpaidBookingCancellations = async (admin, env = process.env
     throw error
   }
 
-  const due = (data || []).filter((row) => {
-    if (row.unpaid_deadline_at) return row.unpaid_deadline_at <= nowIso
-    return row.created_at && row.created_at <= agedIso
-  })
+  const due = (data || []).filter((row) => isUnpaidCancelDue(row, now, UNPAID_HOLD_DAYS))
 
   const errors = []
   let cancelled = 0
+  if (supportsPriceOfferCols) {
+    for (const row of data || []) {
+      if (!priceOfferRecordedPaid(row)) continue
+      const payPatch = transferPaymentPatchForPaidOffer(row, {
+        amount_eur: row.accepted_amount_eur ?? row.admin_price_eur
+      })
+      if (!payPatch) continue
+      const { error: payErr } = await admin
+        .from('transfer_bookings')
+        .update({ ...payPatch, updated_at: nowIso })
+        .eq('id', row.id)
+        .eq('payment_status', 'unpaid')
+        .eq('status', 'pending')
+      if (payErr && !/price_paid_at|price_offer_status|schema cache|does not exist/i.test(payErr.message || '')) {
+        errors.push({ id: row.id, message: payErr.message })
+      }
+    }
+  }
   for (const row of due) {
-    const { data: updated, error: upErr } = await admin
+    let cancelUpdate = admin
       .from('transfer_bookings')
       .update({
         status: 'cancelled',
@@ -191,8 +224,25 @@ export const processUnpaidBookingCancellations = async (admin, env = process.env
       .eq('id', row.id)
       .eq('status', 'pending')
       .eq('payment_status', 'unpaid')
-      .select('id')
-      .maybeSingle()
+    if (supportsPriceOfferCols) {
+      cancelUpdate = cancelUpdate.is('price_paid_at', null)
+    }
+    let { data: updated, error: upErr } = await cancelUpdate.select('id').maybeSingle()
+    if (upErr && supportsPriceOfferCols && /price_paid_at|schema cache|does not exist/i.test(upErr.message || '')) {
+      ;({ data: updated, error: upErr } = await admin
+        .from('transfer_bookings')
+        .update({
+          status: 'cancelled',
+          cancel_reason: 'unpaid_timeout',
+          unpaid_deadline_at: null,
+          updated_at: nowIso
+        })
+        .eq('id', row.id)
+        .eq('status', 'pending')
+        .eq('payment_status', 'unpaid')
+        .select('id')
+        .maybeSingle())
+    }
     if (upErr || !updated) {
       errors.push({ id: row.id, message: upErr?.message || 'not_pending' })
       continue
