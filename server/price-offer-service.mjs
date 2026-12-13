@@ -26,6 +26,7 @@ import {
   buildPriceQuestionAdminEmail
 } from './price-offer-emails.mjs'
 import { issuePriceOfferReceipt, issuePriceOfferRefundReceipt } from './price-offer-receipt.mjs'
+import { transferPaymentPatchForPaidOffer } from '../shared/transfer-paid-offer-settlement.mjs'
 import { assertCustomerEmailAllowed } from './email-address-registry.mjs'
 
 const TABLE = 'portal_price_offers'
@@ -196,6 +197,26 @@ export const syncSourceAfterOfferChange = async (admin, offer) => {
           updated_at: now
         })
         .eq('id', sourceId)
+      // Mark as paid on the offer used to leave payment_status unpaid, so the
+      // 3-day sweep cancelled the trip after the receipt had already been sent.
+      if (status === 'paid') {
+        const { data: booking, error: bookingErr } = await admin
+          .from('transfer_bookings')
+          .select('payment_status, admin_price_eur, payment_source')
+          .eq('id', sourceId)
+          .maybeSingle()
+        if (!bookingErr && booking) {
+          const payPatch = transferPaymentPatchForPaidOffer(booking, offer)
+          const currentPay = String(booking.payment_status || 'unpaid')
+          if (payPatch && currentPay) {
+            await admin
+              .from('transfer_bookings')
+              .update({ ...payPatch, updated_at: now })
+              .eq('id', sourceId)
+              .eq('payment_status', currentPay)
+          }
+        }
+      }
       return
     }
 
