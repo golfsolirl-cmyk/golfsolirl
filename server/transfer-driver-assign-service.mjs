@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { requireAdminFromBearer } from './auth-verify-admin.mjs'
@@ -11,6 +10,7 @@ import {
   buildDriverModePassUrl,
   formatTransferPassHumanId
 } from '../shared/transfer-payment-pass.mjs'
+import { ensureDriverKeyForEmail, normalizeDriverKeyEmail } from './driver-key-for-email.mjs'
 import { ensureDriverPassToken } from './driver-pass-service.mjs'
 import { generateDriverPassQrPng } from './driver-pass-qr.mjs'
 import {
@@ -25,11 +25,6 @@ const throwStatus = (message, statusCode = 400, code) => {
   e.statusCode = statusCode
   if (code) e.code = code
   throw e
-}
-
-const validEmail = (value) => {
-  const s = String(value ?? '').trim()
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s.toLowerCase() : ''
 }
 
 const getAdminDb = (env) => {
@@ -263,63 +258,6 @@ const loadBooking = async (admin, bookingId) => {
   return data
 }
 
-/**
- * Reuse an existing driver key for this email, or mint a new long-lived token.
- * @param {import('@supabase/supabase-js').SupabaseClient} admin
- * @param {string} driverEmail
- * @param {string} [driverName]
- */
-export const ensureDriverKeyForEmail = async (admin, driverEmail, driverName = '', driverPhone = null) => {
-  const email = validEmail(driverEmail)
-  if (!email) {
-    throwStatus('Driver email is required.', 400)
-  }
-  const { data: existing } = await admin
-    .from('transfer_driver_keys')
-    .select('id, driver_token, driver_email, driver_name, driver_phone')
-    .ilike('driver_email', email)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (existing?.driver_token) {
-    const patch = { last_seen_at: new Date().toISOString() }
-    if (driverName && !existing.driver_name) patch.driver_name = driverName
-    if (driverPhone && !existing.driver_phone) patch.driver_phone = driverPhone
-    if (Object.keys(patch).length > 1) {
-      await admin.from('transfer_driver_keys').update(patch).eq('id', existing.id)
-    }
-    return existing
-  }
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const driver_token = randomBytes(32).toString('hex')
-    const row = {
-      driver_token,
-      driver_email: email,
-      driver_name: driverName || null,
-      driver_phone: driverPhone || null
-    }
-    let { data: inserted, error } = await admin
-      .from('transfer_driver_keys')
-      .insert(row)
-      .select('id, driver_token, driver_email, driver_name, driver_phone')
-      .maybeSingle()
-    if (error && /driver_phone/i.test(error.message ?? '')) {
-      delete row.driver_phone
-      ;({ data: inserted, error } = await admin
-        .from('transfer_driver_keys')
-        .insert(row)
-        .select('id, driver_token, driver_email, driver_name')
-        .maybeSingle())
-    }
-    if (error) {
-      if (String(error.code) === '23505') continue
-      throwStatus(error.message, 500)
-    }
-    if (inserted?.driver_token) return inserted
-  }
-  throwStatus('Could not create driver mode key.', 500)
-}
-
 const buildMailBundle = async (admin, booking, opts) => {
   const token = await ensureDriverPassToken(admin, booking.id)
   const origin = getGsolSiteUrl().replace(/\/+$/, '')
@@ -389,7 +327,7 @@ export const handleTransferDriverAssign = async (body, env = process.env, meta =
     return { ok: true, action: 'list', latest }
   }
 
-  const driverEmail = validEmail(body?.driverEmail)
+  const driverEmail = normalizeDriverKeyEmail(body?.driverEmail)
   const driverName = typeof body?.driverName === 'string' ? body.driverName.trim().slice(0, 120) : ''
   const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 2000) : ''
   const { normalizeDriverPhoneForStorage } = await import('./portal-transfer-driver-contact.mjs')
