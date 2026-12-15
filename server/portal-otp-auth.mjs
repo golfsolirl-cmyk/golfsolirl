@@ -11,6 +11,14 @@ import { getGsolSiteUrl } from './site-url.mjs'
 import { assertApiRateLimit } from './api-rate-limit.mjs'
 import { assertCustomerEmailAllowed, BLOCKED_EMAIL_PUBLIC_MESSAGE } from './email-address-registry.mjs'
 import { createEnquiryReferenceId } from '../shared/document-templates.mjs'
+import {
+  escapePostgrestIlike,
+  normalizePortalLoginEmail,
+  normalizePortalReference,
+  portalLoginIdentityMatches
+} from './portal-login-match.mjs'
+
+export { normalizePortalReference }
 
 export const PORTAL_COOKIE = 'gsol_portal'
 export const PORTAL_SESSION_SECONDS = 60 * 60 * 24 * 30
@@ -202,12 +210,12 @@ const resolveProfile = async (admin, input) => {
     const { data, error } = await admin
       .from('profiles')
       .select('id, email, full_name, portal_token, portal_token_issued_at, portal_revoked_at, portal_auth, created_at')
-      .ilike('email', email)
+      .ilike('email', escapePostgrestIlike(email))
       .maybeSingle()
     if (error) {
       throwStatus(error.message, 500)
     }
-    if (!data) {
+    if (!data || normalizePortalLoginEmail(data.email) !== email) {
       throwStatus('No trip desk found for that email yet. Submit an enquiry first or use the email we have on file.', 404, 'PORTAL_NO_ACCOUNT')
     }
     const liveToken = await ensurePortalToken(admin, data)
@@ -419,10 +427,6 @@ const PROFILE_PORTAL_COLS =
 const GENERIC_PORTAL_LOGIN_ERROR =
   "We couldn't open your portal. Check the email and reference from your confirmation."
 
-/** @param {string} raw */
-export const normalizePortalReference = (raw) =>
-  typeof raw === 'string' ? raw.trim().replace(/\s+/g, '').toUpperCase() : ''
-
 const portalLoginAttempts = new Map()
 const PORTAL_LOGIN_LOCK_WINDOW_MS = 15 * 60_000
 const PORTAL_LOGIN_LOCK_MAX = 8
@@ -460,16 +464,17 @@ export const ensureAuthProfileForEmail = async (admin, email, fullName = '', pre
     throwStatus('Valid email is required.', 400)
   }
 
+  const emailPattern = escapePostgrestIlike(em)
   const { data: existing, error: exErr } = await admin
     .from('profiles')
     .select(PROFILE_PORTAL_COLS)
-    .ilike('email', em)
+    .ilike('email', emailPattern)
     .maybeSingle()
   if (exErr) {
     throwStatus(exErr.message, 500)
   }
 
-  let profile = existing
+  let profile = existing?.id && normalizePortalLoginEmail(existing.email) === em ? existing : null
   if (!profile?.id) {
     const { data: created, error: cErr } = await admin.auth.admin.createUser({
       email: em,
@@ -495,12 +500,12 @@ export const ensureAuthProfileForEmail = async (admin, email, fullName = '', pre
     const { data: again, error: againErr } = await admin
       .from('profiles')
       .select(PROFILE_PORTAL_COLS)
-      .ilike('email', em)
+      .ilike('email', emailPattern)
       .maybeSingle()
     if (againErr) {
       throwStatus(againErr.message, 500)
     }
-    if (!again?.id) {
+    if (!again?.id || normalizePortalLoginEmail(again.email) !== em) {
       // Fallback: mint via generateLink so auth user exists, then re-read profile.
       const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
         type: 'magiclink',
@@ -618,31 +623,34 @@ const findProfileByEmailAndReference = async (admin, email, reference) => {
     return null
   }
 
+  const emailPattern = escapePostgrestIlike(em)
+  const refPattern = escapePostgrestIlike(ref)
+
   const { data: byAcct, error: aErr } = await admin
     .from('profiles')
     .select(PROFILE_PORTAL_COLS)
-    .ilike('email', em)
-    .ilike('account_reference_id', ref)
+    .ilike('email', emailPattern)
+    .ilike('account_reference_id', refPattern)
     .maybeSingle()
   if (aErr) {
     throwStatus(aErr.message, 500)
   }
-  if (byAcct?.id) {
+  if (byAcct?.id && portalLoginIdentityMatches(byAcct.email, byAcct.account_reference_id, em, ref)) {
     return byAcct
   }
 
   const { data: enq, error: eErr } = await admin
     .from('enquiries')
     .select('reference_id, email, full_name, form_payload')
-    .ilike('email', em)
-    .ilike('reference_id', ref)
+    .ilike('email', emailPattern)
+    .ilike('reference_id', refPattern)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (eErr) {
     throwStatus(eErr.message, 500)
   }
-  if (enq?.reference_id) {
+  if (enq?.reference_id && portalLoginIdentityMatches(enq.email, enq.reference_id, em, ref)) {
     const name =
       (typeof enq.full_name === 'string' && enq.full_name.trim()) ||
       (typeof enq.form_payload?.fullName === 'string' && enq.form_payload.fullName.trim()) ||
@@ -654,12 +662,15 @@ const findProfileByEmailAndReference = async (admin, email, reference) => {
     .from('email_account_anchors')
     .select('email, account_reference_id')
     .eq('email', em)
-    .ilike('account_reference_id', ref)
+    .ilike('account_reference_id', refPattern)
     .maybeSingle()
   if (anErr) {
     throwStatus(anErr.message, 500)
   }
-  if (anchor?.account_reference_id) {
+  if (
+    anchor?.account_reference_id &&
+    portalLoginIdentityMatches(anchor.email, anchor.account_reference_id, em, ref)
+  ) {
     return ensureAuthProfileForEmail(admin, em, '', normalizePortalReference(anchor.account_reference_id))
   }
 
